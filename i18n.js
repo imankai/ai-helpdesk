@@ -774,6 +774,16 @@ const D={
  'rc.taking':["You are taking {c} this term.","Сіз {c} курсын осы семестрде оқып жатырсыз.","Вы изучаете {c} в этом семестре."],
  'rc.done':["You have already completed {c}.","Сіз {c} курсын аяқтап қойдыңыз.","Вы уже прошли {c}."],
  'rc.office':["To clear the hold, contact {o}:","Бұғаттауды алу үшін {o} бөліміне хабарласыңыз:","Чтобы снять блокировку, обратитесь в {o}:"],
+ /* US6 scholarship and payment methods (fictional) */
+ 'sch.aid':["Merit scholarship: active · {a} per month · next payment on {d}, to the bank card in your Student Portal profile","Үздік шәкіртақы: белсенді · айына {a} · келесі төлем {d}, Student Portal профиліндегі банк картасына","Именная стипендия: активна · {a} в месяц · следующая выплата {d}, на банковскую карту из профиля Student Portal"],
+ 'sch.rev':["Merit scholarship: under review, the decision is expected by 30.11.2026","Үздік шәкіртақы: қаралуда, шешім 30.11.2026 дейін күтіледі","Именная стипендия: на рассмотрении, решение ожидается до 30.11.2026"],
+ 'pm.title':["How to pay tuition","Оқу ақысын қалай төлеуге болады","Как оплатить обучение"],
+ 'pm.short':["The accepted payment methods are below.","Қабылданатын төлем тәсілдері төменде.","Способы оплаты — ниже."],
+ 'pm.1':["Online by card in Student Portal → Billing → Pay (Visa, Mastercard); the payment appears at once.","Student Portal → Billing → Pay бөлімінде картамен онлайн (Visa, Mastercard); төлем бірден көрінеді.","Онлайн картой в Student Portal → Billing → Pay (Visa, Mastercard); платёж виден сразу."],
+ 'pm.2':["Bank transfer by the invoice from Student Portal → Billing → Download invoice; it takes 2–3 working days.","Student Portal → Billing → Download invoice бөліміндегі шот бойынша банк аударымы; 2–3 жұмыс күні.","Банковский перевод по счёту из Student Portal → Billing → Download invoice; занимает 2–3 рабочих дня."],
+ 'pm.3':["By card at the terminal of the Finance office, room {r}, Mon–Fri {a}–{b}.","Finance бөліміндегі терминалда картамен, {r} бөлме, дс–жм {a}–{b}.","Картой в терминале отдела Finance, кабинет {r}, пн–пт {a}–{b}."],
+ 'pm.after':["No bank details are given in the chat: the invoice in the Student Portal has them. Never send card data in the chat.","Чатта банк деректемелері берілмейді: олар Student Portal-дағы шотта бар. Карта деректерін чатқа ешқашан жібермеңіз.","Банковские реквизиты в чате не даются: они есть в счёте в Student Portal. Никогда не отправляйте данные карты в чат."],
+ 'i.paym':["Payment methods","Төлем тәсілдері","Способы оплаты"],
  'sb.s7':["Sprint 7 — Campus services and privacy","Sprint 7 — Кампус қызметтері және құпиялылық","Спринт 7 — Сервисы кампуса и приватность"],
  /* ---------- US25 Lost & Found ---------- */
  'sv.security':["Security Office · Lost & Found","Күзет қызметі · Lost & Found","Служба безопасности · Lost & Found"],

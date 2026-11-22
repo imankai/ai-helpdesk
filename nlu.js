@@ -54,6 +54,11 @@ const TOPICS={
    'propusk','propuski','poseshaemost','bosattym','sabak bosattym',
    'пропуск','пропуст','посещаемост','прогул','пропущенные занятия','лимит пропусков','не был на паре',
    'сабақ босат','босат','сабақ қалдыр','сабаққа қатысу','=қатысу','келмеген сабақ','босатқан сабақ']},
+ /* US6: how to pay (general, also for visitors); stronger than the single word "pay" */
+ paym:{intent:'paym',syn:['how can i pay','how to pay','how do i pay','payment methods','payment options','ways to pay','pay by card','pay online','bank transfer',
+   'kak oplatit','sposoby oplaty',
+   'как оплатить','как заплатить','способы оплаты','чем оплатить','оплатить картой','оплата картой','как внести оплату',
+   'қалай төлеуге болады','қалай төлеймін','төлем тәсілдері','төлеу жолдары','картамен төлеу']},
  reg:{intent:'reg',kb:'reg',syn:['registration','register','registering','enroll','enrol','enrollment','course registration','sign up for courses','sign up for classes',
    'prerequisite','prereq','hold','registraciya',
    'регистрация','регистрац','зарегистр','рега','регаться','записаться на курсы','запись на курсы','записаться на предметы','выбор курсов','выбрать курсы',

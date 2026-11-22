@@ -328,6 +328,12 @@ async function run(){
   audit('student · course check with a hold');
   await logout();await login('249900002');w.show('chat');w.newChat();w.ask('Can I register for CS201 next semester?');await sleep(2200);
   add('US5 S1 eligible, with the seats',/Yes, you can register for CS201/.test(lastBot())&&/Seats: 12 free of 40/.test(lastBot()),lastBot().slice(0,120));
+  /* ---------- US6: scholarship and payment methods in the interface ---------- */
+  w.clock=()=>new Date();await logout();await login('249900003');w.show('chat');w.newChat();w.ask('What is my financial aid status?');await sleep(2200);
+  add('US6 S1 the scholarship with the amount and the next payment date',/45\s000\s₸ per month · next payment on \d\d\.\d\d\.\d{4}/.test(lastBot()),lastBot().slice(0,160));
+  await logout();await login('249900001');w.show('chat');w.newChat();w.ask('How much do I still owe and when is it due?');await sleep(3400);
+  add('US6 S2 balance, deadline and the payment methods',/450\s000\s₸/.test($('log').textContent)&&/How to pay tuition/.test(lastBot())&&d.querySelectorAll('#log .row:last-child ol li').length===3,lastBot().slice(0,160));
+  audit('student · billing with payment methods');
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

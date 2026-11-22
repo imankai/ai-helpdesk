@@ -373,7 +373,14 @@ const CASES=[
  ['какие данные обо мне хранятся','mydata'],
  ['менің деректерім','mydata'],
  ['деректерімді жою','mydata'],
- ['delete my data','mydata','visitor'], /* US5 a course by its code */
+ ['delete my data','mydata','visitor'], /* US6 payment methods; "how much do I owe" stays the balance */
+ ['how can I pay','paym'],
+ ['what payment methods do you accept?','paym'],
+ ['как оплатить обучение','paym'],
+ ['қалай төлеуге болады','paym'],
+ ['How much do I still owe and when is it due?','bill'],
+ ['What is my financial aid status?','bill'],
+ ['how can I pay','paym','visitor'], /* US5 a course by its code */
  ['can I register for INF340?','reg'],
  ['Can I register for CS201 next semester?','reg'],
  ['могу ли я зарегистрироваться на INF340','reg'],
@@ -778,6 +785,16 @@ const QA=[
  check('US5 RU / KK, a course not offered, a course taken now or completed',()=>{const a=run('могу ли я зарегистрироваться на INF340','249900002').said,b=run('CS201 курсына тіркеле аламын ба','249900002').said;
    const c=run('can I register for INF999?','249900002').said,d=run('can I register for INF451?','249900002').said,e=run('can I register for INF310?','249900002').said;
    return has(a,'Сейчас вы не можете зарегистрироваться на INF340')&&has(a,'все 25 заняты')&&has(b,'Иә, CS201 курсына тіркеле аласыз')&&has(c,'INF999 is not offered')&&has(d,'You are taking INF451')&&has(e,'already completed INF310')||[a,b,c,d,e].map(x=>x.slice(0,90)).join(' || ')}),
+ /* US6 financial aid and billing */
+ check('US6 S1 "What is my financial aid status?" (249900003, active scholarship) → the award amount and the next disbursement date from the record',()=>{at(2026,11,25,12);const a=run('What is my financial aid status?','249900003').said;
+   at(2026,11,20,12);const b=run('What is my financial aid status?','249900003').said;
+   return has(a,'Merit scholarship: active · 45 000 ₸ per month · next payment on 25.11.2026')&&has(b,'next payment on 25.11.2026')&&ACCOUNTS['249900003'].schAmt===45000&&run('стипендия','249900003').said.includes('следующая выплата')||a}),
+ check('US6 the next payment moves to next month after the payment day; a scholarship under review says when the decision comes',()=>{at(2026,11,26,12);const a=run('my scholarship','249900003').said,b=run('my scholarship','249900004').said;
+   return has(a,'next payment on 25.12.2026')&&has(b,'under review, the decision is expected by 30.11.2026')||a+' || '+b}),
+ check('US6 S2 "How much do I still owe and when is it due?" → balance, deadline and the accepted payment methods',()=>{const a=run('How much do I still owe and when is it due?','249900001').said;
+   return has(a,'450 000 ₸')&&has(a,'05.11.2026')&&has(a,'How to pay tuition')&&has(a,'Student Portal → Billing → Pay')&&has(a,'Bank transfer by the invoice')&&has(a,'room F205')&&has(a,'No bank details are given')&&!/IBAN|KZ\d{2}|BIK|БИК/.test(a)||a}),
+ check('US6 "how can I pay" / "как оплатить" / "қалай төлеуге болады": the methods (with the balance for a student), also for a visitor',()=>{const a=run('how can I pay','249900004').said,b=run('как оплатить обучение','249900002').said,c=run('қалай төлеуге болады','visitor').said;
+   return has(a,'350 000 ₸')&&has(a,'Bank transfer')&&has(b,'Онлайн картой')&&!has(b,'₸')&&has(c,'Finance бөліміндегі терминалда')||[a,b,c].join(' || ')}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

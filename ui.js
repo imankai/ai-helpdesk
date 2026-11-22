@@ -844,7 +844,7 @@ const STORIES=[
   {id:'US3',t:'Help Ticket Creation',s:1,p:3,st:'Done'},
   {id:'US4',t:'Escalation to Human Staff',s:1,p:4,st:'Done'},
   {id:'US5',t:'Course Registration Guidance',s:2,o:'Kamshat',p:7,st:'Done',day:7},
-  {id:'US6',t:'Financial Aid & Billing Q&A',s:2,o:'Imangali',p:6,st:'Partial',day:5},
+  {id:'US6',t:'Financial Aid & Billing Q&A',s:2,o:'Imangali',p:6,st:'Done',day:5},
   {id:'US7',t:'Advisor Appointment Scheduling',s:2,o:'Kenan',p:5,st:'Partial',day:3},
   {id:'US8',t:'Multi-Language Support',s:2,o:'Zhanibek',p:5,st:'Done',day:10},
   {id:'US9',t:'Class & Exam Schedule Lookup',s:3,p:4,st:'Partial'},

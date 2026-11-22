@@ -9,7 +9,7 @@ const ACCOUNTS={
     grant:true,tuition:0,paid:0,due:null,hold:null,sch:'none',
     courses:[{c:"INF 330 Information Systems Analysis",p:null,ok:true},{c:"INF 340 Data Mining",p:"MAT 301 Statistics",ok:false},{c:"INF 350 Web Technologies",p:null,ok:true}]},
   '249900003':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
-    tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',
+    tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',schAmt:45000,schDay:25,
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 360 Cloud Computing",p:"INF 320 Computer Networks",ok:true},{c:"INF 370 Enterprise Systems",p:"INF 330 Information Systems Analysis",ok:false}]},
   '249900004':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
     tuition:1250000,paid:900000,due:'2026-11-12',hold:'finance',sch:'review',
@@ -696,6 +696,10 @@ function regCourse(code,L){const S=T[L],A=U.acad,c=COURSE_CAT[code],src=S.S.reg;
   const ok=!miss.length&&!hold&&!full,why=[hold?trL('rc.w.hold',L):'',miss.length?trL('rc.w.pre',L,{p:miss.join(', ')}):'',full?trL('rc.w.full',L):''].filter(Boolean).join(' ');
   bot({title:trL('rc.title',L,{c:code,t:c.t}),text:ok?trL('rc.ok',L,{c:code}):trL('rc.no',L,{c:code})+' '+why,list,after:S.win,src,fb:true},L);
   const h=hold&&holdHelp(L);if(h)bot(Object.assign({src},h),L)}
+/* US6: scholarship record (amount per month, paid on day schDay of each month) and the accepted payment methods (fictional, no bank details) */
+function schNext(u){const n=clock(),d=new Date(n.getFullYear(),n.getMonth(),u.schDay);if(d<new Date(n.getFullYear(),n.getMonth(),n.getDate()))d.setMonth(d.getMonth()+1);return d}
+function schLine(u,L){if(u.sch==='active'&&u.schAmt)return trL('sch.aid',L,{a:money(u.schAmt),d:dmyText(schNext(u))});return u.sch==='review'?trL('sch.rev',L):T[L].sch[u.sch]}
+const payMethods=L=>[trL('pm.1',L),trL('pm.2',L),trL('pm.3',L,{r:OFFICE_INFO.finance.room,a:OFFICE_INFO.finance.open+':00',b:OFFICE_INFO.finance.close+':00'})];
 const PERSONAL=['reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
 /* personal intents that also work for a staff account with the staff member's own data (library loans) */
 const STAFF_SELF=['loans'];
@@ -747,10 +751,14 @@ const H={
    list:U.courses.map(x=>{const m=/^([A-Z]+) (\d+)/.exec(x.c),c=m&&COURSE_CAT[m[1]+m[2]];return{t:fill(x.ok?S.cOk:S.cNo,{c:x.c,p:x.p})+(c?' · '+seatsText(c,L):''),cls:x.ok&&!(c&&c.k>=c.n)?'yes':'no'}}),
    after:S.win+(h?' '+h[1]:''),src:S.S.reg,fb:true},L);
    const hh=h&&holdHelp(L);if(hh)bot(Object.assign({src:S.S.reg},hh),L)},
+ /* US6: the scholarship line has the award and the next payment; a balance comes with the accepted payment methods */
  bill:L=>{const S=T[L],b=U.tuition-U.paid;
    if(U.grant)return bot({text:fill(S.grant,{c:SSC}),list:S.grantL,src:S.S.bill,fb:true},L);
    bot({text:b?fill(S.bill,{b:money(b),d:dmy(U.due)}):S.billPaid,
-     list:S.billL.map(x=>fill(x,{t:money(U.tuition),p:money(U.paid)})).concat(S.sch[U.sch]),src:S.S.bill,fb:true},L)},
+     list:S.billL.map(x=>fill(x,{t:money(U.tuition),p:money(U.paid)})).concat(schLine(U,L)),after:b?trL('pm.short',L):'',src:S.S.bill,fb:true},L);
+   if(b)bot({title:trL('pm.title',L),ol:payMethods(L),after:trL('pm.after',L),src:S.S.bill},L)},
+ paym:L=>{const b=U.role==='student'&&!U.grant?U.tuition-U.paid:0;
+   bot({title:trL('pm.title',L),text:b?fill(T[L].bill,{b:money(b),d:dmy(U.due)}):'',ol:payMethods(L),after:trL('pm.after',L),src:T[L].S.bill,fb:true},L)},
  adv:L=>{const S=T[L],ap=myAppts();
    if(ap.length){return bot({text:fill(S.hasAppt,{s:fmt(ap[0].at,L)}),src:S.S.adv,fb:true},L)}
    bot({text:fill(S.adv,{a:U.advisor}),src:S.S.adv,acts:slots(L).map(d=>[fmt(d,L),()=>book(d,L)])},L)},
