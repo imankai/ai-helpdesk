@@ -4,12 +4,12 @@ const chip=s=>'<span class="chip'+({Open:' warn','In progress':' prog',Resolved:
 const dt=ts=>{const x=new Date(ts);return dmText(x)+', '+hmText(x)};
 const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n.status',{n:n.n,s:tr('st.'+n.s)}):
   n.type==='pay'?tr('n.pay',{m:money(n.amt),d:dmy(n.due)}):
-  n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
+  n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='doc'?(n.s==='ready'?tr('n.docready',{t:tr('dr.t.'+n.t),n:'DR-'+n.n,r:OFFICE_INFO.registrar.room,a:OFFICE_INFO.registrar.open+':00',b:OFFICE_INFO.registrar.close+':00'}):tr('n.doc',{n:'DR-'+n.n,t:tr('dr.t.'+n.t),s:tr('dr.st.'+n.s)})):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['advcal','pwreset','home','chat','history','tickets','appts','bookings','mydata','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
+const VIEWS=['docs','advcal','pwreset','home','chat','history','tickets','appts','bookings','mydata','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
-const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','advcal','livechat','templates','lostfound'];
+const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','advcal','docs','livechat','templates','lostfound'];
 const ROLE_VIEWS={student:['pwreset','home','chat','history','tickets','appts','bookings','mydata','campus','faq','about'],guest:['pwreset','chat','history','mydata','campus','faq','about'],staff:STAFF_VIEWS.concat('pwreset','chat','history','mydata','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
@@ -52,7 +52,7 @@ function sync(){
     :'<div class="empty">'+tr('ap.none')+'</div>';
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{st.appts.splice(+b.dataset.cancel,1);save();sync()});
   renderStaff();renderReview();renderAnalytics();renderKb();renderFaq();renderBell();renderAnn();renderAtt();renderHousing();renderBanners();renderCampus();renderHistory();
-  renderLive();renderTpl();renderLf();renderAdvCal();renderBookings();renderMyData();
+  renderLive();renderTpl();renderLf();renderAdvCal();renderDocs();renderBookings();renderMyData();
   liveSync();                         /* a student's tab shows new live chat replies from staff (US26) */
 }
 
@@ -731,6 +731,18 @@ $('md').onclick=e=>{const b=e.target.closest('[data-mdd],[data-mdy],[data-mdn]')
   mdDel=false;renderMyData();const d=$('md').querySelector('[data-mdd]');if(d)d.focus()};
 $('menu-mydata').onclick=()=>{closeUserMenu();mdDel=false;mdMsgT='';show('mydata')};
 
+/* ---------- staff: Document requests (US12): status submitted → in progress → ready; the student is notified ---------- */
+function renderDocs(){if(!isStaff()){$('dr-list').innerHTML='';return}
+  const list=(st.docs||[]).slice().sort((a,b)=>(a.status==='ready')-(b.status==='ready')||b.at-a.at);
+  $('c-dr').textContent=list.filter(d=>d.status!=='ready').length;
+  $('dr-list').innerHTML=list.length?list.map(d=>'<article class="rvi hri'+(d.status==='ready'?' done':'')+'"><div class="rvh"><span class="mono">DR-'+d.n+'</span><span class="chip'+(d.status==='ready'?' done':d.status==='progress'?' prog':' warn')+'">'+tr('dr.st.'+d.status)+'</span>'+
+    '<span class="who">'+avatar(d.who)+' '+esc(d.who)+' · ID '+esc(d.uid)+'</span><small>'+dt(d.at)+'</small></div><dl>'+
+    '<dt>'+tr('dr.typeL',{v:''}).replace(/:\s*$/,'')+'</dt><dd>'+esc(tr('dr.t.'+d.type))+'</dd><dt>'+tr('dr.langL',{v:''}).replace(/:\s*$/,'')+'</dt><dd>'+esc(drLang(d.lang,ui))+'</dd>'+
+    '<dt>'+tr('dr.copiesL',{v:''}).replace(/:\s*$/,'')+'</dt><dd>'+d.copies+'</dd><dt>'+tr('dr.descL')+'</dt><dd>'+esc(d.desc||'—')+'</dd><dt>'+tr('dr.readyD')+'</dt><dd>'+esc(dayText(new Date(d.ready+'T00:00'),ui))+'</dd><dt>'+tr('hr.upd')+'</dt><dd>'+dt(d.upd)+'</dd></dl>'+
+    '<label class="fld inline">'+tr('th.status')+'<select data-dr="'+d.n+'">'+DR_STATUS.map(s=>'<option value="'+s+'"'+(s===d.status?' selected':'')+'>'+tr('dr.st.'+s)+'</option>').join('')+'</select></label></article>').join('')
+    :'<div class="empty">'+tr('dr.noreq')+'</div>'}
+$('dr-list').onchange=e=>{const n=e.target.dataset&&e.target.dataset.dr;if(n&&setDocStatus(+n,e.target.value))sync()};
+
 /* ---------- staff: Advisor calendar (US7): every advisor's slots, free or with the student who booked it ---------- */
 function renderAdvCal(){if(!isStaff()){$('ac').innerHTML='';return}
   const advs=[...new Set(Object.values(ACCOUNTS).filter(a=>a.advisor).map(a=>a.advisor))],slots=advSlots();
@@ -829,6 +841,7 @@ $('bell-list').onclick=e=>{const b=e.target.closest('.note');if(!b)return;
   if(type==='att'||type==='attover')return ask(tr('q.att'));
   if(type==='hreq')return ask(tr('q.hstatus'));
   if(type==='lf')return ask(tr('q.lfst',{n:'LF-'+ref}));
+  if(type==='doc')return ask(tr('q.docst',{n:'DR-'+ref}));
   const target=type==='reply'||type==='status'?(show('tickets'),$('tk-'+ref)):(show('appts'),$('ap-'+ref));
   if(target){target.scrollIntoView({block:'center'});target.classList.remove('flash');void target.offsetWidth;target.classList.add('flash')}};
 $('user-btn').onclick=()=>{closeBell();const o=$('user-menu').hidden;$('user-menu').hidden=!o;$('user-btn').setAttribute('aria-expanded',String(o))};
@@ -858,7 +871,7 @@ const STORIES=[
   {id:'US9',t:'Class & Exam Schedule Lookup',s:3,p:4,st:'Done'},
   {id:'US10',t:'Office & Contact Directory',s:3,p:3,st:'Done'},
   {id:'US11',t:'Deadline & Event Reminders',s:3,p:5,st:'Done'},
-  {id:'US12',t:'Certificate & Document Requests',s:3,p:6,st:'Partial'},
+  {id:'US12',t:'Certificate & Document Requests',s:3,p:6,st:'Done'},
   {id:'US13',t:'Campus Navigation & Room Finder',s:4,p:4,st:'Done'},
   {id:'US14',t:'Answer Feedback & Rating',s:4,p:3,st:'Done'},
   {id:'US15',t:'Help Desk Analytics Dashboard',s:4,o:'Kenan',p:7,st:'Done'},
@@ -985,7 +998,7 @@ function applyUI(){
   buildQuick();renderAbout();fillMenu();sync();fitNav();
 }
 /* staff menu: the main sections stay in the bar, the rest goes into "More ▾"; students and visitors keep their own order */
-const MORE_IDS=['nav-advcal','nav-kb','nav-tpl','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
+const MORE_IDS=['nav-docs','nav-advcal','nav-kb','nav-tpl','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
 const NAV_ORDER=[...$('tabs').children].map(e=>e.id);
 function placeNav(){const t=$('tabs'),pop=$('more-pop');
   if(U&&U.role==='staff')MORE_IDS.forEach(id=>pop.appendChild($(id)));

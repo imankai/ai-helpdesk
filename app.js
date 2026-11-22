@@ -364,14 +364,19 @@ function advSlots(){const out=[],d0=clock();d0.setHours(0,0,0,0);
   return out}
 const seedAppts=()=>{const s=advSlots(),tue=s.find(t=>new Date(t).getDay()===2&&new Date(t).getHours()===14),thu=s.find(t=>new Date(t).getDay()===4&&new Date(t).getHours()===10);
   return[{who:'249900005',name:'Dana',at:thu,with:'Advisor Aigerim N.',seed:1},{who:'249900006',name:'Timur',at:tue,with:'Advisor Daniyar T.',seed:1}]};
+/* document requests (US12): DR-1001 of 249900002 is ready for pickup, DR-1002 of 249900004 is in progress. Fictional */
+function workDays(from,k){const d=new Date(from);d.setHours(0,0,0,0);while(k>0){d.setDate(d.getDate()+1);if(d.getDay()%6)k--}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const seedDocs=()=>{const n=Date.now();return[
+  {n:1001,uid:'249900002',who:'Imangali',type:'enroll',lang:'ru',copies:1,desc:'Справка с места учёбы для военкомата',status:'ready',at:n-96*HR,ready:workDays(n-96*HR,3),upd:n-20*HR},
+  {n:1002,uid:'249900004',who:'Zhanibek',type:'transcript',lang:'en',copies:2,desc:'Transcript copy for a visa application',status:'progress',at:n-30*HR,ready:workDays(n-30*HR,3),upd:n-10*HR}]};
 const fresh=()=>({v:5,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
-  lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms()});
+  lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms(),docs:seedDocs()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
   if(s.kb)s.kb=s.kb.filter(e=>e.id!=='p-journalism'&&e.id!=='p-exit');   /* replaced by the main, south and block G exits */
   if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||e.id==='security'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
   /* US25, US26: Lost & Found, live chats and reply templates for data saved before Sprint 7 */
-  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();s.rooms=s.rooms||seedRooms();if(!s.appts||!s.appts.some(a=>a.seed))s.appts=(s.appts||[]).concat(seedAppts());
+  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();s.rooms=s.rooms||seedRooms();s.docs=s.docs||seedDocs();if(!s.appts||!s.appts.some(a=>a.seed))s.appts=(s.appts||[]).concat(seedAppts());
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
@@ -632,6 +637,8 @@ const WHERE=/where|find|locat|how (do i )?(get|reach)|где|найти|как (
 function route(t){
   /* Lost & Found (US25) first: "I lost my phone in room F305" is a lost item, not a room question */
   const lf=lfRoute(t,nluAnalyze(t));if(lf)return{k:'h',i:lf};
+  /* a document request number ("DR-1001") asks for its status (US12) */
+  if(DR_NUM.test(t))return{k:'h',i:'docstatus'};
   /* study room booking (US27) before the campus map: "book a room for 4 people" is not a room question */
   const rb=rbRoute(t,nluAnalyze(t));if(rb)return{k:'h',i:rb};
   /* "delete my data", "удали мою историю" (US28): the My data page, also when the words of the history topic are in the question */
@@ -655,6 +662,8 @@ function route(t){
   const kr=kindRoute(t,q,T);if(kr)return{k:'h',i:kr};
   /* "show my history", "what did I ask about add/drop": a history phrase of two words or more wins over the topic it mentions */
   if((q.tags.get('history')||0)>=2)return{k:'h',i:'history'};
+  /* US12: a student asking for a certificate, transcript or status letter orders it; "What does the Registrar do?" stays the office entry */
+  if(T==='cert'&&U.role==='student'&&(['transcript','status','enroll'].some(k=>DR_RE[k].test(t))||(/document|документ|құжат/i.test(t)&&!/what does|чем занимается|не істейді/i.test(t))))return{k:'h',i:'docreq'};
   /* high confidence in a knowledge base entry: answer it (a student still gets the personal answer for registration or billing).
      A question with only a weak word ("office") needs a near-exact variant, otherwise its topic decides */
   if(best&&best.s>=(q.tags.size?NLU_HIGH:q.weak.size?.9:NLU_HIGH))return forEntry(best.e);
@@ -738,7 +747,39 @@ function examAnswer(L){const src=trL('ex.src',L),code=courseCode(curQ),mine=myCo
     return bot({title:trL('ex.title1',L,{c:code}),text:line(code),src,acts:mapActs([e.room],L),fb:true},L)}
   const miss=mine.filter(c=>!EXAMS[c]);
   bot({title:trL('ex.title',L),list:mine.map(line),after:miss.length?trL('ex.npl',L,{d:pub}):'',src,acts:mapActs(mine.filter(c=>EXAMS[c]).map(c=>EXAMS[c].room),L),fb:true},L)}
-const PERSONAL=['sched','exams','reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
+/* ---------- document requests (US12): enrollment certificate, transcript copy, student status letter; language and copies;
+   ready in 3 working days; status submitted → progress → ready; staff change the status in Document requests ---------- */
+const DR_TYPES=['enroll','transcript','status'],DR_NUM=/(?:^|[^\p{L}\d])DR\s?-?\s?(\d{4})(?!\d)/iu,DR_STATUS=['submitted','progress','ready'];
+const DR_RE={transcript:/transcript|транскрипт|выписк|transkript/i,status:/status letter|student status|статус студента|статусе студента|студенттік мәртебе|мәртебесі туралы/i,
+  enroll:/enrol|certificate|справк|анықтама|spravk|anyktama/i};
+const DR_LANG={en:/in english|на английском|ағылшын|english/i,kk:/in kazakh|на казахском|қазақ тілінде|қазақша|kazakh/i,ru:/in russian|на русском|орыс тілінде|орысша|russian/i};
+function drParse(t,L){const type=['transcript','status','enroll'].find(k=>DR_RE[k].test(t))||null,lang=LANGS.find(l=>DR_LANG[l].test(t))||L,c=/(\d)\s*(copies|copy|экземпляр\S*|экз\.?|дана\S*)/i.exec(t);
+  return{type,lang,copies:c?Math.min(5,Math.max(1,+c[1])):1,desc:t.slice(0,200)}}
+const drName=(type,L)=>trL('dr.t.'+type,L),drLang=(l,L)=>trL('dr.lng',L).split('|')[LANGS.indexOf(l)];
+const myDocs=()=>(st.docs||[]).filter(x=>x.uid===U.login).sort((a,b)=>b.at-a.at);
+function drStart(L,t){const o=drParse(t||'',L);
+  if(!o.type)return bot({text:trL('dr.which',L),src:trL('dr.src',L),acts:DR_TYPES.map(k=>[drName(k,L),()=>drCard(Object.assign({},o,{type:k}),L)])},L);
+  drCard(o,L)}
+/* the confirmation card: type, language and copies can be changed before Confirm */
+function drCard(o,L){const rd=workDays(clock(),3),cp=(o.copies%5)+1;
+  bot({title:trL('dr.confT',L),list:[trL('dr.typeL',L,{v:drName(o.type,L)}),trL('dr.langL',L,{v:drLang(o.lang,L)}),trL('dr.copiesL',L,{v:o.copies}),trL('dr.readyL',L,{v:dayText(new Date(rd+'T00:00'),L)})],
+    after:trL('dr.confQ',L),src:trL('dr.src',L),
+    acts:[[trL('dr.confirm',L),()=>drMake(o,L)]].concat(LANGS.filter(l=>l!==o.lang).map(l=>[trL('dr.inlang',L,{v:drLang(l,L)}),()=>drCard(Object.assign({},o,{lang:l}),L)]),
+      [[trL('dr.copiesB',L,{v:cp}),()=>drCard(Object.assign({},o,{copies:cp}),L)],[trL('lf.cancel',L),()=>bot({text:trL('dr.cancelled',L)},L)]])},L)}
+function drMake(o,L){stFresh();const n=Math.max(1000,...(st.docs||[]).map(x=>x.n))+1,at=Date.now(),d={n,uid:U.login,who:U.name,type:o.type,lang:o.lang,copies:o.copies,desc:o.desc,status:'submitted',at,ready:workDays(clock(),3),upd:at};
+  st.docs.push(d);save();sync();const of=OFFICE_INFO.registrar;
+  bot({title:trL('dr.done',L,{n:'DR-'+n}),list:[trL('dr.typeL',L,{v:drName(d.type,L)}),trL('dr.langL',L,{v:drLang(d.lang,L)}),trL('dr.copiesL',L,{v:d.copies}),trL('dr.readyL',L,{v:dayText(new Date(d.ready+'T00:00'),L)}),trL('dr.stL',L,{v:trL('dr.st.submitted',L)})],
+    after:trL('dr.track',L,{r:of.room}),src:trL('dr.src',L)},L)}
+/* "Is my certificate ready?": the latest requests (or the one by its number); a ready one comes with the Registrar room and hours */
+function drStatusAnswer(L){const m=DR_NUM.exec(curQ),mine=myDocs(),src=trL('dr.src',L),of=OFFICE_INFO.registrar;
+  const one=d=>d.status==='ready'?bot({title:'DR-'+d.n,text:trL('dr.isready',L,{t:drName(d.type,L)}),list:officeRows(of,L),after:trL('dr.bring',L)+' '+officeState(of,L).text,src,acts:[[trL('cm.map',L),()=>openMap(of.room)]],fb:true},L)
+    :bot({text:trL('dr.line',L,{n:'DR-'+d.n,t:drName(d.type,L),s:trL('dr.st.'+d.status,L),d:dayText(new Date(d.ready+'T00:00'),L)}),src,fb:true},L);
+  if(m){const d=mine.find(x=>x.n===+m[1]);return d?one(d):bot({text:trL('dr.nf',L,{n:'DR-'+m[1]}),src,fb:true},L)}
+  if(!mine.length)return bot({text:trL('dr.none',L),src,acts:[[trL('dr.new',L),()=>drStart(L,'')]],fb:true},L);
+  const t=['transcript','status','enroll'].find(k=>DR_RE[k].test(curQ)),l=t?mine.filter(x=>x.type===t):mine;(l.length?l:mine).slice(0,3).forEach(one)}
+/* staff: a status change is saved with the time and the student is notified (ready: where to pick it up) */
+function setDocStatus(n,s){const d=(st.docs||[]).find(x=>x.n===n);if(!d||d.status===s||!DR_STATUS.includes(s))return false;d.status=s;d.upd=Date.now();note(d.uid,'doc',{n:d.n,s,t:d.type});save();return true}
+const PERSONAL=['docreq','docstatus','sched','exams','reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
 /* personal intents that also work for a staff account with the staff member's own data (library loans) */
 const STAFF_SELF=['loans'];
 const kbData=e=>e.vers.find(v=>v.n===e.vn);
@@ -881,6 +922,8 @@ const H={
    acts:[[trL('ax.large',L),()=>setA11y('large')],[trL('ax.contrast',L),()=>setA11y('contrast')]]},L),
  sched:L=>schedAnswer(L),
  exams:L=>examAnswer(L),
+ docreq:L=>drStart(L,curQ),
+ docstatus:L=>drStatusAnswer(L),
  ticket:L=>startTicket(L),
  human:L=>human(L),
  rooms:L=>bot({text:trL('cm.ask',L),src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap()]],fb:true},L),

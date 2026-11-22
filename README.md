@@ -31,6 +31,7 @@ Developed by a student team as part of INF451.
 - Notification bell (staff reply, status change, appointment reminder, tuition reminder 7 days before the deadline, absence warnings, housing request status, a possible match for a lost item); reminders can be turned off in the user menu or by asking in the chat
 - Ticket status in the chat ("where is my ticket"): number, office and status of the student's own latest tickets
 - Class and exam schedule in the chat ("What classes do I have tomorrow?", "где у меня пара", "ертеңгі сабақтарым", "my schedule this week", "когда экзамен по INF451"): the signed-in student's classes for a day, the week, one course or the next class, with time, room of the campus map (**Show on map**) and the teacher from the directory; final exams with date, time and room, and for an exam that is not published yet (INF451) where and by when the Registrar publishes it; a visitor gets the general answer
+- Document requests: "I need an enrollment certificate for the military office", "нужна справка с места учебы на казахском, 2 экземпляра", "анықтама керек" → a card with the document (enrollment certificate, transcript copy, student status letter), the language and the number of copies (changeable), then **Confirm** → request DR-1003… sent to the Registrar with the ready date (3 working days); "Is my certificate ready?" / "готова ли моя справка" shows the status (Submitted → In progress → Ready for pickup) and, when ready, the Registrar room and hours; the student is notified in the bell when staff change the status
 - Grades and transcript in the chat ("What is my GPA?", "мои оценки", "менің бағаларым", "оценка по INF451"): a card with course, grade and credits, the GPA and the total credits earned, for all courses or for one; a final grade that is not posted yet comes with the official posting deadline (28.12.2026)
 - Attendance in the chat ("How many classes have I missed?", "пропуски", "сабақ босаттым", "сколько я пропустил по INF451"): absences, limit and absences left for every current course or for one
 - Absence warnings in the notification bell: when 2 or fewer absences are left before the limit (with the course and the limit), and a separate warning when the limit is exceeded
@@ -52,6 +53,7 @@ Developed by a student team as part of INF451.
 - Analytics with a period filter (Today / Last 7 days / Last 30 days / All time): questions asked, share of unanswered questions, tickets, escalations to staff, average rating, top 5 questions and an "Unanswered & not helpful" list with a "Create FAQ entry" button; only aggregated data, no student names or IDs
 - Knowledge base: FAQ, office, event, club, teacher and campus place entries with search, Add / Edit / Archive; events, clubs and teachers have their own fields (date and time, place from the campus map, contact person, courses, office, office hours), and a place outside the map, an email not of the form name@university.demo or a phone number blocks publishing; an entry is published only when the question and the answer are filled in English, Kazakh and Russian; every change is kept as a version with author and date, with "Roll back"; the bot and the FAQ page use the published entries right away
 - Staff sections open by address (for example `#analytics`, `#livechat`, `#templates`, `#lostfound`); students and visitors see "Access denied" and no data
+- Document requests: every request with document, language, copies, message and ready date; changing the status (Submitted → In progress → Ready for pickup) notifies the student, and "ready" says where to pick it up
 - Advisor calendar: every advisor's slots for the next two weeks, free or with the student who booked it
 - Housing requests: every dormitory request with number, student, dormitory, room, type, description and last update; changing the status notifies the student
 - Announcements: publish or unpublish a notice shown to students
@@ -84,7 +86,7 @@ Status is checked against the QA scenarios in [docs/SPRINTS.md](docs/SPRINTS.md)
 | 3 – Schedules, contacts and documents | US9 Class & Exam Schedule Lookup | Done | |
 | 3 – Schedules, contacts and documents | US10 Office & Contact Directory | Done | |
 | 3 – Schedules, contacts and documents | US11 Deadline & Event Reminders | Done | |
-| 3 – Schedules, contacts and documents | US12 Certificate & Document Requests | Partial | The bot explains that the Registrar handles documents and a general ticket can be sent; no document request, ready date or "ready" status |
+| 3 – Schedules, contacts and documents | US12 Certificate & Document Requests | Done | |
 | 4 – Campus, feedback and knowledge base | US13 Campus Navigation & Room Finder | Done | |
 | 4 – Campus, feedback and knowledge base | US14 Answer Feedback & Rating | Done | |
 | 4 – Campus, feedback and knowledge base | US15 Help Desk Analytics Dashboard | Done | |
@@ -113,7 +115,7 @@ Password for every account: `demo123`
 | Login | Role | Notes |
 |---|---|---|
 | `249900001` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
-| `249900002` | Student | Studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
+| `249900002` | Student | Enrollment certificate DR-1001 ready for pickup; studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
 | `249900003` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
 | `249900004` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
 | `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found |

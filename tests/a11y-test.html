@@ -351,6 +351,31 @@ async function run(){
   w.show('chat');w.ask('When is my final exam in INF451?');await sleep(2200);
   add('US9 S2 the INF451 exam is not published yet, with where and when it will be',/not published yet/.test(lastBot())&&/04\.12\.2026/.test(lastBot()),lastBot().slice(0,120));
   w.clock=()=>new Date();
+  /* ---------- US12: a document request from the chat, staff Document requests, the ready notification ---------- */
+  w.clock=()=>new Date();await logout();await login('249900003');w.show('chat');w.newChat();
+  w.ask('I need an enrollment certificate for the military office');await sleep(2200);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Confirm').click();await sleep(1700);
+  const u12n=(lastBot().match(/DR-(\d{4})/)||[])[1];
+  add('US12 S1 the request is sent with a number and the ready date',!!u12n&&/Ready on: .+\(in 3 working days\)/.test(lastBot()),lastBot().slice(0,140));
+  await logout();await login('staff');w.show('docs');await sleep(60);
+  add('US12 staff see the request in Document requests',new RegExp('DR-'+u12n).test($('dr-list').textContent)&&/military office/.test($('dr-list').textContent),'');
+  audit('staff · document requests');
+  const u12s=d.querySelector('[data-dr="'+u12n+'"]');u12s.value='ready';u12s.dispatchEvent(new Event('change',{bubbles:true}));await sleep(60);
+  await logout();await login('249900003');await sleep(60);
+  add('US12 S2 the student gets the ready notification with where to pick it up',new RegExp('DR-'+u12n+'\\) is ready: pick it up at the Registrar, room D205').test($('bell-list').textContent),$('bell-list').textContent.slice(0,140));
+  $('bell').click();await sleep(30);[...d.querySelectorAll('#bell-list .note')].find(b=>/DR-/.test(b.textContent)).click();await sleep(2600);
+  add('US12 S2 "is it ready?" → ready, with the Registrar room and hours',/is ready for pickup at the Registrar/.test(lastBot())&&/D205/.test(lastBot())&&/Hours: Mon–Fri 9:00–17:00/.test(lastBot()),lastBot().slice(0,140));
+  /* ---------- new pages of US2, US7, US12: three languages and a phone screen ---------- */
+  await logout();await login('staff');
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['docs','advcal','pwreset']){w.show(v);await sleep(40);
+    const raw=($('v-'+v).innerText.match(/(^|\s)(dr|ac|pw|nav)\.[a-zA-Z.]+/g)||[]),eng=l==='en'?[]:($('v-'+v).innerText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g)||[]);
+    add('Languages: staff · '+v+' · '+l.toUpperCase()+' has no untranslated texts and no English weekday names',raw.length===0&&eng.length===0,raw.concat(eng).join(', '))}}
+  w.setUI('en');F.width=390;await sleep(250);
+  for(const v of ['docs','advcal','pwreset']){w.show(v);await sleep(80);
+    const de=d.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...d.querySelectorAll('#v-'+v+' button,#v-'+v+' select')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): '+v+': no sideways overflow, every control visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  F.width=1200;await sleep(100);
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

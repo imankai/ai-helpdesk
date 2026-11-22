@@ -90,6 +90,7 @@
       <button id="nav-staff" class="only-staff" data-view="staff"><span data-i18n="nav.board">Ticket board</span> <span class="count" id="c-s">0</span></button>
       <button id="nav-review" class="only-staff" data-view="review"><span data-i18n="nav.review">Review queue</span> <span class="count" id="c-r">0</span></button>
       <button id="nav-analytics" class="only-staff" data-view="analytics" data-i18n="nav.analytics">Analytics</button>
+      <button id="nav-docs" class="only-staff" data-view="docs"><span data-i18n="nav.docs">Document requests</span> <span class="count" id="c-dr">0</span></button>
       <button id="nav-advcal" class="only-staff" data-view="advcal" data-i18n="nav.advcal">Advisor calendar</button>
       <button id="nav-kb" class="only-staff" data-view="kb" data-i18n="nav.kb">Knowledge base</button>
       <button id="nav-ann" class="only-staff" data-view="ann" data-i18n="nav.ann">Announcements</button>
@@ -242,6 +243,15 @@
         <h2 data-i18n="ap.title">Appointments</h2>
         <p class="hint" data-i18n="ap.hint">Advisor meetings booked from the chat. You get a reminder one hour before.</p>
         <div id="appts"></div>
+      </div>
+    </section>
+
+    <!-- US12: document requests to the Registrar -->
+    <section class="view page" id="v-docs" hidden>
+      <div class="wrap">
+        <h2 data-i18n="dr.title">Document requests</h2>
+        <p class="hint" data-i18n="dr.hint">Certificates, transcript copies and status letters requested through the assistant.</p>
+        <div id="dr-list"></div>
       </div>
     </section>
 

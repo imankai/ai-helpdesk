@@ -42,9 +42,14 @@ const TOPICS={
    'оплата','оплат','платить','заплатить','сколько платить','сколько стоит','=долг','=долги','задолженност','баланс','=счет','деньги','стоимость обучения',
    'төлем','төлеу','ақы','оқу ақысы','қарыз','қанша төлеу']},
  /* "transcript" alone is the grades topic (US17); getting or ordering a transcript document stays with the Registrar */
- cert:{kb:'registrar',syn:['certificate','enrollment certificate','reference letter','registrar','get transcript','official transcript','copy of transcript','request transcript','order transcript',
+ /* US12: "is my certificate ready" before the request itself */
+ docstatus:{intent:'docstatus',syn:['is my certificate ready','certificate status','is my transcript ready','is my document ready','document request status','status of my document request',
+   'spravka gotova',
+   'справка готова','готова ли справка','готова ли моя справка','статус справки','статус заявки на справку','транскрипт готов',
+   'анықтамам дайын ба','анықтама дайын ба','анықтаманың мәртебесі','құжатым дайын ба']},
+ cert:{intent:'docreq',kb:'registrar',syn:'student status letter|status letter|order a certificate|request a document|заказать справку|справка о статусе студента|анықтама алу|анықтамаға тапсырыс'.split('|').concat(['certificate','enrollment certificate','reference letter','registrar','get transcript','official transcript','copy of transcript','request transcript','order transcript',
    'справка','справк','справка с места учебы','выписка','регистратор','получить транскрипт','заказать транскрипт','копия транскрипта','нужен транскрипт',
-   'анықтама','оқу орнынан анықтама','транскрипт алу','транскрипт керек']},
+   'анықтама','оқу орнынан анықтама','транскрипт алу','транскрипт керек'])},
  grades:{intent:'grades',syn:['grade','grades','my grades','final grade','gpa','credits','credit','credits earned','transcript','my transcript','marks','academic progress',
    'otsenki','ocenki','bagalarym','bagalar','kredit','transkript',
    'оценк','мои оценки','итоговая оценка','средний балл','гпа','джипиэй','кредит','сколько кредитов','транскрипт','мой транскрипт','успеваемост',

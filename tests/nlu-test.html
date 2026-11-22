@@ -70,9 +70,9 @@ const CASES=[
  ['хочу к эдвайзеру','adv'],
  ['book a meeting with my advisor','adv'],
  ['кеңесшіге жазылғым келеді','adv'],
- ['нужна справка с места учебы','registrar'],
- ['how do I get a transcript','registrar'],
- ['анықтама керек','registrar'],
+ ['нужна справка с места учебы','docreq'],
+ ['how do I get a transcript','docreq'],
+ ['анықтама керек','docreq'],
  ['где F305','campus'],
  ['H203 қайда','campus'],
  ['где кабинеты','rooms'],
@@ -118,7 +118,7 @@ const CASES=[
  ['менин багаларым','grades'],
  ['GPA канша','grades'],
  ['bagalarym kandai','grades'],
- ['нужен транскрипт для визы','registrar'],
+ ['нужен транскрипт для визы','docreq'],
  ['what is my GPA','guest','visitor'],
  ['мои оценки','guest','visitor'],
  /* US18 attendance */
@@ -373,7 +373,16 @@ const CASES=[
  ['какие данные обо мне хранятся','mydata'],
  ['менің деректерім','mydata'],
  ['деректерімді жою','mydata'],
- ['delete my data','mydata','visitor'], /* US9 class and exam schedule */
+ ['delete my data','mydata','visitor'], /* US12 document requests; "What does the Registrar do?" stays the office entry, a visitor gets the Registrar entry */
+ ['I need an enrollment certificate for the military office','docreq'],
+ ['I need a student status letter','docreq'],
+ ['заказать справку с места учёбы','docreq'],
+ ['Is my certificate ready?','docstatus'],
+ ['готова ли моя справка','docstatus'],
+ ['анықтамам дайын ба','docstatus'],
+ ['status of DR-1001','docstatus'],
+ ['What does the Registrar do?','registrar'],
+ ['нужна справка с места учебы','registrar','visitor'], /* US9 class and exam schedule */
  ['What classes do I have tomorrow?','sched'],
  ['where is my class','sched'],
  ['где у меня пара','sched'],
@@ -833,6 +842,21 @@ const QA=[
    return has(a,'18.12.2026')&&has(a,'09:00–11:00')&&has(a,'H01')&&o==='H01 на карте'&&has(b,'INF330 Information Systems Analysis: Mon, 21.12.2026, 14:00–16:00')&&has(b,'INF451 Team Software Project: not published yet')&&has(b,'by 04.12.2026')&&has(c,'INF320 is not in your schedule')||[a,b,c].join(' || ')}),
  check('US9 a visitor gets the general answer (Student Portal); every class room is a room of the campus map and every teacher teaches the course',()=>{const a=run('расписание пар','visitor').said;
    return has(a,'Student Portal')&&Object.entries(CLASS_SCHED).every(([c,l])=>l.every(x=>CAMPUS.has(x.room)&&['classroom','lecture'].includes(CAMPUS.get(x.room).t)&&kbData(kbKind('teacher').find(e=>e.id===x.t)).x.courses.includes(c)))&&Object.values(EXAMS).every(e=>CAMPUS.has(e.room))||a}),
+ /* US12 document requests (Wednesday 25.11.2026: 3 working days → Monday 30.11.2026) */
+ check('US12 S1 "I need an enrollment certificate for the military office" → confirmation card → request number and the expected ready date',()=>{at(2026,11,25,12);const n0=st.docs.length,a=run('I need an enrollment certificate for the military office','249900003').said;
+   const card=has(a,'Document: Enrollment certificate')&&has(a,'Language: English')&&has(a,'Copies: 1')&&has(a,'Ready on: Mon, 30.11.2026')&&lastO.acts[0][0]==='Confirm';
+   said=[];lastO.acts[0][1]();const d=st.docs[st.docs.length-1],b=said.join();
+   return card&&st.docs.length===n0+1&&d.uid==='249900003'&&d.type==='enroll'&&d.status==='submitted'&&d.ready==='2026-11-30'&&has(d.desc,'military office')&&has(b,'Request DR-'+d.n+' sent to the Registrar')&&has(b,'Ready on: Mon, 30.11.2026')&&has(b,'room D205')||a+' || '+b}),
+ check('US12 language and copies from the question (RU, Kazakh, 2 copies) and changed on the card; a question without a type asks which document',()=>{at(2026,11,25,12);const a=run('нужна справка с места учебы на казахском, 2 экземпляра','249900004').said;
+   const ru=lastO.acts.find(x=>x[0]==='На языке: русский');said=[];ru[1]();const b=said.join(),c=run('I need a document from the Registrar','249900004').said,acts=lastO.acts.map(x=>x[0]);
+   return has(a,'Язык: казахский')&&has(a,'Экземпляров: 2')&&has(b,'Язык: русский')&&has(b,'Экземпляров: 2')&&has(c,'Which document do you need?')&&acts.join()==='Enrollment certificate,Transcript copy,Student status letter'||[a,b,c].join(' || ')}),
+ check('US12 S2 "Is my certificate ready?" (ready) → it is ready, with the Registrar room and hours for pickup',()=>{at(2026,11,25,12);const a=run('Is my certificate ready?','249900002').said,b=run('готова ли моя справка','249900002').said;
+   return has(a,'Your Enrollment certificate is ready for pickup at the Registrar')&&has(a,'D205')&&has(a,'Hours: Mon–Fri 9:00–17:00')&&has(a,'Bring your student ID')&&lastO.acts[0][0]==='Показать на карте'&&has(b,'готов, его можно забрать в Registrar')||a+' || '+b}),
+ check('US12 a request in progress shows status and ready date; another student\'s number is "not found"; staff set ready → the student is notified',()=>{const a=run('status of DR-1002','249900004').said,b=run('status of DR-1001','249900003').said;
+   const d=st.docs.find(x=>x.uid==='249900003'),n0=st.notes.length,ok1=setDocStatus(d.n,'progress'),ok2=setDocStatus(d.n,'ready'),nt=st.notes.slice(n0);
+   const c=run('Is my certificate ready?','249900003').said;
+   return has(a,'DR-1002 · Transcript copy: In progress, ready on')&&has(b,'DR-1001 is not among your document requests')&&ok1&&ok2&&!setDocStatus(d.n,'ready')&&nt.length===2&&nt[1].type==='doc'&&nt[1].s==='ready'&&nt[1].uid==='249900003'&&has(c,'is ready for pickup')||[a,b,c].join(' || ')}),
+ check('US12 ready date skips the weekend: from Friday 27.11 → Wednesday 02.12',()=>workDays(new Date(2026,10,27,12),3)==='2026-12-02'&&workDays(new Date(2026,10,25,12),3)==='2026-11-30'),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();
