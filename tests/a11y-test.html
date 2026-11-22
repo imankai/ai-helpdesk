@@ -20,6 +20,7 @@
 <body>
 <h1>Interface and accessibility tests</h1>
 <p>Runs the real site in the frame below: conversation history in the interface (US23), voice input with a simulated speech recogniser, Large text and High contrast on a phone-sized screen, and the accessible name of every button, link and field in every section for a student, staff and a visitor (US24).
+Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users, access to the staff section), the new screen in three languages and on a phone.
 Your demo data and settings are saved before the run and restored after it.</p>
 <p>Browsers block access to a framed page opened from a file, so open this page from the online site (https) or a local web server.</p>
 <div id="out" class="sum">Running…</div>
@@ -41,9 +42,10 @@ const lastBot=()=>{const r=[...d.querySelectorAll('#log .row:not(.me):not(.typin
 const rgb=c=>(c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);
 const lum=c=>{const [r,g,b]=rgb(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
 const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-const bgOf=el=>{while(el){const c=w.getComputedStyle(el).backgroundColor;if(c&&!/rgba\(0, 0, 0, 0\)|transparent/.test(c))return c;el=el.parentElement}return'rgb(255,255,255)'};
+const bgOf=(el,win)=>{win=win||w;while(el){const c=win.getComputedStyle(el).backgroundColor;if(c&&!/rgba\(0, 0, 0, 0\)|transparent/.test(c))return c;el=el.parentElement}return'rgb(255,255,255)'};
 /* every button, link and field of the current page needs an accessible name */
 function audit(label){const bad=w.a11yAudit();add('Accessible names: '+label,bad.length===0,bad.join(', '))}
+function audit2(win,label){const bad=win.a11yAudit();add('Accessible names: '+label,bad.length===0,bad.join(', '))}
 /* a fake speech recogniser: returns the given text, or keeps listening until stop() */
 function fakeSpeech(text,hold){w.SpeechRecognition=class{start(){this.started=true;if(!hold)setTimeout(()=>this.say(),60)}
   say(){this.onresult&&this.onresult({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:true})]});this.onend&&this.onend()}
@@ -117,7 +119,7 @@ async function run(){
   F.width=1200;w.setA11y('large',false);w.setA11y('contrast',false);await sleep(100);
   /* ---------- staff ---------- */
   await logout();await login('staff');
-  for(const v of ['staff','review','analytics','kb','ann','att','housing','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
+  for(const v of ['staff','review','analytics','kb','ann','att','housing','lostfound','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
   w.show('kb');w.kbOpen('ev-hack');await sleep(60);audit('staff · knowledge base editor');w.kbClose();
   w.show('staff');const tk=d.querySelector('#s-board [data-n]');if(tk){tk.click();await sleep(60);audit('staff · ticket drawer')}
   /* ---------- visitor ---------- */
@@ -137,6 +139,45 @@ async function run(){
   $('user-btn').click();await sleep(30);const opened=!$('user-menu').hidden;d.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(30);
   add('US24 keyboard: Esc closes the user menu',opened&&$('user-menu').hidden,'menu still open');
   add('US24 the page has one h1 and the chat log is announced (aria-live)',d.querySelectorAll('h1').length>=1&&$('log').getAttribute('aria-live')==='polite'&&$('log').getAttribute('role')==='log','');
+  /* ---------- Sprint 7 (US25, US26, US4): a student tab and a staff tab, two frames of this page that share the browser storage ---------- */
+  const G=document.createElement('iframe');G.id='app2';G.title='Help Desk under test, staff tab';G.width=1200;G.height=820;F.after(G);
+  const wk=()=>new Date(2026,10,25,11,0);                    /* Wednesday 11:00: inside the live chat hours, whatever day the test runs */
+  await logout();await login('249900002');w.clock=wk;w.show('chat');w.newChat();
+  /* QA1 */
+  w.ask('I lost a black backpack in the canteen yesterday');await sleep(2600);
+  const lfMsg=lastBot(),lfN=(lfMsg.match(/LF-(\d{4})/)||[])[1];
+  add('QA1 "I lost a black backpack in the canteen yesterday" → request with item, place, date and a number LF-…',!!lfN&&/black backpack/.test(lfMsg)&&/Canteen/.test(lfMsg)&&/Date: \d\d\.\d\d\.\d{4}/.test(lfMsg),lfMsg.slice(0,160));
+  /* QA2 */
+  const reqN=()=>JSON.parse(localStorage.getItem('hd-state')).lf.reqs.length,n1=reqN();
+  w.ask('потерял рюкзак в столовой');await sleep(2600);
+  add('QA2 no date → the bot asks when, with Today / Yesterday buttons, and no request is created',/Когда вы его потеряли/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].map(b=>b.textContent).join()==='Сегодня,Вчера,Отмена'&&reqN()===n1,lastBot().slice(0,120));
+  d.querySelector('#log .row:last-child .acts button:last-child').click();await sleep(1600);
+  audit('student · chat with Lost & Found answers');
+  /* staff tab */
+  await new Promise(res=>{G.onload=res;G.src='../index.html?t='+Date.now()});
+  const g=G.contentWindow,gd=G.contentDocument,g$=id=>gd.getElementById(id);g.clock=wk;
+  g.toLogin();await sleep(150);g$('l-name').value='staff';g$('l-pass').value='demo123';g$('login-form').requestSubmit();await sleep(300);
+  /* QA3: staff add a black backpack found in the canteen; the owner's tab gets the bell notification and the status says found */
+  g.show('lostfound');await sleep(80);audit2(g,'staff · Lost & Found');
+  const lf=g$('lf-form');lf.what.value='Black backpack';lf.where.value='Canteen';lf.when.value='2026-11-25';const bell0=+$('bell-n').textContent;lf.requestSubmit();await sleep(400);
+  add('QA3 staff add a black backpack found in the canteen → the matching request LF-'+lfN+' is named and its owner notified',new RegExp('Possible owner: LF-'+lfN).test(g$('lf-msg').textContent),g$('lf-msg').textContent);
+  add('QA3 the student tab shows the notification in the bell (without a page reload)',+$('bell-n').textContent===bell0+1&&!$('bell-n').hidden&&/LF-\d{4}: a similar item may have been found/.test($('bell-list').textContent),$('bell-n').textContent+' '+$('bell-list').textContent.slice(0,80));
+  $('bell').click();await sleep(50);d.querySelector('#bell-list .note').click();await sleep(2600);
+  add('QA3 the owner checks the status → a similar item was found, office, room, hours and what to bring',/similar item has been found/.test(lastBot())&&/Room: Security Office/.test(lastBot())&&/Hours: Mon–Fri 8:00–20:00/.test(lastBot())&&/Bring your student ID/.test(lastBot()),lastBot().slice(0,200));
+  /* QA4: the found-items list (with the ID card) is never shown to a user */
+  w.location.hash='#lostfound';await sleep(80);
+  add('QA4 a student opening #lostfound gets "Access denied" and no found item (ID card) anywhere on the page',!$('v-denied').hidden&&$('v-lostfound').hidden&&!$('lf-items').innerHTML&&!/Student ID card|Blue umbrella/.test(d.body.textContent),'denied '+!$('v-denied').hidden);
+  /* the new staff screen: three languages without missing texts, phone width */
+  for(const l of ['en','kk','ru']){g.setUI(l);for(const v of ['lostfound']){g.show(v);await sleep(40);
+    const raw=(g$('v-'+v).innerText.match(/(^|\s)(lf|lc|tp|sv|n)\.[a-zA-Z.]+/g)||[]);
+    add('Languages: staff · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0&&gd.documentElement.lang===l,raw.join(', '))}}
+  g.setUI('en');
+  gd.documentElement.dataset.theme='light';G.width=390;await sleep(250);
+  for(const v of ['lostfound']){g.show(v);await sleep(80);
+    const de=gd.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...gd.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): staff · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  G.remove();
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

@@ -93,6 +93,7 @@
       <button id="nav-ann" class="only-staff" data-view="ann" data-i18n="nav.ann">Announcements</button>
       <button id="nav-att" class="only-staff" data-view="att" data-i18n="nav.att">Attendance (demo)</button>
       <button id="nav-housing" class="only-staff" data-view="housing"><span data-i18n="nav.housing">Housing requests</span> <span class="count" id="c-h">0</span></button>
+      <button id="nav-lf" class="only-staff" data-view="lostfound"><span data-i18n="nav.lf">Lost &amp; Found</span> <span class="count" id="c-lf">0</span></button>
       <button id="nav-history" data-view="history" data-i18n="nav.history">History</button>
       <button id="nav-campus" data-view="campus" data-i18n="nav.campus">Campus map</button>
       <button id="nav-faq" data-view="faq" data-i18n="nav.faq">FAQ</button>
@@ -355,6 +356,32 @@
         <h2 data-i18n="hr.title">Housing requests</h2>
         <p class="hint" data-i18n="hr.hint">Dormitory repair, room change and other requests from students.</p>
         <div id="hr-list"></div>
+      </div>
+    </section>
+
+    <!-- US25: found items and lost-item requests; staff only -->
+    <section class="view page" id="v-lostfound" hidden>
+      <div class="wrap">
+        <h2 data-i18n="lf.title">Lost &amp; Found</h2>
+        <p class="hint" data-i18n="lf.hint">Found items and lost-item requests.</p>
+        <form class="attform lfform" id="lf-form" novalidate>
+          <h3 class="sect" data-i18n="lf.add">Add a found item</h3>
+          <div class="selrow">
+            <label class="fld inline"><span data-i18n="lf.f.what">What was found</span><input name="what" autocomplete="off" maxlength="120" data-i18n-ph="lf.f.ph" placeholder="e.g. black backpack"></label>
+            <label class="fld inline"><span data-i18n="lf.f.cat">Category</span><select name="cat"></select></label>
+            <label class="fld inline"><span data-i18n="lf.f.color">Colour</span><select name="color"></select></label>
+            <label class="fld inline"><span data-i18n="lf.f.where">Where (campus map)</span><input name="where" list="lf-places" autocomplete="off"></label>
+            <label class="fld inline"><span data-i18n="lf.f.when">When</span><input name="when" type="date"></label>
+          </div>
+          <datalist id="lf-places"></datalist>
+          <p class="kberr" id="lf-err" role="alert" hidden></p>
+          <div class="btns"><button type="submit" class="primary" data-i18n="lf.f.save">Add item</button></div>
+          <p class="attmsg" id="lf-msg" role="status" hidden></p>
+        </form>
+        <div class="duo">
+          <section class="blk"><h3 class="sect" data-i18n="lf.reqs">Lost-item requests</h3><div id="lf-reqs"></div></section>
+          <section class="blk"><h3 class="sect" data-i18n="lf.items">Found items</h3><div id="lf-items"></div></section>
+        </div>
       </div>
     </section>
 

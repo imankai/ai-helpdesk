@@ -18,20 +18,21 @@ Developed by a student team as part of INF451.
 - Personal answers from the signed-in student's data: course registration check (holds and prerequisites), tuition balance and state grant status, advisor appointments
 - FAQ page with search; the chat bot uses the same answers
 - Campus map and room finder: ask "Where is room F305?" (also in Kazakh and Russian) and get building, floor, room type, nearest entrance and a hint; for a number without a building ("room 305") the bot asks which building, and for a near miss ("H1") it suggests the existing room; the room card also says what is nearby ("Canteen, opposite block F")
-- Campus map page: our own simplified drawing of the real campus layout (schematic, not to scale): the (wide) main corridor from south to north with blocks I, H, G, F, E, D and the Library north of D; barrels B1, B2 opposite D and C1, C2 opposite E; the Canteen and Market opposite F; the Print center, Table tennis & chess and an exit to the street opposite G; the Main exit at the north end of the corridor and the South exit at its south end; the lecture halls H01–H03 opposite block H and I109–I111, I209–I211, I309–I311 opposite block I; small entrances between every two neighbouring blocks (D–E, E–F, F–G, G–H, H–I), which are also the nearest entrance of each block; the Medical point between blocks G and H; Student House west of the main building, SDU Life south of it, barrels A1, A2 at the north end. Labels in three languages, a legend (block, lecture hall, service, entrance, separate building); a click on a block, barrel or place opens its card, and the search field takes a room number or a place name
+- Campus map page: our own simplified drawing of the real campus layout (schematic, not to scale): the (wide) main corridor from south to north with blocks I, H, G, F, E, D and the Library north of D; barrels B1, B2 opposite D and C1, C2 opposite E; the Canteen and Market opposite F; the Print center, Table tennis & chess and an exit to the street opposite G; the Main exit at the north end of the corridor and the South exit at its south end; the lecture halls H01–H03 opposite block H and I109–I111, I209–I211, I309–I311 opposite block I; small entrances between every two neighbouring blocks (D–E, E–F, F–G, G–H, H–I), which are also the nearest entrance of each block; the Medical point between blocks G and H; Student House west of the main building, SDU Life south of it, barrels A1, A2 at the north end; the Security Office (Lost & Found) next to the exit to the street opposite block G. Labels in three languages, a legend (block, lecture hall, service, entrance, separate building); a click on a block, barrel or place opens its card, and the search field takes a room number or a place name
 - Campus places in the chat: "Where is the library?", "где столовая", "где поесть", "где распечатать", "где медпункт", "асхана қайда", "кітапхана қайда", "где поиграть в теннис", "как выйти на улицу" → where the place is and **Show on map**; the descriptions are knowledge base entries; no opening hours are shown because the map has none; a place that is not on the map (gym) is not invented
 - Similar-question suggestions while typing in the chat, and a "Help Desk is typing…" indicator
 - Help tickets with status tracking, staff replies and a 1–5 star rating of resolved tickets
 - Advisor appointment booking with reminders
 - Conversation history: every chat session of a signed-in student (and of staff in Test assistant) is saved as a conversation; a new one starts after signing in or with **New chat**. The **History** page lists the user's own conversations with date and first question, newest first, searches all messages for a keyword and highlights it, opens a conversation with all its messages, cards and sources (read-only) and offers **Continue this chat** and **Delete** (confirmed on the page). Each demo student has 2–3 earlier conversations, including an add/drop question a week ago. The bot answers "show my history", "мои прошлые вопросы", "история переписки", "менің сұрақтарым", "what did I ask about add/drop". Visitors' chats are not saved; History asks them to sign in
-- Notification bell (staff reply, status change, appointment reminder, tuition reminder 7 days before the deadline, absence warnings, housing request status); reminders can be turned off in the user menu or by asking in the chat
+- Notification bell (staff reply, status change, appointment reminder, tuition reminder 7 days before the deadline, absence warnings, housing request status, a possible match for a lost item); reminders can be turned off in the user menu or by asking in the chat
 - Ticket status in the chat ("where is my ticket"): number, office and status of the student's own latest tickets
 - Grades and transcript in the chat ("What is my GPA?", "мои оценки", "менің бағаларым", "оценка по INF451"): a card with course, grade and credits, the GPA and the total credits earned, for all courses or for one; a final grade that is not posted yet comes with the official posting deadline (28.12.2026)
 - Attendance in the chat ("How many classes have I missed?", "пропуски", "сабақ босаттым", "сколько я пропустил по INF451"): absences, limit and absences left for every current course or for one
 - Absence warnings in the notification bell: when 2 or fewer absences are left before the limit (with the course and the limit), and a separate warning when the limit is exceeded
 - Library: search the catalog by title, author or course ("Is 'Clean Code' available?", "книги по INF451", "kitap bar ma") for available copies and the shelf, or "not available" with the nearest return date; "My books" lists the user's loans with due dates and marks overdue ones, and explains that an overdue book blocks registration (library hold); visitors can search the catalog, "My books" needs a sign-in
 - Dormitory requests: "The light in my room does not work", "в общаге не работает свет", "жатақханада кран сынды" → the bot suggests a type (repair, room change, other), fills in the student's Student House block and room, asks to confirm and gives a request number (H-…); "What is the status of my repair request?" shows the status (Submitted → In progress → Done) and the last update; a student who does not live in a dormitory is told why and gets the Housing Office contacts; "wifi в общаге" still answers about Wi-Fi
-- Office directory: room on the campus map, hours, phone and email for every office, with "Closed now, opens at…" outside working hours
+- Office directory: room on the campus map, hours, phone and email for every office, with "Closed now, opens at…" outside working hours; the Security Office (Lost & Found desk) is a place of the map with hours and security@university.demo, no phone
+- Lost & Found: "I lost a black backpack in the canteen yesterday", "потерял рюкзак в столовой", "асханада сөмкемді жоғалттым" → the bot takes the item, the colour, the place (only places, blocks and rooms of the campus map) and the date (today, yesterday, a weekday, a date), asks for what is missing (no request without the place and the date), takes the contact from the student's account (a visitor gives an email) and creates request LF-1002…; "I found someone's phone" / "Я нашёл чужой телефон" → bring it to the Security Office; "status of my request LF-1002" → not found yet, or "a similar item has been found" with the office, its place, hours and what to bring (an ID). A found item is matched by type, colour, place and date, and the owner gets a notification in the bell. Users never see the list of found items, and nothing about a personal document (ID card, passport) is ever shown: only "a matching document may have been found — come to the Security Office with your ID"; another user's request number gets "not found"
 - Campus events ("What events are on campus this week?", "события на этой неделе", "осы аптадағы іс-шаралар", "что будет в пятницу", "When is the hackathon?"): event cards with date, time and place from the campus map, a **Register** button (registration inside the site with a confirmation; a visitor's registration lasts until the page is closed) and **Show on map**; demo dates are counted from today, so there are always events this week and later, and past events are never shown as upcoming
 - Student clubs ("Is there a programming club?", "есть ли клуб программирования", "бағдарламалау үйірмесі бар ма"): description, meeting day, time and place, contact person with a name@university.demo email; a club that does not exist gets "not found" and the list of clubs
 - Teacher contacts and office hours ("When are office hours for INF451?", "консультация по INF451", "почта Демовой", "оқытушының поштасы"): search by teacher name or course code; a signed-in student's "my INF451 teacher" is found from the student's own schedule, all teachers of a course are shown, and a teacher who does not teach the course is never returned; email, office on the campus map (with **Show on map**) and office hours, no phone numbers; an unknown teacher gets "Teacher not found" and the Dean's Office contacts
@@ -45,10 +46,11 @@ Developed by a student team as part of INF451.
 - Review queue: answers rated "Not helpful" with the question, answer, comment and time, and a "Mark reviewed" button
 - Analytics with a period filter (Today / Last 7 days / Last 30 days / All time): questions asked, share of unanswered questions, tickets, escalations to staff, average rating, top 5 questions and an "Unanswered & not helpful" list with a "Create FAQ entry" button; only aggregated data, no student names or IDs
 - Knowledge base: FAQ, office, event, club, teacher and campus place entries with search, Add / Edit / Archive; events, clubs and teachers have their own fields (date and time, place from the campus map, contact person, courses, office, office hours), and a place outside the map, an email not of the form name@university.demo or a phone number blocks publishing; an entry is published only when the question and the answer are filled in English, Kazakh and Russian; every change is kept as a version with author and date, with "Roll back"; the bot and the FAQ page use the published entries right away
-- Staff sections open by address (for example `#analytics`); students and visitors see "Access denied" and no data
+- Staff sections open by address (for example `#analytics`, `#lostfound`); students and visitors see "Access denied" and no data
 - Housing requests: every dormitory request with number, student, dormitory, room, type, description and last update; changing the status notifies the student
 - Announcements: publish or unpublish a notice shown to students
 - Attendance (demo): pick a student and a course and press "Mark absence" to act as the teacher; the student gets the absence warning right away; a table shows every student's absences and limits
+- Lost & Found: add a found item (what, category including "Personal document", colour, place from the campus map, date); the owners of matching requests are named and notified; lists of lost-item requests (with possible matches) and found items; link a found item to a request and **Mark returned**
 
 **General**
 - Interface in English, Kazakh and Russian (English by default; the choice is remembered)
@@ -87,10 +89,14 @@ Status is checked against the QA scenarios in [docs/SPRINTS.md](docs/SPRINTS.md)
 | 6 – Campus life and accessibility | US22 Teacher Contact & Office Hours | Done | |
 | 6 – Campus life and accessibility | US23 Conversation History | Done | |
 | 6 – Campus life and accessibility | US24 Accessibility & Voice Input | Done | |
+| 7 – Campus services and privacy | US25 Lost & Found | Done | |
+| 7 – Campus services and privacy | US26 Canned Replies for Live Chat | Planned | |
+| 7 – Campus services and privacy | US27 Study Room Booking | Planned | |
+| 7 – Campus services and privacy | US28 Personal Data Privacy Controls | Planned | |
 
 ## Sprint backlog
 
-The full product backlog (28 user stories in 7 two-week sprints, with estimates, priorities and QA test scenarios) is in [docs/SPRINTS.md](docs/SPRINTS.md). The table above covers sprints 1–6 (US1–US24); sprint 7 is not in the prototype yet.
+The full product backlog (28 user stories in 7 two-week sprints, with estimates, priorities and QA test scenarios) is in [docs/SPRINTS.md](docs/SPRINTS.md). The table above covers all of them; in sprint 7, US25 is done and US26–US28 are not started yet.
 
 ## Demo accounts
 
@@ -101,8 +107,8 @@ Password for every account: `demo123`
 | `249900001` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
 | `249900002` | Student | Studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
 | `249900003` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
-| `249900004` | Student | Tuition with an unpaid balance, no holds; GPA 3.40, 126 credits; Student House, Block 2, room 418 |
-| `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests |
+| `249900004` | Student | Tuition with an unpaid balance, no holds; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
+| `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, Lost & Found |
 
 The login screen also lists these accounts; click one to fill in the login. **Continue as visitor** opens the chat without an account.
 
@@ -115,7 +121,7 @@ No server, build step or installation is needed.
 
 Notes:
 - Data (tickets, appointments, chat history, notifications) is stored in the browser's `localStorage`, separately for each student ID. Use **Reset demo** in the user menu to restore the initial data.
-- Because storage is per browser, tickets are not shared between different computers. To see "student writes, staff replies" or "staff marks an absence, the student gets a warning", use two tabs in the same browser.
+- Because storage is per browser, tickets are not shared between different computers. To see "student writes, staff replies", "staff marks an absence, the student gets a warning" or "staff add a found item, the owner gets a notification", use two tabs in the same browser.
 - Fonts are loaded from Google Fonts; without internet the page falls back to system fonts.
 
 ## Voice input and privacy
@@ -124,9 +130,9 @@ Speech recognition is done by the browser, not by this site: in Chrome and Edge 
 
 ## Tests
 
-Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 258 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection and on the QA scenarios of the finished stories, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
+Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 297 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection and on the QA scenarios of the finished stories, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
 
-Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
+Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. For sprint 7 it opens a second frame as a staff tab that shares the browser storage with the student tab: Lost & Found (a request, a found item added by staff, the bell notification, the status, no found items for users), and the new staff screen in three languages and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
 
 ## Project structure
 
@@ -139,7 +145,7 @@ app.js       Demo accounts and data, state, chat engine and answer routing
 ui.js        Views, dashboard, staff board, analytics, notifications, tour, login, theme
 docs/SPRINTS.md   Sprint backlog: all user stories with QA scenarios
 tests/nlu-test.html   Test set for question understanding
-tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names)
+tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names, Lost & Found in a student tab and a staff tab)
 ```
 
 ## Tech

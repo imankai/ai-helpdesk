@@ -121,6 +121,17 @@ const TOPICS={
    'krupnyi shrift','golosovoi vvod',
    'крупный шрифт','крупный текст','увеличить шрифт','размер шрифта','большой текст','высокий контраст','контрастн','голосовой ввод','голосом','диктовать','экранный диктор','доступность','плохо вижу',
    'үлкен мәтін','қаріпті үлкейту','қаріп өлшемі','жоғары контраст','дауыспен енгізу','дауыспен','қолжетімділік','нашар көремін']},
+ /* US25 Lost & Found: near the end, so a tie with an older topic keeps that topic ("поменял пароль" is not "потерял").
+   app.js (lfRoute) decides between a lost item, a found item, the status of a request and the desk itself; "lost my password" stays IT.
+   No intent of their own: only lfRoute answers them. English words are exact ("=lost" is not a typo of "list", "=found" not of "round"), "=нашли" not of "нашла" */
+ lfstatus:{syn:['=lost item status','=status of my lost item','=lost and found status','=status of my lost item request','=was my item found','=has my item been found','=did anyone find my',
+   'status poteri','nashli moi',
+   'статус потерянной вещи','статус заявки о потере','нашли мою вещь','=нашли','нашлась ли','нашёлся ли','была ли найдена','найдена ли',
+   'жоғалған зат мәртебесі','жоғалған зат өтінімінің мәртебесі','затым табылды ма','табылды ма','табылмады ма']},
+ lostfound:{syn:['=lost','=i lost','=lost item','=lost things','=lost property','=lost and found','=lost something','=found','=i found','=found item','=found something','=lostandfound',
+   'poteryal','poteryala','nashel','nashla','zhogalttym','zhogaltyp aldym','taptym',
+   'потерял','потеряла','потерялся','потерялась','потерянные вещи','потерянная вещь','бюро находок','стол находок','=находки','найденные вещи','=нашел','=нашла','=нашёл','подобрал',
+   'жоғалттым','жоғалтып алдым','жоғалып кетті','жоғалған зат','жоғалған заттар','табылған зат','табылған заттар','таптым','тауып алдым']},
  /* US23 history: last in the list; app.js lets a phrase of two words or more win ("what did I ask about add/drop").
    "history" and "история" are exact, so "History of Kazakhstan" and "оценка по истории" stay with their topics */
  history:{intent:'history',syn:['=history','my history','show my history','chat history','conversation history','previous conversations','past conversations','my previous questions','what did i ask','what i asked','old chats',
@@ -186,7 +197,7 @@ const KK_STEMS=['тиркел','купиясоз','кенесши','отиним
 const RU_WORDS=new Set('я мне меня как где что когда хочу это на не почему какой какая можно нужно надо у в и'.split(' '));
 /* Kazakh typed in Latin letters ("kitap bar ma"): at least one clearly Kazakh word and two Kazakh words in all; "bar", "ma", "me" alone are English too */
 const KK_LAT=new Set(('kitap kitaptarym kitapty kitaptar kerek kaida qaida kashan qashan kansha qansha menin sabak bagalarym bagalar kandai qandai zhatakhana zhataqhana zhatakhanada zhataqhanada syndy bolme bolmemde rakhmet salem bar ma me ba be '+
-  'kitaphana asxana ashana osy aptadagy aptada sharalar oqytushy okytushy oqytushym okytushym oqytushynyn okytushynyn poshtasy uiirme uiirmesi uyirme uyirmesi bagdarlamalau zhumada').split(' '));
+  'kitaphana kitaphanada asxana ashana asxanada ashanada zhogalttym zhogaltyp taptym tabyldy osy aptadagy aptada sharalar oqytushy okytushy oqytushym okytushym oqytushynyn okytushynyn poshtasy uiirme uiirmesi uyirme uyirmesi bagdarlamalau zhumada').split(' '));
 const KK_LAT_WEAK=new Set(['bar','ma','me','ba','be']);
 function isKazakh(t){
   if(/[әғқңөұүһі]/i.test(t))return true;

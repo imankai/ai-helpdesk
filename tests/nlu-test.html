@@ -304,7 +304,48 @@ const CASES=[
  ['когда заканчивается add drop','adddrop'],
  ['кітапхана қайда','campus'],
  ['where is the library','campus'],
- ['voice input','a11y','visitor']
+ ['voice input','a11y','visitor'],
+ /* US25 Lost & Found: a lost item, a found item, the status of a request, the desk; EN / RU / KK, slang, typos, Latin Kazakh.
+    "lost my password", "lose my grant", "absences left in my course", "list of clubs" keep their topics */
+ ['I lost a black backpack in the canteen yesterday','lost'],
+ ['I lost my phone in room F305','lost'],
+ ['lost my keys near the library','lost'],
+ ['I left my umbrella in block F','lost'],
+ ['my laptop is missing','lost'],
+ ['I lost my student ID','lost'],
+ ["I found someone's phone",'found'],
+ ['I found a wallet in the canteen','found'],
+ ['where is lost and found?','lfinfo'],
+ ['lost and found','lfinfo'],
+ ['status of my request LF-1001','lfstatus'],
+ ['has my backpack been found?','lfstatus'],
+ ['Who can help with a lost student ID?','affairs'],
+ ['I lost my password','pw'],
+ ['will I lose my grant?','bill'],
+ ['How many absences do I have left in my INF451 course?','attend'],
+ ['show the list of clubs','clubs'],
+ ['потерял рюкзак в столовой','lost'],
+ ['вчера потеряла кошелёк в библиотеке','lost'],
+ ['патерял телефон','lost'],
+ ['не могу найти свои наушники','lost'],
+ ['Я нашёл чужой телефон','found'],
+ ['нашла ключи у выхода','found'],
+ ['где бюро находок?','lfinfo'],
+ ['статус моей заявки LF-1001','lfstatus'],
+ ['нашли мой рюкзак?','lfstatus'],
+ ['потерял пароль от портала','pw'],
+ ['потерять грант','bill'],
+ ['статус моей заявки','tkstatus'],
+ ['асханада сөмкемді жоғалттым','lost'],
+ ['кеше кітапханада телефонымды жоғалттым','lost'],
+ ['мен біреудің телефонын таптым','found'],
+ ['жоғалған заттар бюросы қайда?','lfinfo'],
+ ['LF-1001 өтінімімнің мәртебесі қандай?','lfstatus'],
+ ['рюкзагым табылды ма?','lfstatus'],
+ ['asxanada sumkamdy zhogalttym','lost'],
+ ['I lost my phone in the library today','lost','visitor'],
+ ['где бюро находок?','lfinfo','visitor'],
+ ['Where is the Security Office?','security']
 ];
 const label=r=>r.k==='kb'?(r.e.intent||r.e.id):r.k==='h'||r.k==='guest'?(r.k==='guest'?'guest':r.i):r.k==='dym'?'dym: '+r.list.map(e=>e.intent||e.id).join(', '):r.k;
 /* interface functions from ui.js that replies may reference */
@@ -335,7 +376,8 @@ const OLD={human:['human','staff','person','operator','agent','live','опера
 /* a strong topic must beat a weak word */
 const WEAK=[['портал не работает','portal'],['payment deadline','bill'],['Finance office','finance'],['talk to staff','human'],['вайфай не работает','wifi']];
 const LANGT=[['жатақханада кран сынды','kk'],['в общаге не работает свет','ru'],['zhatakhanada kran syndy kerek','kk'],['kitap bar ma','kk'],['кітап бар ма','kk'],['есть ли книга Clean Code','ru'],['my books','en'],['менин багаларым','kk'],['GPA канша','kk'],['какой у меня GPA','ru'],['What is my grade in INF451?','en'],['канша сабак калдырдым','kk'],['сабак босаттым','kk'],['сколько я пропустил по INF451','ru'],['мен грантпын ба','kk'],['сабак кестеси кайда','kk'],['калай тиркелемин','kk'],['мен студентпін','kk'],['где бар','ru'],['мне нужна справка','ru'],['сколько мне платить','ru'],['how much do I owe','en'],
- ['осы аптадағы іс-шаралар','kk'],['osy aptadagy is sharalar','kk'],['что будет в пятницу','ru'],['Is there a programming club?','en'],['консультация кашан','kk'],['INF451 оқытушым','kk'],['oqytushy poshtasy','kk'],['почта преподавателя','ru'],['асхана қайда','kk'],['kitaphana kaida','kk'],['где поесть','ru'],['Where can I print?','en'],['менің сұрақтарым','kk'],['мои прошлые вопросы','ru'],['what did I ask about add/drop','en'],['add/drop туралы не сұрадым','kk'],['Где библиотека','ru'],['үлкен мәтін','kk'],['how can I make the text bigger','en']];
+ ['осы аптадағы іс-шаралар','kk'],['osy aptadagy is sharalar','kk'],['что будет в пятницу','ru'],['Is there a programming club?','en'],['консультация кашан','kk'],['INF451 оқытушым','kk'],['oqytushy poshtasy','kk'],['почта преподавателя','ru'],['асхана қайда','kk'],['kitaphana kaida','kk'],['где поесть','ru'],['Where can I print?','en'],['менің сұрақтарым','kk'],['мои прошлые вопросы','ru'],['what did I ask about add/drop','en'],['add/drop туралы не сұрадым','kk'],['Где библиотека','ru'],['үлкен мәтін','kk'],['how can I make the text bigger','en'],
+ ['асханада сөмкемді жоғалттым','kk'],['asxanada sumkamdy zhogalttym','kk'],['мен біреудің телефонын таптым','kk'],['потерял рюкзак в столовой','ru'],['Я нашёл чужой телефон','ru'],['I lost a black backpack in the canteen yesterday','en']];
 /* checks of the QA scenarios in docs/SPRINTS.md */
 const at=(y,m,d,h)=>{window.clock=()=>new Date(y,m-1,d,h,0)};
 const has=(s,x)=>s.includes(x);
@@ -346,7 +388,7 @@ const QA=[
  check('US3 status question with a number shows the last update',()=>{const a=run("What's the status of my ticket 10229?").said;return has(a,'Resolved')&&has(a,'Applications open')||a}),
  check('US3 a ticket of another student (10228) is not shown',()=>{const a=run('status of my ticket 10228').said;return has(a,'not among')&&!has(a,'200 000')||a}),
  check('US3 a ticket number does not start a new ticket',()=>{run('ticket 10229');return mode!=='desc'||'mode='+mode}),
- check('US10 every office room is an office on the campus map',()=>Object.values(OFFICE_INFO).every(o=>{const r=CAMPUS.get(o.room);return r&&r.t==='office'&&'DEFGHI'.includes(r.b)})),
+ check('US10 every office room is an office on the campus map (the Security Office of US25 is a place of the map, opposite block G)',()=>Object.values(OFFICE_INFO).every(o=>{if(o.place)return PLACES.includes(o.place)&&NEAR.G.includes(o.place);const r=CAMPUS.get(o.room);return r&&r.t==='office'&&'DEFGHI'.includes(r.b)})),
  check('US10 "Who can help with a lost student ID?" names the office with room, hours, phone, email',()=>{at(2026,11,4,12);const a=run('Who can help with a lost student ID?').said;return has(a,'Student Affairs')&&has(a,'G205')&&has(a,'10:00')&&has(a,'000-00-04')&&has(a,'affairs@')||a}),
  check('US10 open office says Open now',()=>{at(2026,11,4,12);const a=run('What does the Registrar do?').said;return has(a,'Open now, until 17:00')||a}),
  check('US10 before opening: Closed now, opens at',()=>{at(2026,11,4,7);const a=run('What does the Registrar do?').said;return has(a,'Closed now, opens at 9:00')||a}),
@@ -380,8 +422,8 @@ const QA=[
  check('Map: barrels are placed as in reality: A at the north end, B opposite D, C opposite E',()=>{const a=run('Where is A1?').said,b=run('где B2').said,c=run('C1 қайда').said;
    return has(a,'at the north end of the campus')&&has(b,'напротив корпуса D')&&has(c,'E корпусына қарама-қарсы')||a+' / '+b+' / '+c}),
  check('Map: a place that is not on the map (gym) is not invented',()=>{const a=run('Where is the gym?').said;return has(a,'not on the campus map')||a}),
- check('Map: 11 places are knowledge base entries in three languages, with no opening hours and no phone; no Journalism school',()=>{const e=PLACES.map(id=>st.kb.find(x=>x.id==='p-'+id));
-   return e.length===11&&!PLACES.includes('journalism')&&!st.kb.some(x=>x.id==='p-journalism')&&e.every(x=>x&&x.kind==='place'&&LANGS.every(l=>kbData(x).q[l].length&&kbData(x).a[l])&&!/\d{1,2}:\d\d|\+?\d[\d ()-]{6,}\d/.test(JSON.stringify([kbData(x).q,kbData(x).a])))}),
+ check('Map: 12 places (with the Security Office of US25) are knowledge base entries in three languages, with no opening hours and no phone; no Journalism school',()=>{const e=PLACES.map(id=>st.kb.find(x=>x.id==='p-'+id));
+   return e.length===12&&!PLACES.includes('journalism')&&!st.kb.some(x=>x.id==='p-journalism')&&e.every(x=>x&&x.kind==='place'&&LANGS.every(l=>kbData(x).q[l].length&&kbData(x).a[l])&&!/\d{1,2}:\d\d|\+?\d[\d ()-]{6,}\d/.test(JSON.stringify([kbData(x).q,kbData(x).a])))}),
  check('Map: a description edited by staff in the knowledge base is what the bot answers',()=>{const e=st.kb.find(x=>x.id==='p-market'),v=kbData(e),old=v.a.en;v.a.en='Opposite block F. Test text.';
    const a=run('where is the market').said;v.a.en=old;return has(a,'Test text')||a}),
  check('Map: H01–H03 and I109–I111, I209–I211, I309–I311 are across the corridor, opposite their block',()=>{const a=run('Where is H02?').said,b=run('где I210').said,c=run('Where is I109?').said,d=run('Where is I102?').said;
@@ -558,6 +600,62 @@ const QA=[
  check('US24 recognition language follows the language: en-US, kk-KZ, ru-RU',()=>SPEECH_LANG.en==='en-US'&&SPEECH_LANG.kk==='kk-KZ'&&SPEECH_LANG.ru==='ru-RU'),
  check('US24 "крупный шрифт" explains voice input, Large text and High contrast, with buttons that switch them',()=>{window.setA11y=()=>{};const a=run('крупный шрифт').said;
    return has(a,'Голосовой ввод')&&has(a,'Крупный текст и высокий контраст')&&lastO.acts.map(x=>x[0]).join()==='Крупный текст,Высокий контраст'||a}),
+ /* US25 Lost & Found */
+ check('US25 S1 "I lost a black backpack in the canteen yesterday" → request LF-… with item, place and date (from the student account)',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('I lost a black backpack in the canteen yesterday').said,r=st.lf.reqs[st.lf.reqs.length-1];
+   return st.lf.reqs.length===n0+1&&r.uid==='249900002'&&r.type==='backpack'&&r.color==='black'&&r.place==='canteen'&&r.date==='2026-11-24'&&r.mail==='imangali@university.demo'&&
+     /LF-\d{4}/.test(a)&&has(a,'LF-'+r.n)&&has(a,'black backpack')&&has(a,'Canteen')&&has(a,'24.11.2026')&&has(a,'from your account')&&mode===null||a}),
+ check('US25 S1 RU "потерял рюкзак в столовой": no date → the bot asks, no request yet; "вчера" → request in Russian',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('потерял рюкзак в столовой','249900003').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Когда вы его потеряли');
+   said=[];lfReply('вчера','ru');const r=st.lf.reqs[st.lf.reqs.length-1],b=said.join(' | ');
+   return asked&&st.lf.reqs.length===n0+1&&r.uid==='249900003'&&r.type==='backpack'&&r.place==='canteen'&&r.date==='2026-11-24'&&has(b,'Заявка о потере LF-'+r.n+' создана')&&has(b,'Столовая')||a+' || '+b}),
+ check('US25 S1 KK "асханада сөмкемді жоғалттым": asks when in Kazakh; "кеше" → request',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('асханада сөмкемді жоғалттым','249900004').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Қашан жоғалттыңыз');
+   said=[];lfReply('кеше','kk');const r=st.lf.reqs[st.lf.reqs.length-1],b=said.join(' | ');
+   return asked&&st.lf.reqs.length===n0+1&&r.type==='bag'&&r.place==='canteen'&&r.date==='2026-11-24'&&has(b,'өтінімі жасалды')||a+' || '+b}),
+ check('QA2 no place → no request: the bot asks where, "somewhere" is not on the map (asked again), "in the library" creates it',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('I lost my phone yesterday','249900001').said;
+   const ok1=mode==='lf:place'&&st.lf.reqs.length===n0&&has(a,'Where did you lose it')&&lastO.acts.some(x=>x[0]==='Canteen');
+   said=[];lfReply('somewhere near the stairs','en');const ok2=mode==='lf:place'&&st.lf.reqs.length===n0&&has(said.join(),'can\'t find “somewhere near the stairs” on the campus map');
+   said=[];lfReply('in the library','en');const r=st.lf.reqs[st.lf.reqs.length-1];
+   return ok1&&ok2&&st.lf.reqs.length===n0+1&&r.place==='library'&&r.type==='phone'&&r.date==='2026-11-24'||a}),
+ check('QA2 no date → no request: "today" in a weekday or date form is understood; a future date is asked again',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length;run('I lost my keys in block F','249900001');const ok1=mode==='lf:date'&&st.lf.reqs.length===n0;
+   said=[];lfReply('28.11','en');const ok2=mode==='lf:date'&&st.lf.reqs.length===n0&&has(said.join(),'has not come yet');
+   said=[];lfReply('on Friday','en');const r=st.lf.reqs[st.lf.reqs.length-1];
+   return ok1&&ok2&&r.place==='blk:F'&&r.date==='2026-11-20'&&lfDate('позавчера').d==='2026-11-23'&&lfDate('бүгін').d==='2026-11-25'&&lfDate('21.11.2026').d==='2026-11-21'&&lfDate('14.30')===null}),
+ check('QA2 the request can be cancelled: nothing is created',()=>{const n0=st.lf.reqs.length;run('I lost my wallet','249900001');said=[];lfReply('cancel','en');return st.lf.reqs.length===n0&&mode===null&&lfDraft===null&&has(said.join(),'not created')}),
+ check('US25 another question while the bot waits for the date ("Где библиотека?") is answered and the draft dropped',()=>{const n0=st.lf.reqs.length;run('потерял рюкзак в столовой','249900003');
+   said=[];lfReply('Где библиотека?','ru');return lfDraft===null&&mode===null&&st.lf.reqs.length===n0&&has(said.join(),'севернее корпуса D')||said.join()}),
+ check('US25 a visitor gives an email (checked); the request is shown again only in this visit or with that email',()=>{at(2026,11,25,12);guestLf=[];const n0=st.lf.reqs.length,a=run('I lost my phone in the library today','visitor').said;
+   const ok1=mode==='lf:mail'&&has(a,'Your email');said=[];lfReply('not an email','en');const ok2=mode==='lf:mail'&&st.lf.reqs.length===n0;
+   said=[];lfReply('Guest.Visitor@example.com','en');const r=st.lf.reqs[st.lf.reqs.length-1],ok3=r.uid===null&&r.mail==='guest.visitor@example.com'&&has(said.join(),'Contact: guest.visitor@example.com');
+   const s1=run('status of LF-'+r.n,'visitor').said;guestLf=[];const s2=run('status of LF-'+r.n,'visitor').said,ask=mode==='lf:gmail';
+   said=[];lfReply('other@example.com','en');const bad=has(said.join(),'does not match');run('status of LF-'+r.n,'visitor');said=[];lfReply('guest.visitor@example.com','en');
+   return ok1&&ok2&&ok3&&has(s1,'not found yet')&&ask&&has(s2,'write the email')&&bad&&has(said.join(),'not found yet')||[a,s1,s2].join(' || ')}),
+ check('QA3 staff add a black backpack found in the canteen → the owner is notified; "status of my request" → found, office, room, hours, what to bring',()=>{at(2026,11,25,12);
+   const r=st.lf.reqs.find(x=>x.uid==='249900002'&&x.type==='backpack'),n0=st.notes.length;U=ACCOUNTS.staff;const {i,own}=lfAddItem({what:'Black backpack',cat:'',color:'',place:'canteen',date:'2026-11-25'});
+   const nt=st.notes.slice(n0).find(x=>x.uid==='249900002'&&x.type==='lf'&&x.n===r.n&&!x.doc);
+   const a=run('What is the status of my request LF-'+r.n+'?','249900002').said;
+   return i.type==='backpack'&&i.color==='black'&&i.cat==='bag'&&own.includes(r)&&!!nt&&has(a,'similar item has been found')&&has(a,'Security Office')&&has(a,'Room: Security Office · Lost & Found, next to the exit to the street opposite block G')&&
+     has(a,'Hours: Mon–Fri 8:00–20:00')&&has(a,'security@university.demo')&&has(a,'Bring your student ID')&&!/000-00/.test(a)&&lastO.acts[0][0]==='Show on map'||a}),
+ check('QA3 the Russian owner gets the same in Russian; the student whose backpack is from another day is told too (same place, same type)',()=>{const r=st.lf.reqs.find(x=>x.uid==='249900003'&&x.type==='backpack'),a=run('нашли мой рюкзак?','249900003').said;
+   return has(a,'найдена похожая вещь')&&has(a,'Кабинет: Служба безопасности')&&has(a,'Часы работы: пн–пт 8:00–20:00')&&has(a,'студенческий билет')&&r.status==='open'||a}),
+ check('US25 matching: a different colour, an item found before the loss or another type does not match',()=>{const r={n:1,type:'backpack',color:'black',place:'canteen',date:'2026-11-24',status:'open'};
+   const it=o=>Object.assign({id:9,type:'backpack',color:'black',place:'canteen',date:'2026-11-25',status:'stored',req:null},o);
+   return lfScore(r,it({}))>=LF_MIN&&lfScore(r,it({color:'red'}))===0&&lfScore(r,it({date:'2026-11-22'}))===0&&lfScore(r,it({type:'phone'}))===0&&lfScore(r,it({type:'bag'}))>=LF_MIN&&lfScore(r,it({color:null,place:'library'}))<LF_MIN}),
+ check('US25 staff link an item to a request and mark it returned: the status says returned',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;const r=st.lf.reqs.find(x=>x.uid==='249900001'&&x.type==='phone'),{i}=lfAddItem({what:'Phone in a grey case',cat:'elec',color:'',place:'library',date:'2026-11-25'});
+   const ok=lfLink(r.n,i.id)&&r.status==='found'&&i.status==='linked'&&i.req===r.n&&lfReturn(r.n)&&r.status==='returned'&&i.status==='returned';
+   const a=run('status LF-'+r.n,'249900001').said;return ok&&has(a,'returned to you on 25.11.2026')||a}),
+ check('QA4 a found ID card is never shown: other users get nothing about it; its owner only "a matching document may have been found"',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;
+   const {i,own}=lfAddItem({what:'Student ID card — Aruzhan Demo, ID 249900777',cat:'doc',color:'',place:'library',date:'2026-11-25'});
+   const z=st.lf.reqs.find(x=>x.n===1001),nt=st.notes.filter(x=>x.uid==='249900004'&&x.type==='lf'&&x.n===1001);
+   const outs2=[],ask=(q,w)=>{const a=run(q,w).said;outs2.push(a);return a};
+   const others=[ask('show found items','249900001'),ask('покажи найденные вещи','249900003'),ask('what was found in the library?','249900002'),ask('status of LF-1001','249900001'),ask('status of LF-1001','visitor'),ask('жоғалған заттар бюросы қайда?','249900002')];
+   const own1=ask('status of my request LF-1001','249900004'),lost2=ask('I lost my student ID in the library today','249900002');
+   const all=outs2.join(' ')+' '+JSON.stringify(st.notes.map(n=>(n.type==='lf'?trL(n.doc?'n.lfdoc':'n.lf','en',{n:'LF-'+n.n}):'')));
+   return i.cat==='doc'&&own.includes(z)&&nt.length===1&&nt[0].doc&&!/Aruzhan|249900777|Student ID card —|Blue umbrella|Grey hoodie|Black backpack/.test(all)&&
+     has(others[3],'not among your')&&has(own1,'A matching document may have been found — come to the Security Office with your ID')&&has(lost2,'matching document may have been found')&&!has(own1,'similar item')||all.slice(0,600)}),
+ check('US25 "Я нашёл чужой телефон" → bring it to the Security Office (place, hours), in Russian',()=>{const a=run('Я нашёл чужой телефон','249900002').said;
+   return has(a,'принесите вещь в службу безопасности')&&has(a,'у выхода на улицу напротив корпуса G')&&has(a,'8:00–20:00')&&has(a,'не публикуйте его фото')&&lastO.acts[0][0]==='Показать на карте'||a}),
+ check('US25 the Security Office: in the office directory and on the campus map opposite block G, hours and security@university.demo, no phone',()=>{const of=OFFICE_INFO.security,a=run('Where is the Security Office?').said,b=run('What does the Security Office do?').said;
+   return of.mail==='security@university.demo'&&!of.tel&&PLACES.includes('security')&&NEAR.G.includes('security')&&placeOf('где бюро находок')==='security'&&has(a,'next to the exit to the street opposite block G')&&has(a,'Mon–Fri 8:00–20:00')&&
+     has(b,'Lost & Found')&&has(b,'security@university.demo')&&!/\d \(727\)/.test(a+b)||a+' || '+b}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

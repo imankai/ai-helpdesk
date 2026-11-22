@@ -4,12 +4,12 @@ const chip=s=>'<span class="chip'+({Open:' warn','In progress':' prog',Resolved:
 const dt=ts=>new Date(ts).toLocaleString(T[ui].loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n.status',{n:n.n,s:tr('st.'+n.s)}):
   n.type==='pay'?tr('n.pay',{m:money(n.amt),d:dmy(n.due)}):
-  n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
+  n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['home','chat','history','tickets','appts','campus','faq','staff','review','analytics','kb','ann','att','housing','about','denied'];
+const VIEWS=['home','chat','history','tickets','appts','campus','faq','staff','review','analytics','kb','ann','att','housing','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
-const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing'];
+const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','lostfound'];
 const ROLE_VIEWS={student:['home','chat','history','tickets','appts','campus','faq','about'],guest:['chat','history','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
@@ -52,6 +52,7 @@ function sync(){
     :'<div class="empty">'+tr('ap.none')+'</div>';
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{st.appts.splice(+b.dataset.cancel,1);save();sync()});
   renderStaff();renderReview();renderAnalytics();renderKb();renderFaq();renderBell();renderAnn();renderAtt();renderHousing();renderBanners();renderCampus();renderHistory();
+  renderLf();
 }
 
 /* ---------- campus map page: our own simplified drawing of the real layout (north at the top, not to scale).
@@ -116,6 +117,7 @@ function campusSvg(){
   s+=place('canteen',g.wx,g.by.F+10,118,80,'svc')+place('market',g.wx+124,g.by.F+10,g.ww-124,80,'svc',9);
   s+=place('print',g.wx,g.by.G+6,95,48,'svc',12)+place('tennis',g.wx+99,g.by.G+6,g.ww-99,48,'svc',12);
   s+=place('gexit',g.wx,g.by.G+60,g.ww,36,'ent');
+  s+=place('security',g.wx,g.by.G+100,g.ww,40,'svc sec',26);     /* Security Office · Lost & Found (US25), next to the exit to the street */
   s+='<path class="exa" d="M'+g.wx+' '+(g.by.G+78)+' H'+(g.ox+g.ow-34)+'"/><path class="exh" d="M'+(g.ox+g.ow-34)+' '+(g.by.G+78)+' l12 -8 v16 z"/>'+
     '<text class="st" x="'+(g.ox+g.ow-40)+'" y="'+(g.by.G+70)+'" text-anchor="end">'+esc(tr('cm.street'))+'</text>';
   /* lecture halls across the corridor: H01–H03 opposite block H; I109–I311 opposite block I (three floors) */
@@ -139,13 +141,15 @@ function campusSvg(){
   s+='<text class="scale" x="'+(g.W-10)+'" y="'+(g.H-14)+'" text-anchor="end">'+esc(tr('cm.scale'))+'</text>';
   return s+'</svg>'}
 /* places whose map label is a shorter form of the name */
-const PLACE_SHORT=['tennis','gexit'];
+const PLACE_SHORT=['tennis','gexit','security'];
 function renderCampus(){
   $('cm-svg').innerHTML=campusSvg();
   const p=$('cm-panel'),chip=r=>'<button type="button" class="rm '+r.t+'" data-r="'+r.id+'">'+esc(r.id)+'</button>';
   const typeName=r=>tr('cm.t.'+r.t)+(r.barrel?' ('+tr('cm.t.barrel')+')':'');
   if(campus.svc){const id=campus.svc;
-    p.innerHTML='<div class="cmcard svc"><h3>'+esc(tr('sv.'+id))+'</h3><dl><dt>'+tr('cm.where')+'</dt><dd>'+esc(tr('sv.'+id+'.w'))+'</dd></dl><p>'+esc(placeDesc(id,ui))+'</p></div>';return}
+    const of=Object.values(OFFICE_INFO).find(o=>o.place===id);     /* an office on the map (Security Office): hours and email too */
+    p.innerHTML='<div class="cmcard svc"><h3>'+esc(tr('sv.'+id))+'</h3><dl><dt>'+tr('cm.where')+'</dt><dd>'+esc(tr('sv.'+id+'.w'))+'</dd></dl><p>'+esc(placeDesc(id,ui))+'</p>'+
+      (of?'<ul>'+officeRows(of,ui).slice(1).concat(officeState(of,ui).text).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>';return}
   if(campus.nf){p.innerHTML='<div class="cmcard nf"><p>'+esc(tr('cm.nf',{r:campus.nf}))+'</p></div>';return}
   if(campus.room){const r=CAMPUS.get(campus.room);
     const hint=r.barrel?tr('cm.hint.barrel',{id:r.id,w:tr('cm.br.'+r.id[0])}):r.opp?roomOppHint(r,ui):r.f?tr('cm.hint.floor',{b:r.b,f:r.f,r:floorSummary(r.b,r.f,ui)}):tr('cm.hint.nofloor',{id:r.id,b:r.b});
@@ -547,6 +551,51 @@ function renderHousing(){
 $('hr-list').onchange=e=>{const n=e.target.dataset&&e.target.dataset.hr;if(!n)return;
   if(setHStatus(+n,e.target.value))sync()};
 
+/* ---------- staff: Lost & Found (US25): add a found item, link a found item to a request, mark returned. Staff see documents here;
+   users never see this list. ---------- */
+let lfMsgT='';
+/* a place typed by staff: a place name in any language, a room of the map (F305) or a block ("block F") */
+function lfPlaceIn(v){v=v.trim();if(!v)return null;const lo=v.toLowerCase();
+  const p=PLACES.find(id=>id===lo||LANGS.some(l=>trL('sv.'+id,l).toLowerCase()===lo||trL('sv.'+id+'.s',l).toLowerCase()===lo));if(p)return p;
+  const r=roomTokens(v,true).find(id=>CAMPUS.has(id));return r||lfPlace(v)}
+function renderLf(){
+  if(!isStaff()){$('lf-items').innerHTML=$('lf-reqs').innerHTML='';return}
+  const f=$('lf-form'),keep=(sel,opts)=>{const v=sel.value;sel.innerHTML=opts;if([...sel.options].some(o=>o.value===v))sel.value=v};
+  keep(f.cat,'<option value="">'+esc(tr('lf.f.auto'))+'</option>'+LF_CATS.map(c=>'<option value="'+c+'">'+esc(tr('lf.cat.'+c))+'</option>').join(''));
+  keep(f.color,'<option value="">'+esc(tr('lf.f.none'))+'</option>'+LF_COLORS.map(([c])=>'<option value="'+c+'">'+esc(tr('lf.c.'+c))+'</option>').join(''));
+  $('lf-places').innerHTML=PLACES.map(id=>'<option value="'+esc(tr('sv.'+id))+'">').join('')+[...CAMPUS.keys()].map(id=>'<option value="'+id+'">').join('');
+  const today=isoDay(today0());f.when.max=today;if(!f.when.value)f.when.value=today;
+  const reqs=st.lf.reqs.slice().sort((a,b)=>(a.status==='returned')-(b.status==='returned')||b.at-a.at),items=st.lf.items.slice().sort((a,b)=>(a.status==='returned')-(b.status==='returned')||b.at-a.at);
+  $('c-lf').textContent=reqs.filter(r=>r.status==='open').length;
+  const itemLabel=i=>'#'+i.id+' · '+i.what+' · '+lfPlaceText(i.place,ui);
+  const dl=rows=>'<dl>'+rows.filter(Boolean).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+v+'</dd>').join('')+'</dl>';
+  $('lf-reqs').innerHTML=reqs.length?reqs.map(r=>{const cand=r.status==='open'?lfMatches(r):[],linked=r.item&&st.lf.items.find(i=>i.id===r.item);
+    const free=items.filter(i=>i.status==='stored'||i.req===r.n),opts=free.slice().sort((a,b)=>cand.includes(b)-cand.includes(a));
+    return '<article class="rvi lfr'+(r.status==='returned'?' done':'')+'"><div class="rvh"><span class="mono">LF-'+r.n+'</span><span class="chip'+(r.status==='returned'?' done':r.status==='found'?' prog':' warn')+'">'+tr('lf.st.'+r.status)+'</span>'+
+      '<span class="who">'+(r.uid?avatar(r.who)+' '+esc(r.who)+' · ID '+esc(r.uid):esc(tr('lf.visitor')))+'</span><small>'+dt(r.at)+'</small></div>'+
+      dl([[tr('lf.itemL'),esc(lfWhat(r,ui))],r.desc&&[tr('lf.desc'),esc(r.desc)],[tr('lf.whereL'),esc(lfPlaceText(r.place,ui))],[tr('lf.f.when'),dmy(r.date)],[tr('lf.mailL'),esc(r.mail||'')],
+        linked&&[tr('lf.linked'),esc(itemLabel(linked))],cand.length&&!linked&&[tr('lf.cand'),cand.map(i=>'<b>'+esc(itemLabel(i))+'</b>').join('<br>')]])+
+      (r.status==='returned'?'':'<div class="lfact">'+(opts.length?'<label class="fld inline">'+tr('lf.linkL')+'<select data-lfs="'+r.n+'">'+opts.map(i=>'<option value="'+i.id+'"'+(i.id===r.item?' selected':'')+'>'+esc(itemLabel(i))+(cand.includes(i)?' ★ '+tr('lf.matchmark'):'')+'</option>').join('')+'</select></label>'+
+        '<button type="button" class="ghost2" data-lfl="'+r.n+'">'+tr('lf.link')+'</button>':'')+(r.item?'<button type="button" class="ghost2" data-lfr="'+r.n+'">'+tr('lf.retd')+'</button>':'')+'</div>')+'</article>'}).join('')
+    :'<div class="empty">'+tr('lf.noreqs')+'</div>';
+  $('lf-items').innerHTML=items.length?items.map(i=>{const own=i.status==='stored'?lfOwners(i):[];
+    return '<article class="rvi lfi'+(i.status==='returned'?' done':'')+(i.cat==='doc'?' doc':'')+'"><div class="rvh"><span class="mono">#'+i.id+'</span><span class="chip'+(i.cat==='doc'?' warn':'')+'">'+tr('lf.cat.'+i.cat)+'</span>'+
+      '<span class="chip'+(i.status==='returned'?' done':i.status==='linked'?' prog':'')+'">'+tr('lf.is.'+i.status,{n:'LF-'+i.req})+'</span><small>'+dt(i.at)+'</small></div>'+
+      dl([[tr('lf.itemL'),esc(i.what)],i.color&&[tr('lf.f.color'),esc(tr('lf.c.'+i.color))],[tr('lf.whereL'),esc(lfPlaceText(i.place,ui))],[tr('lf.f.when'),dmy(i.date)],own.length&&[tr('lf.cand'),own.map(r=>'<b>LF-'+r.n+'</b>').join(', ')]])+
+      (i.status==='returned'?'':'<div class="lfact"><button type="button" class="ghost2" data-lfx="'+i.id+'">'+tr('lf.retd')+'</button></div>')+'</article>'}).join('')
+    :'<div class="empty">'+tr('lf.noitems')+'</div>'}
+function lfFormMsg(t){const m=$('lf-msg');m.textContent=t;m.hidden=!t}
+$('lf-form').onsubmit=e=>{e.preventDefault();const f=e.target,er=$('lf-err'),what=f.what.value.trim(),place=lfPlaceIn(f.where.value),date=f.when.value,today=isoDay(today0());
+  const bad=!what?'lf.e.what':!place?'lf.e.where':!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today?'lf.e.when':null;
+  er.textContent=bad?tr(bad):'';er.hidden=!bad;lfFormMsg('');if(bad)return;
+  const {i,own}=lfAddItem({what,cat:f.cat.value,color:f.color.value,place,date});
+  f.what.value='';f.where.value='';f.cat.value='';f.color.value='';
+  lfFormMsg(tr('lf.added',{i:i.id})+' '+(own.length?tr('lf.added.m',{l:own.map(r=>'LF-'+r.n).join(', ')}):tr('lf.added.0')));sync()};
+$('lf-reqs').onclick=e=>{const l=e.target.closest('[data-lfl]'),r=e.target.closest('[data-lfr]');
+  if(l){const s=$('lf-reqs').querySelector('[data-lfs="'+l.dataset.lfl+'"]');if(s&&lfLink(+l.dataset.lfl,+s.value))sync()}
+  else if(r&&lfReturn(+r.dataset.lfr))sync()};
+$('lf-items').onclick=e=>{const b=e.target.closest('[data-lfx]');if(b&&lfReturnItem(+b.dataset.lfx))sync()};
+
 /* ---------- staff: announcements; students see active ones as a banner above Home and Chat ---------- */
 function renderAnn(){
   if(!isStaff()){$('ann-list').innerHTML='';return}
@@ -636,6 +685,7 @@ $('bell-list').onclick=e=>{const b=e.target.closest('.note');if(!b)return;
   if(type==='pay')return ask(tr('q.pay'));
   if(type==='att'||type==='attover')return ask(tr('q.att'));
   if(type==='hreq')return ask(tr('q.hstatus'));
+  if(type==='lf')return ask(tr('q.lfst',{n:'LF-'+ref}));
   const target=type==='reply'||type==='status'?(show('tickets'),$('tk-'+ref)):(show('appts'),$('ap-'+ref));
   if(target){target.scrollIntoView({block:'center'});target.classList.remove('flash');void target.offsetWidth;target.classList.add('flash')}};
 $('user-btn').onclick=()=>{closeBell();const o=$('user-menu').hidden;$('user-menu').hidden=!o;$('user-btn').setAttribute('aria-expanded',String(o))};
@@ -652,7 +702,7 @@ $('den-back').onclick=()=>show(homeView());
 /* ---------- About: overview + sprint board ---------- */
 /* Edit these arrays to match the real backlog (docs/SPRINTS.md). st: Done = its QA scenarios work on the demo data, Partial = some do (what is missing: sn.<id> in i18n.js), Planned = not started.
    day = working day of Sprint 2 when the story was finished (for the burndown). */
-const SPRINTS=[{n:1,d:'25.09.2026'},{n:2,d:'09.10.2026',days:10},{n:3,d:'23.10.2026'},{n:4,d:'06.11.2026'},{n:5,d:'20.11.2026'},{n:6,d:'04.12.2026'}];
+const SPRINTS=[{n:1,d:'25.09.2026'},{n:2,d:'09.10.2026',days:10},{n:3,d:'23.10.2026'},{n:4,d:'06.11.2026'},{n:5,d:'20.11.2026'},{n:6,d:'04.12.2026'},{n:7,d:'18.12.2026'}];
 const STORIES=[
   {id:'US1',t:'FAQ Instant Answers',s:1,p:3,st:'Done'},
   {id:'US2',t:'IT Issue Self-Help',s:1,p:4,st:'Partial'},
@@ -677,7 +727,11 @@ const STORIES=[
   {id:'US21',t:'Campus Events & Club Announcements',s:6,p:4,st:'Done'},
   {id:'US22',t:'Teacher Contact & Office Hours',s:6,p:4,st:'Done'},
   {id:'US23',t:'Conversation History',s:6,p:3,st:'Done'},
-  {id:'US24',t:'Accessibility & Voice Input',s:6,p:5,st:'Done'}];
+  {id:'US24',t:'Accessibility & Voice Input',s:6,p:5,st:'Done'},
+  {id:'US25',t:'Lost & Found',s:7,p:4,st:'Done'},
+  {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Planned'},
+  {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Planned'},
+  {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Planned'}];
 const TEAM=[['249900004','role.po'],['249900001','role.sm'],['249900002','role.dev'],['249900003','role.dev']];
 let aboutTab='overview';
 const inSprint=n=>STORIES.filter(s=>s.s===n);
@@ -788,7 +842,7 @@ function applyUI(){
   buildQuick();renderAbout();fillMenu();sync();fitNav();
 }
 /* staff menu: the main sections stay in the bar, the rest goes into "More ▾"; students and visitors keep their own order */
-const MORE_IDS=['nav-kb','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
+const MORE_IDS=['nav-kb','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
 const NAV_ORDER=[...$('tabs').children].map(e=>e.id);
 function placeNav(){const t=$('tabs'),pop=$('more-pop');
   if(U&&U.role==='staff')MORE_IDS.forEach(id=>pop.appendChild($(id)));

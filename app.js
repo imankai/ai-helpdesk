@@ -30,7 +30,8 @@ const ACAD={
     {c:'INF310',t:'Database Systems',cr:5,g:'B+',term:'s26'},{c:'INF305',t:'Operating Systems',cr:5,g:'A-',term:'s26'},{c:'HIS101',t:'History of Kazakhstan',cr:3,g:'A',term:'s26'}]}};
 /* on-campus housing (US20): dormitory number and room; 249900002 does not live in a dormitory. Fictional. */
 const DORMS={'249900001':{d:1,r:'312'},'249900003':{d:2,r:'105'},'249900004':{d:2,r:'418'}};
-Object.entries(ACCOUNTS).forEach(([k,a])=>{a.login=k;a.id=k;a.first=a.name.split('.')[0];if(ACAD[k])a.acad=ACAD[k];if(a.role==='student')a.dorm=DORMS[k]||null});
+/* contact email from the account (fictional): first name @university.demo; the staff account uses the Help Desk address */
+Object.entries(ACCOUNTS).forEach(([k,a])=>{a.login=k;a.id=k;a.first=a.name.split('.')[0];a.mail=k==='staff'?'helpdesk@university.demo':a.name.toLowerCase()+'@university.demo';if(ACAD[k])a.acad=ACAD[k];if(a.role==='student')a.dorm=DORMS[k]||null});
 /* course code -> title, from the students' records and their registration lists ("INF 401 Software Engineering") */
 const COURSE_T={};
 Object.values(ACAD).forEach(a=>a.courses.forEach(x=>{COURSE_T[x.c]=x.t}));
@@ -155,10 +156,16 @@ const KB_OFFICES=[
   {en:"The Housing Office handles dormitory repairs, room changes and other housing requests of students who live on campus. If you live in a dormitory, describe the problem in the chat and the assistant creates a housing request.",
    kk:"Housing Office кампуста тұратын студенттердің жатақханадағы жөндеу, бөлме ауыстыру және басқа тұрғын үй өтінімдерімен айналысады. Жатақханада тұрсаңыз, мәселені чатта жазыңыз, көмекші өтінім жасайды.",
    ru:"Housing Office занимается ремонтом в общежитиях, сменой комнаты и другими жилищными заявками студентов, живущих на кампусе. Если вы живёте в общежитии, опишите проблему в чате, и ассистент создаст заявку."}],
- ['affairs',{en:["What does Student Affairs do?","Student Affairs office","Lost student ID"],kk:["Student Affairs не істейді?","Student Affairs бөлімі","Студенттік билетімді жоғалттым"],ru:["Чем занимается Student Affairs?","Отдел Student Affairs","Потерял студенческий билет"]},
-  {en:"Student Affairs handles dormitory places, student ID cards and student life questions. Create a ticket for Student Affairs or contact the Student Service Center: "+SSC+".",
-   kk:"Student Affairs жатақхана орындары, студенттік билет және студенттік өмір сұрақтарымен айналысады. Student Affairs-қа өтінім ашыңыз немесе Студенттерге қызмет көрсету орталығына хабарласыңыз: "+SSC+".",
-   ru:"Student Affairs занимается местами в общежитии, студенческими билетами и вопросами студенческой жизни. Создайте заявку в Student Affairs или обратитесь в Центр обслуживания студентов: "+SSC+"."}],
+ /* "who can help with a lost student ID" is a directory question (US10); "I lost my student ID" is a Lost & Found request (US25). Student Affairs issues a new card */
+ ['affairs',{en:["What does Student Affairs do?","Student Affairs office","Who can help with a lost student ID?","Replace a student ID card"],kk:["Student Affairs не істейді?","Student Affairs бөлімі","Студенттік билетті жоғалтсам, кімге хабарласу керек?","Студенттік билетті қалпына келтіру"],ru:["Чем занимается Student Affairs?","Отдел Student Affairs","К кому обратиться, если потерял студенческий билет?","Восстановить студенческий билет"]},
+  {en:"Student Affairs handles dormitory places, student ID cards and student life questions. If you lost your ID card, first report it in the chat: it may have been handed in to the Security Office. Create a ticket for Student Affairs or contact the Student Service Center: "+SSC+".",
+   kk:"Student Affairs жатақхана орындары, студенттік билет және студенттік өмір сұрақтарымен айналысады. Студенттік билетіңізді жоғалтсаңыз, алдымен чатта хабарлаңыз: оны күзет қызметіне тапсырған болуы мүмкін. Student Affairs-қа өтінім ашыңыз немесе Студенттерге қызмет көрсету орталығына хабарласыңыз: "+SSC+".",
+   ru:"Student Affairs занимается местами в общежитии, студенческими билетами и вопросами студенческой жизни. Если вы потеряли студенческий билет, сначала сообщите об этом в чате: его могли сдать в службу безопасности. Создайте заявку в Student Affairs или обратитесь в Центр обслуживания студентов: "+SSC+"."}],
+ /* US25: the Security Office is also the Lost & Found desk */
+ ['security',{en:["What does the Security Office do?","Security Office"],kk:["Күзет қызметі не істейді?","Күзет қызметі"],ru:["Чем занимается служба безопасности?","Служба безопасности"]},
+  {en:"The Security Office keeps the campus safe and runs the Lost & Found desk: hand in things you found there and collect your lost items with an ID. To report a lost item, write in the chat, for example “I lost a black backpack in the canteen yesterday”.",
+   kk:"Күзет қызметі кампустағы қауіпсіздікті қамтамасыз етеді және Lost & Found бөлімін жүргізеді: тапқан заттарыңызды сонда тапсырыңыз, жоғалған заттарыңызды жеке куәлікпен алып кетіңіз. Жоғалған зат туралы хабарлау үшін чатқа жазыңыз, мысалы: «Кеше асханада қара рюкзагымды жоғалттым».",
+   ru:"Служба безопасности следит за безопасностью кампуса и ведёт Lost & Found (бюро находок): сдавайте туда найденные вещи и забирайте потерянные по удостоверению. Чтобы сообщить о потере, напишите в чат, например: «Вчера потерял чёрный рюкзак в столовой»."}],
  /* US22: the bot sends students here when a teacher is not in the directory */
  ['deans',{en:["What does the Dean's Office do?","Dean's Office","Dean's Office contacts"],kk:["Деканат не істейді?","Деканат","Деканат байланыстары"],ru:["Чем занимается деканат?","Деканат","Контакты деканата"]},
   {en:"The Dean's Office handles academic questions of the faculty: teachers and courses, academic leave, exam re-takes and transfers. Come during office hours or write an email.",
@@ -173,7 +180,9 @@ const OFFICE_INFO={
   housing:{name:'Housing Office',room:'G206',open:9,close:17,tel:'8 (727) 000-00-05',mail:'housing@university.demo'},
   hours:{name:'Student Service Center',room:'H204',open:9,close:18,tel:'8 (727) 000-00-00',mail:'ssc@university.demo'},
   /* the Dean's Office has no phone in the directory: teacher answers (US22) never show a phone number */
-  deans:{name:"Dean's Office",room:'H205',open:9,close:17,mail:'deans@university.demo'}};
+  deans:{name:"Dean's Office",room:'H205',open:9,close:17,mail:'deans@university.demo'},
+  /* US25: the Lost & Found desk is a place of the campus map (next to the exit to the street opposite block G), not a numbered room; no phone */
+  security:{name:'Security Office',place:'security',open:8,close:20,mail:'security@university.demo'}};
 /* ---------- campus life and teachers (US21, US22): knowledge base entries with extra fields (x), edited by staff like the others.
    q[lang]: first line is the title / name, other lines are other names or keywords the bot recognises; a[lang]: description or note.
    Event dates are relative to today (rel: days from today, wd: the next such weekday, 0 = Sunday), so the demo is always current;
@@ -277,7 +286,7 @@ const TEACH_SEED=[
  ['t-nightingale','Dr. Leo Nightingale','Лео Найтингейл',['INF415'],'l.nightingale','I305',[[3,'11:00','12:30']],1]];
 const KB_X=['event','club','teacher','place'];
 /* services and separate buildings of the campus map (see the campus map section below) */
-const PLACES=['library','canteen','market','print','tennis','medical','mainexit','southexit','gexit','studenthouse','sdulife'];
+const PLACES=['library','canteen','market','print','tennis','medical','mainexit','southexit','gexit','studenthouse','sdulife','security'];
 function seedKb(){const at=Date.now()-30*24*HR,by='Help Desk team';
   const mk=(id,kind,intent,cat,src,q,a,x)=>({id,kind,intent:intent||null,status:'published',vn:1,vers:[Object.assign({n:1,act:'create',by,at,cat,src,q,a},x?{x}:{})],log:[]});
   const per=f=>Object.fromEntries(LANGS.map(l=>[l,f(l)])),lines=v=>Array.isArray(v)?v.join('\n'):v;
@@ -292,11 +301,24 @@ function seedKb(){const at=Date.now()-30*24*HR,by='Help Desk team';
 const seedHousing=()=>{const n=Date.now();return[
   {n:101,uid:'249900003',who:'Kenan',dorm:2,room:'105',type:'repair',desc:'The shower drain in my room is blocked.',status:'progress',at:n-30*HR,upd:n-20*HR},
   {n:102,uid:'249900004',who:'Zhanibek',dorm:2,room:'418',type:'move',desc:'I would like to move to a quieter room on another floor.',status:'submitted',at:n-6*HR,upd:n-6*HR}]};
-const fresh=()=>({v:5,tickets:seedTickets(),appts:[],convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{}});
+/* ---------- Lost & Found (US25): found items (staff only) and lost-item requests, so the staff lists are not empty on first launch.
+   Dates are days from today. The ID card is a personal document: users never see it, the owner of request LF-1001 only learns that
+   "a matching document may have been found". All data is fictional. ---------- */
+function lfDay(k){const d=clock();d.setHours(0,0,0,0);d.setDate(d.getDate()+k);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const lfSeed=()=>{const n=Date.now(),by='Help Desk team';return{
+  items:[{id:2001,what:'Blue umbrella',type:'umbrella',cat:'other',color:'blue',place:'library',date:lfDay(-2),status:'stored',req:null,at:n-40*HR,by},
+    {id:2002,what:'Student ID card',type:'idcard',cat:'doc',color:null,place:'library',date:lfDay(-1),status:'stored',req:null,at:n-20*HR,by},
+    {id:2003,what:'Grey hoodie',type:'jacket',cat:'clothing',color:'grey',place:'tennis',date:lfDay(-3),status:'stored',req:null,at:n-60*HR,by}],
+  reqs:[{n:1001,uid:'249900004',who:'Zhanibek',mail:'zhanibek@university.demo',type:'idcard',what:null,color:null,place:'library',date:lfDay(-2),
+    desc:'I lost my student ID card in the library.',status:'open',item:null,at:n-44*HR,lang:'en'}]}};
+const fresh=()=>({v:5,tickets:seedTickets(),appts:[],convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
+  lf:lfSeed()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
   if(s.kb)s.kb=s.kb.filter(e=>e.id!=='p-journalism'&&e.id!=='p-exit');   /* replaced by the main, south and block G exits */
-  if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
+  if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||e.id==='security'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
+  /* US25: Lost & Found for data saved before Sprint 7 */
+  s.lf=s.lf||lfSeed();
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
@@ -470,6 +492,8 @@ const CAMPUS_BLDS=['D','E','F','G','H','I'];
    knowledge base entries p-<id>. No opening hours are shown: the map has none. */
 /* what a question asks for; the first match wins (exit before entrance words, tennis before the chess club is decided in route) */
 const PLACE_RE=[
+  /* before the exits: "lost and found", "where is the Security Office" (not the "Security Engineering" book) */
+  ['security',/security(?! engineering)|lost (and|&) found|lost property|служб\S* безопасност|охран[аыуе]|бюро находок|стол находок|күзет|жоғалған заттар бюро/i],
   ['southexit',/south(ern)? exit|exit at the (south|end)|end of the corridor|южн\S* выход|выход в конце коридора|в конце коридора|оңтүстік шығу|дәліздің соңы/i],
   ['gexit',/(exit|выход|шығу)\S*.*(opposite|напротив|қарама)\S*.*\bg\b|\bg\b.*(exit|выход|шығу)/i],
   ['mainexit',/main exit|main entrance|way out|\bexit\b|get out(side)?|go outside|выйти на улицу|выход на улицу|главн\S* (выход|вход)|выход|выйти|көшеге шығ|сыртқа шығ|басты шығу|басты кіреберіс|шығатын есік/i],
@@ -483,7 +507,7 @@ const PLACE_RE=[
   ['sdulife',/sdu ?life/i]];
 const placeOf=t=>{const m=PLACE_RE.find(([,re])=>re.test(t||''));return m?m[0]:null};
 /* what is next to each block (for room cards and the block panel); "br:B" = barrels B1, B2 */
-const NEAR={D:['library','mainexit','br:B'],E:['br:C'],F:['canteen','market'],G:['print','tennis','gexit','medical'],H:['medical'],I:['southexit','sdulife']};
+const NEAR={D:['library','mainexit','br:B'],E:['br:C'],F:['canteen','market'],G:['print','tennis','gexit','security','medical'],H:['medical'],I:['southexit','sdulife']};
 const nearText=(b,L)=>(NEAR[b]||[]).map(k=>k.startsWith('br:')?trL('cm.brs',L,{a:k[3]+'1',b:k[3]+'2',w:trL('cm.br.'+k[3],L)}):trL('sv.'+k,L)+' ('+trL('sv.'+k+'.w',L)+')').join('; ');
 /* description of a place: its knowledge base entry (staff can edit it), else the "where" text */
 function placeDesc(id,L){const e=(st.kb||[]).find(x=>x.id==='p-'+id&&x.status==='published');return e?kbData(e).a[L]:trL('sv.'+id,L)+': '+trL('sv.'+id+'.w',L)}
@@ -558,6 +582,8 @@ const WHERE=/where|find|locat|how (do i )?(get|reach)|где|найти|как (
 /* route(t) decides how to answer; answer(t) shows it. Kept apart so the test page can check routing directly.
    -> {k:'campus',c} | {k:'kb',e} | {k:'h',i} | {k:'guest',i} | {k:'dym',list} | {k:'fb'} */
 function route(t){
+  /* Lost & Found (US25) first: "I lost my phone in room F305" is a lost item, not a room question */
+  const lf=lfRoute(t,nluAnalyze(t));if(lf)return{k:'h',i:lf};
   /* "Where can I find Clean Code?" is a catalog question, not "the library is not on the map" */
   /* a dormitory problem ("кран сломался в комнате 214") is a housing request, not a campus room; "where is the dormitory" stays a campus question */
   const c=campusIntent(t),q=nluAnalyze(t),dormQ=q.tags.has('housing')&&!WHERE.test(t);
@@ -594,6 +620,7 @@ function answer(t){
   const L=detect(t); lastLang=L; curQ=t;
   if(mode==='desc'){pendingDesc=t;mode=null;return later(()=>askOffice(L))}
   if(mode==='hdesc'){mode=null;return later(()=>housingCard({desc:t,type:hType(t)||'other'},L))}
+  if(mode&&mode.startsWith('lf:'))return later(()=>lfReply(t,L));      /* Lost & Found: the missing item, place, date or email */
   const ep=chatEpoch;later(()=>{if(ep===chatEpoch)respond(route(t),L,t)});     /* dropped if the user logged out in the meantime */
 }
 /* low confidence is logged with the question text for the "Unanswered" list in Analytics */
@@ -623,14 +650,15 @@ function kbAnswer(e,L){const d=kbData(e),S=T[L],lines=d.a[L].split('\n').map(s=>
   /* office entries carry the directory card; a closed office offers a ticket instead */
   const of=OFFICE_INFO[e.id];
   if(of){const s=officeState(of,L);o.list=officeRows(of,L);o.after=s.text;
-    o.acts=[[trL('cm.map',L),()=>openMap(of.room)]].concat(!s.open&&U.role==='student'?[[S.mkT,()=>startTicket(L,OFFICES.includes(of.name)?of.name:null)]]:[])}
-  if(e.id==='offices')o.list=Object.values(OFFICE_INFO).map(x=>trL('of.line',L,{n:x.name,r:x.room,a:x.open+':00',b:x.close+':00'}));
+    o.acts=[[trL('cm.map',L),()=>openMap(of.place||of.room)]].concat(!s.open&&U.role==='student'?[[S.mkT,()=>startTicket(L,OFFICES.includes(of.name)?of.name:null)]]:[])}
+  if(e.id==='offices')o.list=Object.values(OFFICE_INFO).map(x=>trL(x.place?'of.linep':'of.line',L,{n:x.name,r:x.room,w:x.place&&trL('sv.'+x.place+'.w',L),a:x.open+':00',b:x.close+':00'}));
   bot(o,L);
   /* IT self-help keeps its "Did this help?" step with a ticket for IT Support */
   if(it)later(()=>bot({text:S.helped,acts:[[S.yes,()=>bot({text:S.yesR},L)],[S.no,()=>bot({text:S.noR,acts:[[S.mkT,()=>startTicket(L,'IT Support')],[S.talk,()=>human(L)]]},L)]]},L),250)}
-function officeRows(of,L){const r=CAMPUS.get(of.room);return[
-  trL('of.room',L,{r:of.room,b:r.b,f:r.f}),trL('cm.ent',L)+': '+trL('cm.ent.'+r.b,L),
-  trL('of.hours',L,{a:of.open+':00',b:of.close+':00'})].concat(of.tel?[trL('of.phone',L)+': '+of.tel]:[],['Email: '+of.mail])}
+function officeRows(of,L){const r=CAMPUS.get(of.room);
+  /* an office that is a place of the map (the Security Office) has no room number: its place and where it is */
+  return(of.place?[trL('of.place',L,{p:trL('sv.'+of.place,L),w:trL('sv.'+of.place+'.w',L)})]:[trL('of.room',L,{r:of.room,b:r.b,f:r.f}),trL('cm.ent',L)+': '+trL('cm.ent.'+r.b,L)])
+    .concat([trL('of.hours',L,{a:of.open+':00',b:of.close+':00'})],of.tel?[trL('of.phone',L)+': '+of.tel]:[],['Email: '+of.mail])}
 /* open or closed right now (Monday to Friday, local time) */
 function officeState(of,L){const now=clock(),d=now.getDay(),h=now.getHours()+now.getMinutes()/60,work=d>=1&&d<=5,t=of.open+':00';
   if(work&&h>=of.open&&h<of.close)return{open:true,text:trL('of.open',L,{t:of.close+':00'})};
@@ -922,7 +950,8 @@ const bookLine=(b,L)=>b.t+' — '+b.a+' ('+b.c+'): '+(b.av?trL('lib.av',L,{n:b.a
 /* a room across the corridor from its block */
 const roomOppHint=(r,L)=>r.f?trL('cm.hint.opp',L,{id:r.id,b:r.b,f:r.f}):trL('cm.hint.opp0',L,{id:r.id,b:r.b});
 /* a service or separate building: description and Show on map */
-function placeCard(id,L){bot({title:trL('sv.'+id,L),text:placeDesc(id,L),src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
+function placeCard(id,L){if(id==='security')return H.lfinfo(L);   /* the Lost & Found desk: place, hours and email */
+  bot({title:trL('sv.'+id,L),text:placeDesc(id,L),src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
 function roomCard(id,L){const r=CAMPUS.get(id),rows=[];
   if(r.b)rows.push(trL('cm.building',L)+': '+r.b);
   if(r.f)rows.push(trL('cm.floor',L)+': '+r.f);
@@ -954,4 +983,174 @@ function human(L){if(U.role!=='student')return guestOnly(L);
   bot({text:T[L].queue},L);
   setTimeout(()=>{sys(T[L].joined);bot({text:T[L].staff,staff:true},L)},2200);
 }
+
+
+/* ---------- Lost & Found (US25). The desk is the Security Office, next to the exit to the street opposite block G (a place of the map).
+   The bot takes what, where (a place of the campus map) and when (today, yesterday, a weekday or a date) from the message, asks for what
+   is missing (no request without the place and the date) and for a visitor's email, and creates request LF-…. A found item is matched
+   by type, colour, place and date. Users never see the found-items list; for a personal document nothing about it is shown, only
+   "a matching document may have been found". ---------- */
+/* item type: key, staff category, words in EN / RU / KK and Latin transliteration; the first match wins (headphones before phone, backpack before bag) */
+const LF_TYPES=[
+  ['backpack','bag',/backpack|rucksack|рюкза[кг]|ryukzak|rukzak/i],
+  ['bag','bag',/(^|[^\p{L}])(bag|bags|handbag)([^\p{L}]|$)|сумк|сөмке|сомке|somke|sumk/iu],
+  ['laptop','elec',/laptop|macbook|ноутбук|(^|[^\p{L}])ноут([^\p{L}]|$)|noutbuk/iu],
+  ['headphones','elec',/headphone|earphone|earbud|airpods|наушник|құлаққап|кулаккап|naushnik/i],
+  ['charger','elec',/charger|зарядк|зарядн|зарядтағыш|zaryadk/i],
+  ['phone','elec',/phone|телефон|смартфон|айфон|telefon/i],
+  ['keys','keys',/(^|[^\p{L}])keys?([^\p{L}]|$)|ключ|кілт|килт|klyuch|kilt/iu],
+  ['wallet','wallet',/wallet|purse|кошел[её]к|кошельк|әмиян|амиян|hamyan|koshel/i],
+  ['umbrella','other',/umbrella|зонт|қолшатыр|колшатыр|zont/i],
+  ['jacket','clothing',/jacket|coat|hoodie|sweater|куртк|пальто|толстовк|худи|свитер|күрте|kurtk/i],
+  ['glasses','other',/glasses|spectacles|очки|көзілдірік|ochki/i],
+  ['bottle','other',/bottle|thermos|бутылк|термос|бөтелке|butylk/i],
+  ['idcard','doc',/student id|id card|(^|[^\p{L}])id([^\p{L}]|$)|student card|студенческ\S*\s+(билет|карт)|студак|удостоверени|студенттік\s+(билет|карт)|куәлік|kualik|udostoverenie/iu],
+  ['passport','doc',/passport|паспорт|pasport/i],
+  ['document','doc',/document|документ|құжат|кужат/i]];
+const LF_CATS=['bag','elec','clothing','keys','wallet','doc','other'];
+const LF_COLORS=[['black',/black|ч[её]рн|chern|(^|[^\p{L}])(қара|кара|kara|qara)([^\p{L}]|$)/iu],
+  ['white',/white|(^|[^\p{L}])бел(ый|ая|ое|ую|ого|ой|ые)|(^|[^\p{L}])(ақ|aq)([^\p{L}]|$)/iu],
+  ['red',/(^|[^\p{L}])red([^\p{L}]|$)|красн|қызыл|кызыл|qyzyl|kyzyl/iu],
+  ['blue',/blue|navy|(^|[^\p{L}])син(ий|яя|ее|юю|его|ей|ие)|голуб|(^|[^\p{L}])(көк|кок|kok)([^\p{L}]|$)/iu],
+  ['green',/green|з[еи]л[её]н|жасыл|zhasyl/iu],
+  ['grey',/gr[ae]y|(^|[^\p{L}])сер(ый|ая|ое|ую|ого|ой|ые)|(^|[^\p{L}])(сұр|сур|sur)([^\p{L}]|$)/iu],
+  ['brown',/brown|коричнев|қоңыр|коныр|qonyr/iu],
+  ['yellow',/yellow|ж[её]лт|(^|[^\p{L}])(сары|sary)([^\p{L}]|$)/iu],
+  ['pink',/pink|розов|қызғылт|кызгылт/iu],
+  ['silver',/silver|серебрист|күміс|кумис/iu]];
+/* when: a date (21.11, 21.11.2026), the day before yesterday, yesterday, today, or the last such weekday (DAYRE) */
+const LF_DBY=/day before yesterday|позавчера|алдыңғы күні|алдынгы куни|pozavchera/i,
+  LF_YDAY=/yesterday|вчера|vchera|(^|[^\p{L}])(кеше|кешегі|кешеги|keshe)([^\p{L}]|$)/iu,
+  LF_TDAY=/today|tonight|this (morning|afternoon|evening)|just now|сегодня|только что|бүгін|бугин|жаңа ғана|segodnya|bugin/i,
+  LF_DMY=/(?:^|[^\d])(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?![\d])/;
+/* the request number: "LF-1001", "lf 1001" */
+const LF_NUM=/(?:^|[^\p{L}\d])LF\s?-?\s?(\d{3,5})(?!\d)/iu;
+/* the kind of a Lost & Found message */
+const LF_LOST=/(^|[^\p{L}])(lost|lose|missing)([^\p{L}]|$)|can'?t find my|cannot find my|left (my|it)|dropped my|потерял|потеряла|потерян|пропал|не могу найти (сво|мо)|оставил[аи]? (сво|мо)|забыл[аи]? (сво|мо)|жоғалт|жоғалды|жогалт|жогалды|жоғалған|таба алмай|ұмытып кет|zhogalt|zhogaldy|poteryal/iu;
+const LF_FOUND=/(^|[^\p{L}])i (have |'ve )?found|(^|[^\p{L}])i picked up|found (a|an|someone'?s|somebody'?s)([^\p{L}]|$)|нашёл|нашел|нашла|подобрал|таптым|тауып алдым|nashel|nashla|taptym/iu;
+const LF_STATUS=/been found|was (it|my \S+) found|(anyone|somebody|someone|you) found my|find my \S+ yet|status|статус|нашли|найден[аоы]?([^\p{L}]|$)|нашёлся|нашелся|нашлась|нашлось|табылды ма|табылмады ма|табылды|мәртебе|tabyldy/iu;
+const LF_INFO=/lost (and|&) found|lost property|found items|бюро находок|стол находок|находки|найденные вещи|жоғалған заттар|табылған заттар|security(?! engineering)|охран|служб\S* безопасност|күзет/i;
+/* topics that a "lost" question may belong to instead ("I lost my password", "lost Wi-Fi connection", "will I lose my grant") */
+const LF_GEN=['lostfound','lfstatus','rooms','human','ticket','tkstatus','hours','offices','greet'];
+const lfType=t=>{const m=LF_TYPES.find(([,,re])=>re.test(t||''));return m?m[0]:null};
+const lfCatOf=type=>(LF_TYPES.find(x=>x[0]===type)||[])[1]||null;
+const lfDoc=x=>!!x&&(x.cat==='doc'||lfCatOf(x.type)==='doc');
+function lfRoute(t,q){
+  if(LF_NUM.test(t))return 'lfstatus';
+  const item=lfType(t),tag=q.tags.has('lostfound')||q.tags.has('lfstatus'),verb=LF_LOST.test(t)||LF_FOUND.test(t);
+  if(!tag&&!(item&&verb))return null;
+  if(!item&&[...q.tags.keys()].some(k=>!LF_GEN.includes(k)))return null;     /* "I lost my password": another topic, no item */
+  if(q.tags.has('offices')&&lfCatOf(item)==='doc'&&!LF_NUM.test(t))return null;   /* "who can help with a lost student ID?": the office directory (US10) */
+  if(LF_STATUS.test(t)||q.tags.has('lfstatus'))return 'lfstatus';
+  if(LF_FOUND.test(t))return 'found';
+  if(!item&&LF_INFO.test(t))return 'lfinfo';                                  /* "where is lost and found?" */
+  if(LF_LOST.test(t)||(item&&q.tags.has('lostfound')))return 'lost';     /* "патерял телефон": a typo of the verb, with an item */
+  return LF_INFO.test(t)?'lfinfo':null}
+function lfDate(t){const d0=today0();let d=null;const m=LF_DMY.exec(t);
+  if(m){const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):d0.getFullYear();d=new Date(y,+m[2]-1,+m[1]);if(d.getMonth()!==+m[2]-1)return null}
+  else if(LF_DBY.test(t))d=addDays(d0,-2);
+  else if(LF_YDAY.test(t))d=addDays(d0,-1);
+  else if(LF_TDAY.test(t))d=d0;
+  else{const w=DAYRE.find(([,re])=>re.test(t));if(w)d=addDays(d0,-((d0.getDay()-w[0]+7)%7))}
+  return d?d>d0?{future:true}:{d:isoDay(d)}:null}
+/* where: a room of the map (F305), a place of the map (canteen, library, Security Office) or a block ("block F", "корпус F") */
+const LF_BLK=/(?:block|building|корпус\S*|блок\S*)\s*([D-IЕНІ])(?![\p{L}\d])|(?:^|[^\p{L}\d])([D-IЕНІ])\s*(?:block|building|корпус\S*|блок\S*)/iu;
+function lfPlace(t){const ids=roomTokens(t,false).filter(id=>CAMPUS.has(id));if(ids.length)return ids[0];
+  const p=placeOf(t);if(p)return p;
+  const m=LF_BLK.exec(t);return m?'blk:'+(m[1]||m[2]).toUpperCase().replace(/[ЕНІ]/,c=>HOMO[c]):null}
+const lfPlaceText=(p,L)=>p.startsWith('blk:')?trL('lf.blk',L,{b:p.slice(4)}):placeText(p,L);
+/* the blocks a place belongs to or is next to, for "near the same place" */
+const lfArea=p=>p.startsWith('blk:')?[p.slice(4)]:CAMPUS.has(p)?[CAMPUS.get(p).b].filter(Boolean):Object.keys(NEAR).filter(b=>NEAR[b].includes(p));
+const lfWhat=(x,L)=>{const t=x.type?trL('lf.t.'+x.type,L):x.what||'';return x.color?trL('lf.wc',L,{t,c:trL('lf.c.'+x.color,L)}):t};
+const lfWords=s=>nluToks(s||'').filter(w=>w.length>=3&&!NSTOP.has(w));
+/* how well a found item fits a lost-item request: the type is required (backpack and bag are close; without a known type, a shared word),
+   a different colour or an item found before the loss (or 30+ days later) rules it out; same colour +2, same place +2, same block +1 */
+const LF_REL={backpack:'bag',bag:'backpack'},LF_MIN=4;
+function lfScore(r,i){
+  if(r.status==='returned'||i.status==='returned'||(i.req&&i.req!==r.n))return 0;
+  const ty=r.type&&i.type?(r.type===i.type?3:LF_REL[r.type]===i.type?2:0):lfWords(r.what||'').some(w=>lfWords(i.what).includes(w))?2:0;
+  if(!ty||(r.color&&i.color&&r.color!==i.color)||i.date<r.date||(new Date(i.date)-new Date(r.date))/864e5>30)return 0;
+  const pl=r.place===i.place?2:lfArea(r.place).some(b=>lfArea(i.place).includes(b))?1:0;
+  return ty+(r.color&&r.color===i.color?2:0)+pl}
+const lfMatches=r=>st.lf.items.map(i=>[i,lfScore(r,i)]).filter(x=>x[1]>=LF_MIN).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+const lfOwners=i=>st.lf.reqs.filter(r=>r.status==='open').map(r=>[r,lfScore(r,i)]).filter(x=>x[1]>=LF_MIN).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+/* the owner is told once per item, in the notification bell (students); nothing about a document is in the text */
+function lfNotify(r,i){if(!r.uid||(r.nt||[]).includes(i.id))return;(r.nt=r.nt||[]).push(i.id);note(r.uid,'lf',{n:r.n,doc:lfDoc(i)||lfDoc(r)});save()}
+let lfDraft=null,lfAsk=null,guestLf=[];       /* guestLf: a visitor's requests, until the page is closed */
+const lfMine=()=>st.lf.reqs.filter(r=>U.role==='guest'?r.uid==null&&guestLf.includes(r.n):r.uid===U.login).sort((a,b)=>b.at-a.at);
+function lfParse(t){const c=LF_COLORS.find(([,re])=>re.test(t)),d=lfDate(t);
+  return{type:lfType(t),color:c?c[0]:null,place:lfPlace(t),date:d&&d.d||null,future:!!(d&&d.future)}}
+function lfStart(L,t){const p=lfParse(t||'');lfDraft={type:p.type,what:null,color:p.color,place:p.place,date:p.date,desc:(t||'').slice(0,200),bad:p.future&&p.place?'future':null};lfNext(L)}
+const lfStop=L=>[trL('lf.cancel',L),()=>{lfDraft=null;mode=null;bot({text:trL('lf.cancelled',L)},L)}];
+const LF_QUICK=['canteen','library','print','market','tennis','mainexit'];
+/* ask for the first missing field; the request is created only with the item, the place, the date and a contact */
+function lfNext(L){const d=lfDraft,src=trL('lf.src',L),bad=d.bad;d.bad=null;
+  if(!d.type&&!d.what){mode='lf:what';return bot({text:trL('lf.askWhat',L),src,acts:[lfStop(L)]},L)}
+  if(!d.place){mode='lf:place';return bot({text:bad==='place'?trL('lf.badPlace',L,{q:d.badQ}):trL('lf.askPlace',L),after:trL('lf.need',L),src,
+    acts:LF_QUICK.map(id=>[trL('sv.'+id,L),()=>lfSet({place:id},L)]).concat([lfStop(L)])},L)}
+  if(!d.date){mode='lf:date';const t0=today0();return bot({text:trL(bad==='future'?'lf.future':bad==='date'?'lf.badDate':'lf.askDate',L),after:trL('lf.need',L),src,
+    acts:[[trL('lf.today',L),()=>lfSet({date:isoDay(t0)},L)],[trL('lf.yday',L),()=>lfSet({date:isoDay(addDays(t0,-1))},L)],lfStop(L)]},L)}
+  if(U.role==='guest'&&!d.mail){mode='lf:mail';return bot({text:trL(bad==='mail'?'lf.badMail':'lf.askMail',L),src,acts:[lfStop(L)]},L)}
+  mode=null;lfCreate(L)}
+function lfSet(o,L){if(!lfDraft)return;Object.assign(lfDraft,o);lfNext(L)}
+const LF_Q=/\?$|^(where|what|how|when|who|which|can|is|are|do|does|где|как|когда|что|кто|какой|какая|можно|қайда|қалай|қашан|кім|қандай)(\s|$)/i;   /* a new question, not an answer */
+const LF_CANCEL=/^(cancel|stop|отмена|отменить|стоп|не надо|болдырмау|тоқтат)/i,MAIL_ANY=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* the answer to a question of the bot: it may also bring other fields ("in the canteen yesterday") */
+function lfReply(t,L){const step=mode.slice(3),d=lfDraft;mode=null;
+  if(step==='gmail')return lfGuestMail(t,L);
+  if(!d)return;
+  if(LF_CANCEL.test(t.trim())){lfDraft=null;return bot({text:trL('lf.cancelled',L)},L)}
+  if(step==='mail'){const m=t.trim();if(MAIL_ANY.test(m))d.mail=m.toLowerCase();else d.bad='mail';return lfNext(L)}
+  const p=lfParse(t);
+  /* another question instead of the missing field ("where is the library?" while the bot waits for the date): drop the draft and answer it */
+  const got=step==='what'?p.type:step==='place'?p.place:p.date||p.future;
+  if(!got&&LF_Q.test(t.trim())){const r=route(t);if(r.k!=='fb'&&r.k!=='dym'&&!(r.k==='h'&&['lost','found','lfstatus','lfinfo'].includes(r.i))){lfDraft=null;return respond(r,L,t)}}
+  if(p.type)d.type=p.type;else if(step==='what'&&!d.type)d.what=t.trim().slice(0,60);
+  if(p.color&&!d.color)d.color=p.color;
+  if(p.place)d.place=p.place;else if(step==='place'){d.bad='place';d.badQ=t.trim().slice(0,40)}
+  if(p.date)d.date=p.date;else if(step==='date')d.bad=p.future?'future':'date';
+  lfNext(L)}
+function lfCreate(L){const d=lfDraft;lfDraft=null;const n=Math.max(1000,...st.lf.reqs.map(r=>r.n))+1,at=Date.now(),N='LF-'+n,src=trL('lf.src',L),guest=U.role==='guest';
+  const r={n,uid:uidOf(),who:guest?null:U.name,mail:guest?d.mail:U.mail,type:d.type,what:d.what,color:d.color,place:d.place,date:d.date,desc:d.desc||'',status:'open',item:null,at,lang:L};
+  st.lf.reqs.push(r);if(guest)guestLf.push(n);save();sync();
+  bot({title:trL('lf.done',L,{n:N}),list:[trL('lf.what',L,{v:lfWhat(r,L)}),trL('lf.where',L,{v:lfPlaceText(r.place,L)}),trL('lf.when',L,{v:dmy(r.date)}),
+      trL(guest?'lf.contact':'lf.contacta',L,{v:r.mail})],
+    after:trL(guest?'lf.trackg':'lf.track',L,{n:N}),src,acts:[[trL('cm.map',L),()=>openMap('security')]]},L);
+  const m=lfMatches(r)[0];if(m){lfNotify(r,m);lfFoundMsg(r,m,L)}}
+/* "a similar item has been found": the office, its place, hours and what to bring. A document: only that one may have been found */
+function lfFoundMsg(r,i,L){const of=OFFICE_INFO.security,doc=lfDoc(i)||lfDoc(r);
+  bot({title:'LF-'+r.n,text:doc?trL('lf.matchDoc',L):trL('lf.match',L,{v:lfWhat(r,L)}),list:officeRows(of,L),after:(doc?'':trL('lf.bring',L)+' ')+officeState(of,L).text,
+    src:trL('lf.src',L),acts:[[trL('cm.map',L),()=>openMap('security')]],fb:true},L)}
+function lfStatus(r,L){const N='LF-'+r.n,v=lfWhat(r,L),src=trL('lf.src',L);
+  if(r.status==='returned')return bot({text:trL('lf.ret',L,{n:N,v,d:dmy(r.ret)}),src,fb:true},L);
+  const i=(r.item&&st.lf.items.find(x=>x.id===r.item))||lfMatches(r)[0];
+  if(i){lfNotify(r,i);return lfFoundMsg(r,i,L)}
+  bot({text:trL('lf.open',L,{n:N,v,p:lfPlaceText(r.place,L),d:dmy(r.date)}),src,fb:true},L)}
+/* a visitor's request from another visit: shown after the email given with it */
+function lfGuestMail(t,L){const r=st.lf.reqs.find(x=>x.n===lfAsk&&x.uid==null);lfAsk=null;
+  if(r&&r.mail===t.trim().toLowerCase()){guestLf.push(r.n);return lfStatus(r,L)}
+  bot({text:trL('lf.gbad',L,{n:'LF-'+(r?r.n:'')}),src:trL('lf.src',L)},L)}
+Object.assign(H,{
+  lost:L=>lfStart(L,curQ),
+  found:L=>{const of=OFFICE_INFO.security;bot({text:trL('lf.found',L),list:officeRows(of,L),after:trL('lf.foundDoc',L)+' '+officeState(of,L).text,src:trL('lf.src',L),
+    acts:[[trL('cm.map',L),()=>openMap('security')]],fb:true},L)},
+  lfinfo:L=>{const of=OFFICE_INFO.security;bot({title:trL('sv.security',L),text:trL('lf.info',L),list:officeRows(of,L),after:officeState(of,L).text,src:trL('lf.src',L),
+    acts:[[trL('lf.report',L),()=>lfStart(L,'')],[trL('cm.map',L),()=>openMap('security')]],fb:true},L)},
+  lfstatus:L=>{const m=LF_NUM.exec(curQ),mine=lfMine(),src=trL('lf.src',L),rep=[[trL('lf.report',L),()=>lfStart(L,'')]];
+    if(m){const n=+m[1],r=mine.find(x=>x.n===n);if(r)return lfStatus(r,L);
+      /* another user's number gets the same answer as a wrong number; a visitor's own request from an earlier visit asks for its email */
+      if(U.role==='guest'&&st.lf.reqs.some(x=>x.n===n&&x.uid==null)){lfAsk=n;mode='lf:gmail';return bot({text:trL('lf.gmail',L,{n:'LF-'+n}),src},L)}
+      return bot({text:trL('lf.nf',L,{n:'LF-'+n}),src,acts:rep,fb:true},L)}
+    if(!mine.length)return bot({text:trL('lf.none',L),src,acts:rep,fb:true},L);
+    mine.slice(0,3).forEach(r=>lfStatus(r,L))}});
+/* staff (Lost & Found section): add a found item; the owners of matching requests are notified */
+function lfAddItem(o){const id=Math.max(2000,...st.lf.items.map(i=>i.id))+1,type=lfType(o.what),c=LF_COLORS.find(([,re])=>re.test(o.what));
+  const i={id,what:o.what.trim().slice(0,120),type,cat:o.cat||lfCatOf(type)||'other',color:o.color||(c?c[0]:null),place:o.place,date:o.date,status:'stored',req:null,at:Date.now(),by:U?U.full:''};
+  st.lf.items.push(i);const own=lfOwners(i);own.forEach(r=>lfNotify(r,i));save();return{i,own}}
+function lfLink(n,id){const r=st.lf.reqs.find(x=>x.n===n),i=st.lf.items.find(x=>x.id===id);if(!r||!i||r.status==='returned'||i.status==='returned'||(i.req&&i.req!==n))return false;
+  const old=r.item&&r.item!==id&&st.lf.items.find(x=>x.id===r.item);if(old){old.status='stored';old.req=null}
+  r.item=id;r.status='found';i.req=n;i.status='linked';lfNotify(r,i);save();return true}
+function lfReturn(n){const r=st.lf.reqs.find(x=>x.n===n);if(!r||r.status==='returned')return false;
+  r.status='returned';r.ret=isoDay(today0());const i=r.item&&st.lf.items.find(x=>x.id===r.item);if(i)i.status='returned';save();return true}
+function lfReturnItem(id){const i=st.lf.items.find(x=>x.id===id);if(!i||i.status==='returned')return false;if(i.req)return lfReturn(i.req);i.status='returned';save();return true}
 
