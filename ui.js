@@ -7,10 +7,10 @@ const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n
   n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['home','chat','history','tickets','appts','bookings','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
+const VIEWS=['home','chat','history','tickets','appts','bookings','mydata','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
 const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound'];
-const ROLE_VIEWS={student:['home','chat','history','tickets','appts','bookings','campus','faq','about'],guest:['chat','history','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','campus','faq','about')};
+const ROLE_VIEWS={student:['home','chat','history','tickets','appts','bookings','mydata','campus','faq','about'],guest:['chat','history','mydata','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','mydata','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 /* priority and SLA: first reply is due 24 h after creation; tickets that are resolved or already answered have no SLA */
@@ -52,7 +52,7 @@ function sync(){
     :'<div class="empty">'+tr('ap.none')+'</div>';
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{st.appts.splice(+b.dataset.cancel,1);save();sync()});
   renderStaff();renderReview();renderAnalytics();renderKb();renderFaq();renderBell();renderAnn();renderAtt();renderHousing();renderBanners();renderCampus();renderHistory();
-  renderLive();renderTpl();renderLf();renderBookings();
+  renderLive();renderTpl();renderLf();renderBookings();renderMyData();
   liveSync();                         /* a student's tab shows new live chat replies from staff (US26) */
 }
 
@@ -705,6 +705,27 @@ $('bk').onclick=e=>{const b=e.target.closest('[data-bkc],[data-bky],[data-bkn],[
   if(b.dataset.bky){if(rbCancel(b.dataset.bky))bkMsg('bk.done');bkDel=null;sync();return}
   bkDel=null;renderBookings()};
 
+/* ---------- My data (US28): what is stored about the user and where, the retention policy (an example), Delete history with confirmation ---------- */
+let mdDel=false,mdMsgT='';
+function renderMyData(){const box=$('md');if(!U){box.innerHTML='';mdDel=false;mdMsgT='';return}
+  if(!histOn()){box.innerHTML='<div class="cmcard nf"><p>'+esc(tr('md.guest'))+'</p></div>';return}
+  const c=myData(U.login),B=tr('md.w.browser'),stu=U.role==='student';
+  const rows=[[tr('md.r.profile'),1,tr('md.w.code')],[tr('md.r.convs',{m:c.msgs}),c.convs,B],[tr('md.r.ratings'),c.ratings,B],[tr('md.r.questions'),c.questions,B]].concat(stu?[
+    [tr('md.r.tickets'),c.tickets,B],[tr('md.r.housing'),c.housing,B],[tr('md.r.lf'),c.lf,B],[tr('md.r.rooms'),c.rooms,B],[tr('md.r.appts'),c.appts,B],[tr('md.r.notes'),c.notes,B]]:[[tr('md.r.lf'),c.lf,B]],[[tr('md.r.prefs'),c.prefs,B]]);
+  box.innerHTML='<div class="mdwho"><b>'+esc(U.full)+'</b> · ID '+esc(U.id||U.login)+' · '+esc(U.mail)+'</div>'+
+    '<div class="tw"><table class="mdt"><thead><tr><th>'+tr('md.item')+'</th><th>'+tr('md.count')+'</th><th>'+tr('md.where')+'</th></tr></thead><tbody>'+
+    rows.map(([l,n,w])=>'<tr><td>'+esc(l)+'</td><td class="num">'+n+'</td><td>'+esc(w)+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<section class="mdpol"><h3>'+tr('md.policyT')+' <span class="chip warn">'+tr('md.policyChip')+'</span></h3><ul><li>'+esc(tr('md.p.del'))+'</li><li>'+esc(tr('md.p.keep'))+'</li><li>'+esc(tr('md.p.browser'))+'</li></ul></section>'+
+    '<section class="mddel"><h3>'+tr('md.delT')+'</h3>'+(mdMsgT?'<p class="attmsg" role="status">'+esc(mdMsgT)+'</p>':'')+
+    (c.convs?(mdDel?'<div class="hiconfirm" role="alertdialog" aria-labelledby="md-q"><p id="md-q">'+esc(tr('md.delq',{n:c.convs}))+'</p><button type="button" class="primary danger" data-mdy>'+tr('md.delyes')+'</button><button type="button" class="ghost2" data-mdn>'+tr('md.delno')+'</button></div>'
+      :'<button type="button" class="ghost2 danger" data-mdd aria-expanded="false">'+tr('md.delBtn')+'</button>'):'<p class="hint">'+esc(tr('md.nothing'))+'</p>')+'</section>'}
+$('md').onclick=e=>{const b=e.target.closest('[data-mdd],[data-mdy],[data-mdn]');if(!b)return;
+  if(b.hasAttribute('data-mdd')){mdDel=true;mdMsgT='';renderMyData();$('md').querySelector('[data-mdy]').focus();return}
+  if(b.hasAttribute('data-mdy')){const r=myData(U.login).ratings,n=deleteHistory(U.login);mdDel=false;mdMsgT=tr('md.deleted',{n,r});hiSel=null;chatEpoch++;mode=null;loadChat();sync();
+    const s=$('md').querySelector('.attmsg');if(s)s.focus&&s.setAttribute('tabindex','-1');return}
+  mdDel=false;renderMyData();const d=$('md').querySelector('[data-mdd]');if(d)d.focus()};
+$('menu-mydata').onclick=()=>{closeUserMenu();mdDel=false;mdMsgT='';show('mydata')};
+
 /* ---------- staff: announcements; students see active ones as a banner above Home and Chat ---------- */
 function renderAnn(){
   if(!isStaff()){$('ann-list').innerHTML='';return}
@@ -804,7 +825,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-dis]');if(d&&U){(st.dismiss[U.login]=st.dismiss[U.login]||[]).push(+d.dataset.dis);save();renderBanners()}
   if(!e.target.closest('.usermenu'))closeUserMenu();
   if(!e.target.closest('.bellwrap'))closeBell()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}if(bkDel){bkDel=null;renderBookings()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}if(bkDel){bkDel=null;renderBookings()}if(mdDel){mdDel=false;renderMyData()}});
 window.addEventListener('hashchange',()=>{if(U)show(location.hash.slice(1))});
 $('den-back').onclick=()=>show(homeView());
 
@@ -840,7 +861,7 @@ const STORIES=[
   {id:'US25',t:'Lost & Found',s:7,p:4,st:'Done'},
   {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Done'},
   {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Done'},
-  {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Planned'}];
+  {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Done'}];
 const TEAM=[['249900004','role.po'],['249900001','role.sm'],['249900002','role.dev'],['249900003','role.dev']];
 let aboutTab='overview';
 const inSprint=n=>STORIES.filter(s=>s.s===n);
@@ -981,7 +1002,7 @@ function applyAuth(){
   curConv=histOn()&&kc&&kc.login===U.login?kc.id:null;hiSel=null;hiQ='';$('hi-q').value='';
   chatEpoch++;mode=null;loadChat();
   if(liveMine())mode='live';          /* an open live chat continues after a reload or a new sign-in (US26) */
-  lcSel=lcShown=null;tpClose();bkDel=null;
+  lcSel=lcShown=null;tpClose();bkDel=null;mdDel=false;mdMsgT='';
   const h=location.hash.slice(1);    /* opening a #view link: staff-only views show "Access denied" to students and visitors */
   sync();show(VIEWS.includes(h)&&h!=='denied'?h:homeView());fitNav();
   if(U.role==='student'&&!tourDone().includes(U.login))setTimeout(()=>{if(U&&$('tour').hidden)tourStart()},500);

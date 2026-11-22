@@ -363,6 +363,17 @@ const CASES=[
  ['кітапханадан орын брондау','book'],
  ['менің брондарым','mybook'],
  ['Book a room for 4 people tomorrow at 14:00','book','visitor'],      /* routed to booking, answered with "please sign in" (QA check below) */
+ /* US28 personal data: "show my history" stays the history */
+ ['delete my data','mydata'],
+ ['what data do you store about me?','mydata'],
+ ['delete my history','mydata'],
+ ['privacy','mydata'],
+ ['show my history','history'],
+ ['удали мою историю','mydata'],
+ ['какие данные обо мне хранятся','mydata'],
+ ['менің деректерім','mydata'],
+ ['деректерімді жою','mydata'],
+ ['delete my data','mydata','visitor']
 ];
 const label=r=>r.k==='kb'?(r.e.intent||r.e.id):r.k==='h'||r.k==='guest'?(r.k==='guest'?'guest':r.i):r.k==='dym'?'dym: '+r.list.map(e=>e.intent||e.id).join(', '):r.k;
 /* interface functions from ui.js that replies may reference */
@@ -395,7 +406,7 @@ const WEAK=[['портал не работает','portal'],['payment deadline',
 const LANGT=[['жатақханада кран сынды','kk'],['в общаге не работает свет','ru'],['zhatakhanada kran syndy kerek','kk'],['kitap bar ma','kk'],['кітап бар ма','kk'],['есть ли книга Clean Code','ru'],['my books','en'],['менин багаларым','kk'],['GPA канша','kk'],['какой у меня GPA','ru'],['What is my grade in INF451?','en'],['канша сабак калдырдым','kk'],['сабак босаттым','kk'],['сколько я пропустил по INF451','ru'],['мен грантпын ба','kk'],['сабак кестеси кайда','kk'],['калай тиркелемин','kk'],['мен студентпін','kk'],['где бар','ru'],['мне нужна справка','ru'],['сколько мне платить','ru'],['how much do I owe','en'],
  ['осы аптадағы іс-шаралар','kk'],['osy aptadagy is sharalar','kk'],['что будет в пятницу','ru'],['Is there a programming club?','en'],['консультация кашан','kk'],['INF451 оқытушым','kk'],['oqytushy poshtasy','kk'],['почта преподавателя','ru'],['асхана қайда','kk'],['kitaphana kaida','kk'],['где поесть','ru'],['Where can I print?','en'],['менің сұрақтарым','kk'],['мои прошлые вопросы','ru'],['what did I ask about add/drop','en'],['add/drop туралы не сұрадым','kk'],['Где библиотека','ru'],['үлкен мәтін','kk'],['how can I make the text bigger','en'],
  ['асханада сөмкемді жоғалттым','kk'],['asxanada sumkamdy zhogalttym','kk'],['мен біреудің телефонын таптым','kk'],['потерял рюкзак в столовой','ru'],['Я нашёл чужой телефон','ru'],['I lost a black backpack in the canteen yesterday','en'],
- ['ертең 14:00-ге 4 адамға бөлме','kk'],['забронируй комнату на завтра в 14:00 на 4 человека','ru']];
+ ['ертең 14:00-ге 4 адамға бөлме','kk'],['забронируй комнату на завтра в 14:00 на 4 человека','ru'],['менің деректерім','kk'],['удали мою историю','ru']];
 /* checks of the QA scenarios in docs/SPRINTS.md */
 const at=(y,m,d,h)=>{window.clock=()=>new Date(y,m-1,d,h,0)};
 const has=(s,x)=>s.includes(x);
@@ -726,6 +737,15 @@ const QA=[
    return has(a,'When do you need the room')&&ask&&late&&ok&&!other&&own&&b.status==='cancelled'&&p.from===10&&p.to===12&&q.from===14&&q.dur===3&&r.from===15&&r.dur===2&&r.n===5&&k.n===4&&k.from===14&&k.date===lfDay(1)||a}),
  check('US27 only signed-in students: a visitor is asked to sign in, staff get "needs a student account"',()=>{const a=run('Book a room for 4 people tomorrow at 14:00','visitor').said,b=run('Book a room for 4 people tomorrow at 14:00','staff').said;
    return has(a,'Please sign in')&&has(b,'student account')||a+' || '+b}),
+ /* US28 personal data */
+ check('QA4 Delete history removes all conversations and answer ratings of the user; tickets, requests and bookings stay; other users are not touched',()=>{U=ACCOUNTS['249900002'];
+   st.events.push({k:'fb',v:false,uid:'249900002',role:'student',q:'x',a:'y',c:'',at:Date.now()});const c0=myData('249900002'),o0=convsOf('249900003').length;
+   const n=deleteHistory('249900002'),c=myData('249900002');
+   return c0.convs>=2&&c0.ratings>=1&&n===c0.convs&&c.convs===0&&convList('249900002').length===0&&c.ratings===0&&c.questions===0&&c.tickets===c0.tickets&&c.rooms===c0.rooms&&c.lf===c0.lf&&c.housing===c0.housing&&
+     convsOf('249900003').length===o0&&st.events.some(e=>e.k==='q'&&e.uid===null)||JSON.stringify([c0,c])}),
+ check('US28 "delete my data" / "удали мою историю" / "менің деректерім" → the bot opens My data and deletes nothing; a visitor is told nothing is saved',()=>{const n0=convsOf('249900003').length;
+   const a=run('delete my data','249900003').said,btn=lastO.acts[0][0],b=run('удали мою историю','249900003').said,k=run('менің деректерім','249900003').said,g=run('delete my data','visitor').said;
+   return has(a,'I do not delete anything myself')&&btn==='Open My data'&&has(b,'Сам я ничего не удаляю')&&has(k,'Мен өзім ештеңе жоймаймын')&&has(g,'nothing is saved')&&convsOf('249900003').length===n0||[a,b,k,g].join(' || ')}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

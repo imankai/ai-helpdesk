@@ -20,7 +20,7 @@
 <body>
 <h1>Interface and accessibility tests</h1>
 <p>Runs the real site in the frame below: conversation history in the interface (US23), voice input with a simulated speech recogniser, Large text and High contrast on a phone-sized screen, and the accessible name of every button, link and field in every section for a student, staff and a visitor (US24).
-Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone; study room booking (an offer, Confirm, Show on map, My bookings, the limit of 2, two students booking the same room in two tabs).
+Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone; study room booking (an offer, Confirm, Show on map, My bookings, the limit of 2, two students booking the same room in two tabs) and My data (Delete history with Cancel and Delete).
 Your demo data and settings are saved before the run and restored after it.</p>
 <p>Browsers block access to a framed page opened from a file, so open this page from the online site (https) or a local web server.</p>
 <div id="out" class="sum">Running…</div>
@@ -258,17 +258,41 @@ async function run(){
   add('QA2 both students see the confirmation; the first gets the room, the second "no longer free" and another free room',both&&/Room booked/.test(lastBot())&&/L-301 is no longer free/.test(last2().textContent)&&alt.length>0&&!alt.some(x=>/L-301/.test(x))&&
     st0().rooms.filter(b=>b.room==='L-301'&&b.status==='active'&&b.from===15).length===1,last2().textContent.slice(0,140));
   G2.remove();
-  await logout();await login('guest');
+  /* QA4, QA5: My data → Delete history → Cancel, then Delete */
+  await logout();await login('249900002');
+  $('user-btn').click();await sleep(30);$('menu-mydata').click();await sleep(60);
+  const md0=st0(),nConv=(md0.convs['249900002']||[]).length,nTk=md0.tickets.filter(t=>t.uid==='249900002').length,nRb=md0.rooms.length;
+  add('US28 My data lists what is stored and where (conversations, ratings, tickets, requests, bookings, notifications, settings)',!$('v-mydata').hidden&&/Conversations with the assistant/.test($('md').textContent)&&/Room bookings/.test($('md').textContent)&&/In this browser/.test($('md').textContent)&&/Example for the demo/.test($('md').textContent),$('md').textContent.slice(0,100));
+  audit('student · My data');
+  d.querySelector('[data-mdd]').click();await sleep(40);
+  add('QA4 Delete history asks "Delete all N conversations? This cannot be undone."',new RegExp('Delete all '+nConv+' conversations\\? This cannot be undone\\.').test($('md').textContent)&&nConv>=2,$('md').textContent.slice(-160));
+  audit('student · Delete history confirmation');
+  d.querySelector('[data-mdn]').click();await sleep(40);
+  add('QA5 Cancel deletes nothing',(st0().convs['249900002']||[]).length===nConv&&!!d.querySelector('[data-mdd]'),'');
+  d.querySelector('[data-mdd]').click();await sleep(30);d.querySelector('[data-mdy]').click();await sleep(80);
+  const after=st0();w.openHistory(null,'');await sleep(50);
+  add('QA4 all conversations are deleted and History is empty; tickets and bookings stay',(after.convs['249900002']||[]).length===0&&!after.events.some(e=>e.k==='fb'&&e.uid==='249900002')&&!d.querySelector('.hiitem')&&/no saved conversations/i.test($('hi').textContent)&&
+    after.tickets.filter(t=>t.uid==='249900002').length===nTk&&after.rooms.length===nRb,$('hi').textContent.slice(0,80));
+  w.show('chat');w.ask('удали мою историю');await sleep(2600);
+  add('US28 "удали мою историю" → a button to My data, nothing deleted by the bot',/Сам я ничего не удаляю/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].some(b=>b.textContent==='Открыть «Мои данные»'),lastBot().slice(0,100));
+  /* staff and visitor */
+  await logout();await login('staff');w.show('mydata');await sleep(50);audit('staff · My data');
+  add('US28 staff see their own data on My data',/Help Desk Staff/.test($('md').textContent)&&/Conversations with the assistant/.test($('md').textContent),'');
+  await logout();await login('guest');w.show('mydata');await sleep(50);audit('visitor · My data');
+  add('US28 a visitor is told that nothing is saved',/nothing is saved about you/.test($('md').textContent)&&!d.querySelector('[data-mdd]'),$('md').textContent.slice(0,80));
   w.location.hash='#bookings';await sleep(50);
   add('US27 a visitor cannot open My bookings',$('v-bookings').hidden&&!$('bk').innerHTML,'');
   /* languages, themes and a phone screen for the new student pages */
   await logout();await login('249900001');
-  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['bookings']){w.show(v);await sleep(40);
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['bookings','mydata']){w.show(v);await sleep(40);
     const raw=($('v-'+v).innerText.match(/(^|\s)(bk|md|rb)\.[a-zA-Z.]+/g)||[]);
     add('Languages: student · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0,raw.join(', '))}}
   w.setUI('en');
+  for(const th of ['light','dark']){d.documentElement.dataset.theme=th;w.show('mydata');await sleep(40);
+    const els=[d.querySelector('.mdt td'),d.querySelector('.mdpol li'),d.querySelector('.mdwho')].filter(Boolean),low=els.map(e=>ratio(w.getComputedStyle(e).color,bgOf(e))).filter(r=>r<4.5);
+    add('Theme '+th+': My data text has contrast of at least 4.5:1',els.length===3&&low.length===0,low.map(r=>r.toFixed(1)).join(', '))}
   d.documentElement.dataset.theme='light';F.width=390;await sleep(250);
-  for(const v of ['bookings']){w.show(v);await sleep(80);
+  for(const v of ['bookings','mydata']){w.show(v);await sleep(80);
     const de=d.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
     const out=[...d.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
     add('Phone (390 px): student · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}

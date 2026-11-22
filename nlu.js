@@ -131,6 +131,11 @@ const TOPICS={
    'zabronirovat komnatu','bolme brondau',
    'заброн комнат','заброн аудитори','заброн место','брон комнат','бронирование комнат','комнат на человек','комнат для учеб','комнат для групп','место в библиотеке','тихое место',
    'бөлме брондау','бөлмені брондау','бөлме брондағым','адамға бөлме','оқу бөлмесін брондау','топпен оқу','кітапханадан орын']},
+ /* US28 personal data: wins over the history topic when it is as strong ("delete my history", "удали мою историю"); the bot only opens My data */
+ mydata:{syn:['=my data','=my personal data','=delete my data','=delete my history','=delete my conversations','=what data do you store','=what do you know about me','=personal data','=privacy','=data protection',
+   'moi dannye','udali moyu istoriyu','menin derekterim',
+   'мои данные','мои персональные данные','удали мою историю','удалить историю','удалить мою историю','удали мои данные','удалить мои данные','какие данные','данные обо мне','персональные данные','конфиденциальност',
+   'менің деректерім','деректерімді жою','тарихты жою','тарихымды жою','жеке деректер','мен туралы деректер','қандай деректер']},
  /* US25 Lost & Found: near the end, so a tie with an older topic keeps that topic ("поменял пароль" is not "потерял").
    app.js (lfRoute) decides between a lost item, a found item, the status of a request and the desk itself; "lost my password" stays IT.
    No intent of their own: only lfRoute answers them. English words are exact ("=lost" is not a typo of "list", "=found" not of "round"), "=нашли" not of "нашла" */

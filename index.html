@@ -138,6 +138,7 @@
           </div>
           <button type="button" class="mi only-student" id="tour-again" data-i18n="tour.again">Show tour again</button>
           <button type="button" class="mi only-student" id="rem-toggle" data-i18n="rem.on">Reminders: on</button>
+          <button type="button" class="mi" id="menu-mydata" data-i18n="md.menu">My data</button>
           <button type="button" class="mi no-guest" id="nav-reset" data-i18n="menu.reset">Reset demo</button>
           <button type="button" class="mi" id="logout" data-i18n="menu.logout">Log out</button>
         </div>
@@ -250,6 +251,15 @@
         <p class="hint" data-i18n="bk.hint">Study rooms you booked through the assistant.</p>
         <p class="attmsg" id="bk-msg" role="status" hidden></p>
         <div id="bk"></div>
+      </div>
+    </section>
+
+    <!-- US28: what is stored about the user, retention policy, Delete history -->
+    <section class="view page" id="v-mydata" hidden>
+      <div class="wrap">
+        <h2 data-i18n="md.title">My data</h2>
+        <p class="hint" data-i18n="md.hint">What the Help Desk stores about you in this demo.</p>
+        <div id="md"></div>
       </div>
     </section>
 

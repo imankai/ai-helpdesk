@@ -616,6 +616,8 @@ function route(t){
   const lf=lfRoute(t,nluAnalyze(t));if(lf)return{k:'h',i:lf};
   /* study room booking (US27) before the campus map: "book a room for 4 people" is not a room question */
   const rb=rbRoute(t,nluAnalyze(t));if(rb)return{k:'h',i:rb};
+  /* "delete my data", "удали мою историю" (US28): the My data page, also when the words of the history topic are in the question */
+  {const q0=nluAnalyze(t),md=q0.tags.get('mydata')||0;if(md&&md>=Math.max(0,...[...q0.tags].filter(([k])=>k!=='mydata').map(([,w])=>w)))return{k:'h',i:'mydata'}}
   /* "Where can I find Clean Code?" is a catalog question, not "the library is not on the map" */
   /* a dormitory problem ("кран сломался в комнате 214") is a housing request, not a campus room; "where is the dormitory" stays a campus question */
   const c=campusIntent(t),q=nluAnalyze(t),dormQ=q.tags.has('housing')&&!WHERE.test(t);
@@ -1341,5 +1343,24 @@ Object.assign(H,{
   book:L=>U.role!=='student'?guestOnly(L):rbStart(L,curQ),      /* signed-in students only (staff: "needs a student account") */
   mybook:L=>{if(U.role!=='student')return guestOnly(L);const act=rbActive(U.login),src=trL('rb.src',L);
     if(!act.length)return bot({text:trL('rb.nobook',L),src,acts:[rbOpenList(L)],fb:true},L);
-    bot({title:trL('rb.mine',L),list:act.map(b=>rbLine(b,L)),after:trL('rb.cancelhint',L),src,acts:[rbOpenList(L)],fb:true},L)}});
+    bot({title:trL('rb.mine',L),list:act.map(b=>rbLine(b,L)),after:trL('rb.cancelhint',L),src,acts:[rbOpenList(L)],fb:true},L)},
+  /* US28: what is stored and where to delete it; the bot itself deletes nothing */
+  mydata:L=>{const src=trL('md.src',L);
+    if(!histOn())return bot({text:trL('md.guest',L),src,fb:true},L);
+    const c=myData(U.login);
+    bot({title:trL('md.title',L),text:trL('md.bot',L),list:[trL('md.l.convs',L)+': '+c.convs,trL('md.l.ratings',L)+': '+c.ratings,trL('md.l.reqs',L)+': '+(c.tickets+c.housing+c.lf+c.rooms)],
+      src,acts:[[trL('md.open',L),()=>show('mydata')]],fb:true},L)}});
 
+/* ---------- personal data (US28): what is stored about the signed-in user in this browser, and "Delete history".
+   Delete history removes the user's conversations and answer ratings and takes the user's ID off the question log of Analytics;
+   tickets, housing requests, Lost & Found requests, bookings and appointments (official requests) stay. ---------- */
+function myData(uid){const ev=st.events||[];return{
+  convs:convsOf(uid).length,msgs:convsOf(uid).reduce((a,c)=>a+c.msgs.length,0),
+  ratings:ev.filter(e=>e.k==='fb'&&e.uid===uid).length,questions:ev.filter(e=>e.k==='q'&&e.uid===uid).length,
+  tickets:st.tickets.filter(t=>t.uid===uid).length,housing:(st.housing||[]).filter(h=>h.uid===uid).length,lf:(st.lf?st.lf.reqs:[]).filter(r=>r.uid===uid).length,
+  rooms:(st.rooms||[]).filter(b=>b.uid===uid).length,appts:st.appts.filter(a=>a.who===uid).length,notes:st.notes.filter(n=>n.uid===uid).length,
+  prefs:(st.prefs[uid]?1:0)+((st.evreg||{})[uid]||[]).length+((st.dismiss||{})[uid]||[]).length}}
+function deleteHistory(uid){stFresh();const n=convsOf(uid).length;
+  st.convs[uid]=[];st.events=st.events.filter(e=>!(e.k==='fb'&&e.uid===uid));st.events.forEach(e=>{if(e.k==='q'&&e.uid===uid)e.uid=null});
+  if(U&&U.login===uid){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}}
+  save();return n}
