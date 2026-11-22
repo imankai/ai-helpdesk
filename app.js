@@ -333,14 +333,22 @@ const seedTpl=()=>{const at=Date.now()-30*24*HR,by='Help Desk team',t=(id,title,
      ru:'Справку с места учёбы выдаёт Registrar: создайте заявку для Registrar в чате или приходите в кабинет D205 (пн–пт 9:00–17:00). Обычно она готова через 2 рабочих дня.'}),
   t('t-bye',{en:'Closing the conversation',kk:'Сөйлесуді аяқтау',ru:'Завершение разговора'},
     {en:'Thank you for contacting the Help Desk! If you have more questions, write in the chat any time. Have a good day!',kk:'Help Desk-ке хабарласқаныңызға рахмет! Тағы сұрақтарыңыз болса, чатқа кез келген уақытта жазыңыз. Күніңіз сәтті өтсін!',ru:'Спасибо, что обратились в Help Desk! Если появятся вопросы, пишите в чат в любое время. Хорошего дня!'})]};
+/* ---------- study rooms (US27): a fictional booking system inside the site. Library rooms L-… are in the Library building of the campus map,
+   I209 and I309 are the study rooms of block I. Hourly slots 9:00–20:00. Demo bookings of other (fictional) students are dated from today;
+   L-204 is always free tomorrow 14:00–16:00 ---------- */
+const STUDY_ROOMS=[{id:'L-101',cap:2,fl:1},{id:'L-102',cap:4,fl:1},{id:'L-204',cap:6,fl:2},{id:'L-205',cap:4,fl:2},{id:'L-301',cap:8,fl:3},{id:'I209',cap:6},{id:'I309',cap:8}];
+const seedRooms=()=>{const n=Date.now(),b=(id,room,k,from,to,uid,who,np)=>({id,room,date:lfDay(k),from,to,n:np,uid,who,status:'active',at:n-48*HR});return[
+  b('rb1','L-102',1,14,16,'249900005','Dana',4),b('rb2','L-205',1,13,17,'249900006','Timur',3),b('rb3','L-101',1,10,12,'249900005','Dana',2),
+  b('rb4','L-301',1,9,11,'249900006','Timur',6),b('rb5','L-204',0,10,12,'249900005','Dana',5),b('rb6','I209',0,15,17,'249900006','Timur',4),
+  b('rb7','L-204',2,14,16,'249900006','Timur',6),b('rb8','I309',2,12,14,'249900005','Dana',7)]};
 const fresh=()=>({v:5,tickets:seedTickets(),appts:[],convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
-  lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false});
+  lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
   if(s.kb)s.kb=s.kb.filter(e=>e.id!=='p-journalism'&&e.id!=='p-exit');   /* replaced by the main, south and block G exits */
   if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||e.id==='security'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
   /* US25, US26: Lost & Found, live chats and reply templates for data saved before Sprint 7 */
-  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();
+  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();s.rooms=s.rooms||seedRooms();
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
@@ -606,6 +614,8 @@ const WHERE=/where|find|locat|how (do i )?(get|reach)|где|найти|как (
 function route(t){
   /* Lost & Found (US25) first: "I lost my phone in room F305" is a lost item, not a room question */
   const lf=lfRoute(t,nluAnalyze(t));if(lf)return{k:'h',i:lf};
+  /* study room booking (US27) before the campus map: "book a room for 4 people" is not a room question */
+  const rb=rbRoute(t,nluAnalyze(t));if(rb)return{k:'h',i:rb};
   /* "Where can I find Clean Code?" is a catalog question, not "the library is not on the map" */
   /* a dormitory problem ("кран сломался в комнате 214") is a housing request, not a campus room; "where is the dormitory" stays a campus question */
   const c=campusIntent(t),q=nluAnalyze(t),dormQ=q.tags.has('housing')&&!WHERE.test(t);
@@ -642,7 +652,8 @@ function answer(t){
   const L=detect(t); lastLang=L; curQ=t;
   if(mode==='desc'){pendingDesc=t;mode=null;return later(()=>askOffice(L))}
   if(mode==='hdesc'){mode=null;return later(()=>housingCard({desc:t,type:hType(t)||'other'},L))}
-  if(mode&&mode.startsWith('lf:'))return later(()=>lfReply(t,L));      /* Lost & Found: the missing item, place, date or email */
+  if(mode&&mode.startsWith('lf:'))return later(()=>lfReply(t,L));
+  if(mode==='rb:when')return later(()=>rbReply(t,L));                   /* study room booking: the missing day or time */      /* Lost & Found: the missing item, place, date or email */
   if(mode==='live'&&liveSend(t,L))return;                                /* live chat: the message goes to the staff member, not to the bot */
   const ep=chatEpoch;later(()=>{if(ep===chatEpoch)respond(route(t),L,t)});     /* dropped if the user logged out in the meantime */
 }
@@ -657,7 +668,7 @@ function respond(r,L,t){
     return bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}
   logQ('fb',t);H.fb(L)}
 /* intents that use a student's own data; a visitor is asked to sign in instead */
-const PERSONAL=['reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus'];
+const PERSONAL=['reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
 /* personal intents that also work for a staff account with the staff member's own data (library loans) */
 const STAFF_SELF=['loans'];
 const kbData=e=>e.vers.find(v=>v.n===e.vn);
@@ -1221,3 +1232,114 @@ function tplSearch(q){const s=String(q||'').trim().toLowerCase(),n=nluNorm(s);if
   const has=x=>x.toLowerCase().includes(s)||(!!n&&nluNorm(x).includes(n));
   return st.tpl.map(t=>[t,has(LANGS.map(l=>t.title[l]).join(' '))?2:has(LANGS.map(l=>t.text[l]).join(' '))?1:0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 const tplText=(t,L,name)=>t.text[L].replace(/\{name\}/g,name||'').replace(/,\s*!/g,'!');
+
+/* ---------- study room booking (US27). The bot takes the number of people, the day and the time (and a room, if named) from the message,
+   offers the free rooms that are big enough, and books after a confirmation. At the confirmation the newest data of every tab is read again,
+   so two students who chose the same room and time in different tabs cannot both book it. A student has at most 2 active bookings. ---------- */
+const RB_OPEN=9,RB_CLOSE=20,RB_MAX=2,RB_DUR=2;
+const RB_VERB=/book|reserv|заброн|брон|брондау|брондағ|bron/i;
+const RB_NUM=/(\d{1,2})\s*-?\s*(people|persons|person|students|of us|человек\S*|чел([^\p{L}]|$)|людей|студент\S*|адам\S*|кісі\S*|adam\S*)/iu,RB_GRP=/group of (\d{1,2})/i;
+const RB_RANGE=/(\d{1,2})[:.](\d{2})\s*[–—-]\s*(\d{1,2})[:.](\d{2})/,RB_HRS=/(\d)\s*(?:hours?|hrs?|час\S*|сағат\S*)/i;
+const RB_TIME=/(\d{1,2}):(\d{2})|(?:^|[^\p{L}])(?:at|в|к|с|from|сағат)\s*(\d{1,2})(?:\s*(am|pm))?(?![\d:.])|(?:^|[^\d])(\d{1,2})\s*(am|pm)/iu;
+const RB_DAT=/day after tomorrow|послезавтра|арғы күні|бүрсігүні|bursigүni|poslezavtra/i;
+const RB_ROOM=/(?:^|[^\p{L}\d])(?:(L)\s?-?\s?(\d{3})|(I)\s?-?\s?(209|309))(?!\d)/iu;
+const rbRoomIn=t=>{const m=RB_ROOM.exec(t||'');return m?(m[1]?'L-'+m[2]:'I'+m[4]):null};
+const rbRoomOf=id=>STUDY_ROOMS.find(r=>r.id===id)||null;
+const rbHH=h=>pad2(h)+':00';
+const rbPlace=(r,L)=>r.id.startsWith('L-')?trL('rb.lib',L,{f:r.fl}):placeText(r.id,L);
+const rbMap=r=>r.id.startsWith('L-')?'library':r.id;
+const rbEndAt=b=>atTime(new Date(b.date+'T00:00'),rbHH(b.to));
+/* active = not cancelled and not over yet */
+const rbActive=uid=>(st.rooms||[]).filter(b=>b.uid===uid&&b.status==='active'&&rbEndAt(b)>clock()).sort((a,b)=>(a.date+pad2(a.from)).localeCompare(b.date+pad2(b.from)));
+const rbFree=(room,date,from,to)=>!(st.rooms||[]).some(b=>b.room===room&&b.date===date&&b.status==='active'&&b.from<to&&from<b.to);
+const rbFit=(n,date,from,to,not)=>STUDY_ROOMS.filter(r=>r.cap>=n&&r.id!==not&&rbFree(r.id,date,from,to)).sort((a,b)=>a.cap-b.cap);
+const rbPast=(date,from)=>atTime(new Date(date+'T00:00'),rbHH(from))<=clock();
+/* the nearest free time for the same group (and room, if given): the same day closest to the asked hour first, then the next 6 days */
+function rbNearest(n,date,from,dur,room){const d0=new Date(date+'T00:00');
+  for(let k=0;k<7;k++){const day=isoDay(addDays(d0,k)),hs=[];for(let h=RB_OPEN;h+dur<=RB_CLOSE;h++)if(!(k===0&&h===from))hs.push(h);
+    if(k===0)hs.sort((a,b)=>Math.abs(a-from)-Math.abs(b-from)||a-b);
+    for(const h of hs){if(rbPast(day,h))continue;const r=STUDY_ROOMS.filter(x=>x.cap>=n&&(!room||x.id===room)&&rbFree(x.id,day,h,h+dur)).sort((a,b)=>a.cap-b.cap)[0];
+      if(r)return{room:r.id,date:day,from:h,to:h+dur,n}}}
+  return null}
+function rbDate(t){const d0=today0();
+  if(RB_DAT.test(t))return isoDay(addDays(d0,2));
+  if(TMRWRE.test(t))return isoDay(addDays(d0,1));
+  if(TODAYRE.test(t))return isoDay(d0);
+  const m=LF_DMY.exec(t.replace(RB_RANGE,' ').replace(/\d{1,2}:\d{2}/g,' '));
+  if(m){const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):d0.getFullYear(),d=new Date(y,+m[2]-1,+m[1]);if(d.getMonth()===+m[2]-1)return isoDay(d)}
+  const w=DAYRE.find(([,re])=>re.test(t));return w?isoDay(addDays(d0,(w[0]-d0.getDay()+7)%7)):null}
+function rbParse(t){const o={n:null,date:rbDate(t),from:null,to:null,dur:null,room:rbRoomIn(t)};
+  const n=RB_NUM.exec(t)||RB_GRP.exec(t);if(n)o.n=+n[1];
+  const r=RB_RANGE.exec(t);
+  if(r){o.from=+r[1];o.to=+r[3]}
+  else{const m=RB_TIME.exec(t);if(m){let h=+(m[1]||m[3]||m[5]);const pm=(m[4]||m[6]||'').toLowerCase();if(pm==='pm'&&h<12)h+=12;if(pm==='am'&&h===12)h=0;o.from=h}
+    const d=RB_HRS.exec(t);if(d)o.dur=+d[1]}
+  return o}
+let rbDraft=null;
+const rbStop=L=>[trL('lf.cancel',L),()=>{rbDraft=null;mode=null;bot({text:trL('rb.cancelled',L)},L)}];
+const rbLine=(b,L)=>trL('rb.line',L,{r:b.room,p:rbPlace(rbRoomOf(b.room),L),d:dayText(new Date(b.date+'T00:00'),L),a:rbHH(b.from),b:rbHH(b.to),n:b.n});
+const rbOpenList=L=>[trL('rb.mine',L),()=>show('bookings')];
+function rbStart(L,t){const p=rbParse(t||'');rbDraft=Object.assign(p,{bad:null});rbNext(L)}
+/* the first missing or wrong field is asked for; then the free rooms are offered */
+function rbNext(L){const d=rbDraft,src=trL('rb.src',L),bad=d.bad;d.bad=null;
+  const act=rbActive(U.login);
+  if(act.length>=RB_MAX){rbDraft=null;mode=null;return bot({text:trL('rb.max',L,{n:RB_MAX}),list:act.map(b=>rbLine(b,L)),src,acts:[rbOpenList(L)]},L)}
+  if(d.to==null&&d.from!=null)d.to=d.from+(d.dur||RB_DUR);
+  const hoursOk=d.from!=null&&d.from>=RB_OPEN&&d.to<=RB_CLOSE&&d.to>d.from&&d.to-d.from<=3;
+  if(!d.date||d.from==null||!hoursOk||rbPast(d.date,d.from)){
+    const k=!bad&&d.from!=null&&!hoursOk?'rb.badHours':!bad&&d.date&&d.from!=null&&rbPast(d.date,d.from)?'rb.past':bad?'rb.badWhen':'rb.askWhen';
+    if(d.from!=null&&(!hoursOk||(d.date&&rbPast(d.date,d.from)))){d.from=d.to=null}
+    mode='rb:when';return bot({text:trL(k,L,{a:rbHH(RB_OPEN),b:rbHH(RB_CLOSE)}),src,acts:[rbStop(L)]},L)}
+  mode=null;const n=d.n||2,o={n,date:d.date,from:d.from,to:d.to,room:d.room},nd=d.n?'':trL('rb.ndef',L,{n});
+  if(d.room){const r=rbRoomOf(d.room);
+    if(!r)return bot({text:trL('rb.notroom',L,{r:d.room}),list:STUDY_ROOMS.map(x=>rbRoomLine(x,L)),src},L);
+    if(r.cap<n)return rbAlt(L,trL('rb.small',L,{r:r.id,c:r.cap,n}),o);
+    if(!rbFree(r.id,o.date,o.from,o.to))return rbAlt(L,trL('rb.busy',L,{r:r.id,d:rbWhen(o,L)}),o);
+    return rbAsk(o,L)}
+  const rooms=rbFit(n,o.date,o.from,o.to);
+  if(!rooms.length)return rbAlt(L,trL('rb.none',L,{n,d:rbWhen(o,L)}),o);
+  bot({title:trL('rb.freeT',L,{n,d:rbWhen(o,L)}),list:rooms.map(r=>rbRoomLine(r,L)),after:nd,src,
+    acts:rooms.slice(0,4).map(r=>[trL('rb.pick',L,{r:r.id,c:r.cap}),()=>rbAsk(Object.assign({},o,{room:r.id}),L)]).concat([rbStop(L)])},L)}
+const rbWhen=(o,L)=>dayText(new Date(o.date+'T00:00'),L)+', '+rbHH(o.from)+'–'+rbHH(o.to);
+const rbRoomLine=(r,L)=>trL('rb.room',L,{r:r.id,c:r.cap,p:rbPlace(r,L)});
+/* the room is taken (or too small): another free room at the same time, or the nearest free time */
+function rbAlt(L,text,o){const src=trL('rb.src',L),other=rbFit(o.n,o.date,o.from,o.to,o.room);
+  if(other.length)return bot({text,after:trL('rb.other',L),list:other.slice(0,3).map(r=>rbRoomLine(r,L)),src,
+    acts:other.slice(0,3).map(r=>[trL('rb.pick',L,{r:r.id,c:r.cap}),()=>rbAsk(Object.assign({},o,{room:r.id}),L)])},L);
+  const near=rbNearest(o.n,o.date,o.from,o.to-o.from,null);
+  if(near)return bot({text,after:trL('rb.near',L,{r:near.room,d:rbWhen(near,L)}),src,acts:[[trL('rb.pickAt',L,{r:near.room,d:rbWhen(near,L)}),()=>rbAsk(near,L)]]},L);
+  bot({text,after:trL('rb.full',L),src},L)}
+function rbAsk(o,L){const r=rbRoomOf(o.room);
+  bot({title:trL('rb.confT',L),list:[rbRoomLine(r,L),trL('rb.whenL',L,{d:rbWhen(o,L)}),trL('rb.nL',L,{n:o.n})],src:trL('rb.src',L),
+    acts:[[trL('rb.confirm',L),()=>rbConfirm(o,L)],rbStop(L)]},L)}
+/* the newest data of all tabs, so a booking made in another tab a moment ago is seen */
+function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===5&&s.tickets)st=loadSt(s)}catch(_){}}
+function rbConfirm(o,L){stFresh();rbDraft=null;const src=trL('rb.src',L),r=rbRoomOf(o.room);
+  if(rbActive(U.login).length>=RB_MAX)return bot({text:trL('rb.max',L,{n:RB_MAX}),list:rbActive(U.login).map(b=>rbLine(b,L)),src,acts:[rbOpenList(L)]},L);
+  if(rbPast(o.date,o.from))return bot({text:trL('rb.past',L),src},L);
+  if(!rbFree(o.room,o.date,o.from,o.to))return rbAlt(L,trL('rb.gone',L,{r:o.room,d:rbWhen(o,L)}),o);
+  const b={id:'rb'+Date.now()+Math.random().toString(36).slice(2,5),room:o.room,date:o.date,from:o.from,to:o.to,n:o.n,uid:U.login,who:U.name,status:'active',at:Date.now()};
+  st.rooms.push(b);save();sync();
+  bot({title:trL('rb.done',L),list:[rbRoomLine(r,L),trL('rb.whenL',L,{d:rbWhen(o,L)}),trL('rb.nL',L,{n:o.n})],after:trL('rb.track',L),src,
+    acts:[[trL('cm.map',L),()=>openMap(rbMap(r))],rbOpenList(L)]},L)}
+function rbCancel(id){stFresh();const b=(st.rooms||[]).find(x=>x.id===id&&x.uid===U.login);if(!b||b.status!=='active')return false;b.status='cancelled';b.upd=Date.now();save();return true}
+function rbReply(t,L){mode=null;const d=rbDraft;if(!d)return;
+  if(LF_CANCEL.test(t.trim())){rbDraft=null;return bot({text:trL('rb.cancelled',L)},L)}
+  const p=rbParse(t);
+  if(!p.date&&p.from==null&&LF_Q.test(t.trim())){const r=route(t);if(r.k!=='fb'&&r.k!=='dym'&&!(r.k==='h'&&r.i==='book')){rbDraft=null;return respond(r,L,t)}}
+  if(!p.date&&p.from==null&&!p.n)d.bad=true;
+  ['date','n','room','dur'].forEach(k=>{if(p[k]!=null)d[k]=p[k]});if(p.from!=null){d.from=p.from;d.to=p.to}
+  rbNext(L)}
+/* which handler a booking question goes to: "book a room…", "my bookings"; "where is the study room?" stays a campus question */
+function rbRoute(t,q){const mb=q.tags.get('mybook')||0,rb=q.tags.get('roombook')||0;
+  if(!mb&&!rb&&!(RB_VERB.test(t)&&rbRoomIn(t)))return null;
+  if(mb&&mb>=rb)return 'mybook';
+  if(WHERE.test(t)&&!RB_VERB.test(t)&&!RB_NUM.test(t))return null;
+  const other=Math.max(0,...[...q.tags].filter(([k])=>!['roombook','mybook','rooms','lib','human','attend'].includes(k)).map(([,w])=>w));
+  return rb>=other||RB_VERB.test(t)?'book':null}
+Object.assign(H,{
+  book:L=>U.role!=='student'?guestOnly(L):rbStart(L,curQ),      /* signed-in students only (staff: "needs a student account") */
+  mybook:L=>{if(U.role!=='student')return guestOnly(L);const act=rbActive(U.login),src=trL('rb.src',L);
+    if(!act.length)return bot({text:trL('rb.nobook',L),src,acts:[rbOpenList(L)],fb:true},L);
+    bot({title:trL('rb.mine',L),list:act.map(b=>rbLine(b,L)),after:trL('rb.cancelhint',L),src,acts:[rbOpenList(L)],fb:true},L)}});
+

@@ -7,10 +7,10 @@ const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n
   n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['home','chat','history','tickets','appts','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
+const VIEWS=['home','chat','history','tickets','appts','bookings','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
 const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound'];
-const ROLE_VIEWS={student:['home','chat','history','tickets','appts','campus','faq','about'],guest:['chat','history','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','campus','faq','about')};
+const ROLE_VIEWS={student:['home','chat','history','tickets','appts','bookings','campus','faq','about'],guest:['chat','history','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 /* priority and SLA: first reply is due 24 h after creation; tickets that are resolved or already answered have no SLA */
@@ -52,7 +52,7 @@ function sync(){
     :'<div class="empty">'+tr('ap.none')+'</div>';
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{st.appts.splice(+b.dataset.cancel,1);save();sync()});
   renderStaff();renderReview();renderAnalytics();renderKb();renderFaq();renderBell();renderAnn();renderAtt();renderHousing();renderBanners();renderCampus();renderHistory();
-  renderLive();renderTpl();renderLf();
+  renderLive();renderTpl();renderLf();renderBookings();
   liveSync();                         /* a student's tab shows new live chat replies from staff (US26) */
 }
 
@@ -683,6 +683,28 @@ $('lf-reqs').onclick=e=>{const l=e.target.closest('[data-lfl]'),r=e.target.close
   else if(r&&lfReturn(+r.dataset.lfr))sync()};
 $('lf-items').onclick=e=>{const b=e.target.closest('[data-lfx]');if(b&&lfReturnItem(+b.dataset.lfx))sync()};
 
+/* ---------- My bookings (US27): the student's study room bookings; Cancel asks for confirmation inside the page ---------- */
+let bkDel=null;
+function renderBookings(){const box=$('bk');if(!U||U.role!=='student'){box.innerHTML='';bkDel=null;$('c-b').textContent='0';return}
+  const all=(st.rooms||[]).filter(b=>b.uid===U.login),act=rbActive(U.login),old=all.filter(b=>!act.includes(b)).sort((a,b)=>(b.date+pad2(b.from)).localeCompare(a.date+pad2(a.from)));
+  $('c-b').textContent=act.length;
+  const when=b=>esc(rbWhen(b,ui)),room=b=>{const r=rbRoomOf(b.room);return '<b>'+esc(b.room)+'</b><small>'+esc(rbPlace(r,ui))+'</small>'};
+  const head='<thead><tr><th>'+tr('bk.room')+'</th><th>'+tr('bk.when')+'</th><th>'+tr('bk.n')+'</th><th>'+tr('th.status')+'</th><th></th></tr></thead>';
+  box.innerHTML='<h3 class="sect">'+tr('bk.active')+' <span class="count">'+act.length+' / '+RB_MAX+'</span></h3>'+
+    (act.length?'<div class="tw"><table class="bkt">'+head+'<tbody>'+act.map(b=>'<tr id="bk-'+esc(b.id)+'"><td>'+room(b)+'</td><td data-l="'+esc(tr('bk.when'))+'">'+when(b)+'</td><td data-l="'+esc(tr('bk.n'))+'">'+b.n+'</td><td><span class="chip done">'+tr('bk.st.active')+'</span></td><td class="bka">'+
+      (bkDel===b.id?'<div class="hiconfirm" role="alertdialog" aria-labelledby="bk-q"><p id="bk-q">'+esc(tr('bk.cancelq',{r:b.room,d:rbWhen(b,ui)}))+'</p><button type="button" class="primary danger" data-bky="'+esc(b.id)+'">'+tr('bk.yes')+'</button><button type="button" class="ghost2" data-bkn>'+tr('bk.keep')+'</button></div>'
+        :'<button type="button" class="ghost2" data-map="'+esc(rbMap(rbRoomOf(b.room)))+'">'+tr('cm.map')+'</button> <button type="button" class="ghost2 danger" data-bkc="'+esc(b.id)+'" aria-label="'+esc(tr('bk.cancelA',{r:b.room}))+'">'+tr('bk.cancel')+'</button>')+'</td></tr>').join('')+'</tbody></table></div>'
+      :'<div class="empty">'+tr('bk.none')+'</div>')+
+    '<div class="btns bkbar"><button type="button" class="primary" data-bknew>'+tr('bk.new')+'</button></div>'+
+    (old.length?'<h3 class="sect">'+tr('bk.earlier')+'</h3><div class="tw"><table class="bkt">'+head+'<tbody>'+old.map(b=>'<tr class="old"><td>'+room(b)+'</td><td data-l="'+esc(tr('bk.when'))+'">'+when(b)+'</td><td data-l="'+esc(tr('bk.n'))+'">'+b.n+'</td><td><span class="chip">'+tr(b.status==='cancelled'?'bk.st.cancelled':'bk.st.past')+'</span></td><td></td></tr>').join('')+'</tbody></table></div>':'')}
+function bkMsg(k){const m=$('bk-msg');m.textContent=k?tr(k):'';m.hidden=!k}
+$('bk').onclick=e=>{const b=e.target.closest('[data-bkc],[data-bky],[data-bkn],[data-bknew],[data-map]');if(!b)return;
+  if(b.dataset.map)return openMap(b.dataset.map);
+  if(b.hasAttribute('data-bknew'))return ask(tr('bk.q'));
+  if(b.dataset.bkc){bkDel=b.dataset.bkc;bkMsg('');renderBookings();const y=$('bk').querySelector('[data-bky]');if(y)y.focus();return}
+  if(b.dataset.bky){if(rbCancel(b.dataset.bky))bkMsg('bk.done');bkDel=null;sync();return}
+  bkDel=null;renderBookings()};
+
 /* ---------- staff: announcements; students see active ones as a banner above Home and Chat ---------- */
 function renderAnn(){
   if(!isStaff()){$('ann-list').innerHTML='';return}
@@ -782,7 +804,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-dis]');if(d&&U){(st.dismiss[U.login]=st.dismiss[U.login]||[]).push(+d.dataset.dis);save();renderBanners()}
   if(!e.target.closest('.usermenu'))closeUserMenu();
   if(!e.target.closest('.bellwrap'))closeBell()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}if(bkDel){bkDel=null;renderBookings()}});
 window.addEventListener('hashchange',()=>{if(U)show(location.hash.slice(1))});
 $('den-back').onclick=()=>show(homeView());
 
@@ -817,7 +839,7 @@ const STORIES=[
   {id:'US24',t:'Accessibility & Voice Input',s:6,p:5,st:'Done'},
   {id:'US25',t:'Lost & Found',s:7,p:4,st:'Done'},
   {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Done'},
-  {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Planned'},
+  {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Done'},
   {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Planned'}];
 const TEAM=[['249900004','role.po'],['249900001','role.sm'],['249900002','role.dev'],['249900003','role.dev']];
 let aboutTab='overview';
@@ -959,7 +981,7 @@ function applyAuth(){
   curConv=histOn()&&kc&&kc.login===U.login?kc.id:null;hiSel=null;hiQ='';$('hi-q').value='';
   chatEpoch++;mode=null;loadChat();
   if(liveMine())mode='live';          /* an open live chat continues after a reload or a new sign-in (US26) */
-  lcSel=lcShown=null;tpClose();
+  lcSel=lcShown=null;tpClose();bkDel=null;
   const h=location.hash.slice(1);    /* opening a #view link: staff-only views show "Access denied" to students and visitors */
   sync();show(VIEWS.includes(h)&&h!=='denied'?h:homeView());fitNav();
   if(U.role==='student'&&!tourDone().includes(U.login))setTimeout(()=>{if(U&&$('tour').hidden)tourStart()},500);

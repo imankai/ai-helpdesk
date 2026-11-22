@@ -780,3 +780,11 @@ html.a11y-contrast mark{background:#ffff00;color:#000000;outline:1px solid #000}
 html.a11y-contrast .lci,html.a11y-contrast .lcmain,html.a11y-contrast .tpli,html.a11y-contrast .tpform,html.a11y-contrast .lclog{border:1px solid var(--ink)}
 html.a11y-contrast .lci.sel{border-left:4px solid var(--ink)}
 html.a11y-contrast .lcl,html.a11y-contrast .lci small,html.a11y-contrast .tpli span{color:var(--muted)}
+
+/* ---------- My bookings (US27) ---------- */
+.bkt td small{display:block;color:var(--muted);font-size:13px}
+.bkt td.bka{white-space:nowrap}
+.bkt td.bka .hiconfirm{white-space:normal;margin:0;min-width:240px}
+.bkt tr.old td{color:var(--muted)}
+.bkbar{margin:12px 0 26px}
+@media (max-width:560px){.bkt thead{display:none}.bkt,.bkt tbody,.bkt tr,.bkt td{display:block;width:100%}.bkt tr{border-bottom:1px solid var(--line);padding:8px 0}.bkt td{border:0;padding:3px 0}.bkt td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}.bkt td.bka{white-space:normal}.bkt td.bka .hiconfirm{min-width:0}}

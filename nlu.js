@@ -121,6 +121,16 @@ const TOPICS={
    'krupnyi shrift','golosovoi vvod',
    'крупный шрифт','крупный текст','увеличить шрифт','размер шрифта','большой текст','высокий контраст','контрастн','голосовой ввод','голосом','диктовать','экранный диктор','доступность','плохо вижу',
    'үлкен мәтін','қаріпті үлкейту','қаріп өлшемі','жоғары контраст','дауыспен енгізу','дауыспен','қолжетімділік','нашар көремін']},
+ /* US27 study room booking: no intent of their own, app.js (rbRoute) decides; "where is the study room" stays a campus question.
+   Phrases need a booking verb or the group ("room for 4 people", "4 адамға бөлме"), so "book an advisor meeting" and "Where are the study rooms?" keep their topics */
+ mybook:{syn:['my bookings','my booking','my reservations','my room booking','cancel my booking','cancel my reservation',
+   'moi broni','menin bronym',
+   'мои брони','моя бронь','мои бронирования','отменить бронь','отмени бронь','отменить бронирование',
+   'менің броньдарым','броньдарым','брондарым','менің брондарым','броньды болдырмау','брондауды болдырмау']},
+ roombook:{syn:['book a room','book a study room','reserve a room','room booking','book a table in the library','study room booking','group study room','room for people','place for group work','quiet place to study',
+   'zabronirovat komnatu','bolme brondau',
+   'заброн комнат','заброн аудитори','заброн место','брон комнат','бронирование комнат','комнат на человек','комнат для учеб','комнат для групп','место в библиотеке','тихое место',
+   'бөлме брондау','бөлмені брондау','бөлме брондағым','адамға бөлме','оқу бөлмесін брондау','топпен оқу','кітапханадан орын']},
  /* US25 Lost & Found: near the end, so a tie with an older topic keeps that topic ("поменял пароль" is not "потерял").
    app.js (lfRoute) decides between a lost item, a found item, the status of a request and the desk itself; "lost my password" stays IT.
    No intent of their own: only lfRoute answers them. English words are exact ("=lost" is not a typo of "list", "=found" not of "round"), "=нашли" not of "нашла" */

@@ -20,7 +20,7 @@
 <body>
 <h1>Interface and accessibility tests</h1>
 <p>Runs the real site in the frame below: conversation history in the interface (US23), voice input with a simulated speech recogniser, Large text and High contrast on a phone-sized screen, and the accessible name of every button, link and field in every section for a student, staff and a visitor (US24).
-Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone.
+Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone; study room booking (an offer, Confirm, Show on map, My bookings, the limit of 2, two students booking the same room in two tabs).
 Your demo data and settings are saved before the run and restored after it.</p>
 <p>Browsers block access to a framed page opened from a file, so open this page from the online site (https) or a local web server.</p>
 <div id="out" class="sum">Running…</div>
@@ -32,7 +32,7 @@ const restore=()=>KEYS.forEach(k=>saved[k]==null?localStorage.removeItem(k):loca
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const F=document.getElementById('app'),rows=[];
 let w,d;
-const add=(name,ok,detail)=>rows.push({name,ok:ok===true,detail:ok===true?(detail||''):String(detail??ok)});
+const add=(name,ok,detail)=>{rows.push({name,ok:ok===true,detail:ok===true?(detail||''):String(detail??ok)});document.getElementById('out').textContent='Running… '+rows.length+' checks done, last: '+name};
 function load(){return new Promise(res=>{F.onload=()=>{w=F.contentWindow;d=F.contentDocument;res()};F.src='../index.html?t='+Date.now()})}
 const $=id=>d.getElementById(id);
 async function login(id){if(id==='guest')$('guest-btn').click();else{$('l-name').value=id;$('l-pass').value='demo123';$('login-form').requestSubmit()}await sleep(300)}
@@ -218,6 +218,61 @@ async function run(){
     const out=[...gd.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
     add('Phone (390 px): staff · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
   G.remove();
+  /* ---------- Sprint 7 (US27, US28): study room booking and My data; a second frame is another student's tab ---------- */
+  const st0=()=>JSON.parse(localStorage.getItem('hd-state')||'{}');
+  const clickAct=async(re,wait)=>{const b=[...d.querySelectorAll('#log .row:last-child .acts button')].find(x=>re.test(x.textContent));if(b)b.click();await sleep(wait||1700);return !!b};
+  w.clock=()=>new Date();                                   /* real time: the demo bookings are dated from today */
+  await logout();await login('249900001');w.show('chat');w.newChat();
+  /* QA1 */
+  w.ask('Book a room for 4 people tomorrow at 14:00');await sleep(2600);
+  const offer=[...d.querySelectorAll('#log .row:last-child .acts button')].map(b=>b.textContent);
+  add('QA1 "Book a room for 4 people tomorrow at 14:00" → L-204 is offered first (rooms big enough and free)',offer[0]==='L-204 (6 seats)'&&/Free rooms for 4 people/.test(lastBot()),offer.join(', '));
+  await clickAct(/^L-204/);await clickAct(/^Confirm$/);
+  add('QA1 after Confirm: the booking with room, date, time and a Show on map button',/Room booked/.test(lastBot())&&/L-204 — up to 6 people · Library, floor 2/.test(lastBot())&&/14:00–16:00/.test(lastBot())&&!!d.querySelector('#log .row:last-child .acts button'),lastBot().slice(0,160));
+  audit('student · chat with a room booking');
+  await clickAct(/^Show on map$/,150);
+  add('QA1 Show on map opens the campus map at the Library',!$('v-campus').hidden&&/Library/.test($('cm-panel').textContent),$('cm-panel').textContent.slice(0,60));
+  w.show('bookings');await sleep(60);
+  add('QA1 the booking is in My bookings with Cancel',/L-204/.test($('bk').textContent)&&!!d.querySelector('[data-bkc]')&&$('c-b').textContent==='1',$('bk').textContent.slice(0,100));
+  audit('student · My bookings');
+  d.querySelector('[data-bkc]').click();await sleep(40);
+  add('US27 Cancel asks for confirmation inside the page',!!d.querySelector('#bk .hiconfirm [data-bky]')&&/Cancel the booking of L-204/.test($('bk').textContent),'no confirmation');
+  audit('student · cancel confirmation');
+  d.querySelector('[data-bkn]').click();await sleep(40);
+  add('US27 "Keep it" keeps the booking',!!d.querySelector('[data-bkc]')&&st0().rooms.some(b=>b.uid==='249900001'&&b.room==='L-204'&&b.status==='active'),'');
+  /* QA3: a second booking, then the third one is refused */
+  w.show('chat');w.ask('book a room for 2 people tomorrow at 18:00');await sleep(2600);await clickAct(/seats/);await clickAct(/^Confirm$/);
+  w.ask('book a room for 2 people the day after tomorrow at 10:00');await sleep(2600);
+  add('QA3 a third active booking is not made and the bot explains the limit of 2',/already have 2 active bookings/.test(lastBot())&&st0().rooms.filter(b=>b.uid==='249900001'&&b.status==='active').length===2,lastBot().slice(0,120));
+  /* QA2: two students choose the same room and time in two tabs */
+  const G2=document.createElement('iframe');G2.title='Help Desk under test, second student';G2.width=1200;G2.height=820;F.after(G2);
+  await logout();await login('249900003');w.show('chat');w.ask('book L-301 tomorrow at 15:00 for 5 people');await sleep(2600);
+  await new Promise(res=>{G2.onload=res;G2.src='../index.html?t='+Date.now()});
+  const g2=G2.contentWindow,g2d=G2.contentDocument;g2.toLogin();await sleep(150);g2d.getElementById('l-name').value='249900004';g2d.getElementById('l-pass').value='demo123';g2d.getElementById('login-form').requestSubmit();await sleep(300);
+  g2.show('chat');g2.ask('book L-301 tomorrow at 15:00 for 5 people');await sleep(2600);
+  const last2=()=>{const r=[...g2d.querySelectorAll('#log .row:not(.me):not(.typing)')];return r.length?r[r.length-1]:null};
+  const both=/Book this room\?/.test(lastBot())&&/Book this room\?/.test(last2().textContent);
+  await clickAct(/^Confirm$/);
+  [...last2().querySelectorAll('.acts button')].find(b=>b.textContent==='Confirm').click();await sleep(1700);
+  const alt=[...last2().querySelectorAll('.acts button')].map(b=>b.textContent);
+  add('QA2 both students see the confirmation; the first gets the room, the second "no longer free" and another free room',both&&/Room booked/.test(lastBot())&&/L-301 is no longer free/.test(last2().textContent)&&alt.length>0&&!alt.some(x=>/L-301/.test(x))&&
+    st0().rooms.filter(b=>b.room==='L-301'&&b.status==='active'&&b.from===15).length===1,last2().textContent.slice(0,140));
+  G2.remove();
+  await logout();await login('guest');
+  w.location.hash='#bookings';await sleep(50);
+  add('US27 a visitor cannot open My bookings',$('v-bookings').hidden&&!$('bk').innerHTML,'');
+  /* languages, themes and a phone screen for the new student pages */
+  await logout();await login('249900001');
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['bookings']){w.show(v);await sleep(40);
+    const raw=($('v-'+v).innerText.match(/(^|\s)(bk|md|rb)\.[a-zA-Z.]+/g)||[]);
+    add('Languages: student · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0,raw.join(', '))}}
+  w.setUI('en');
+  d.documentElement.dataset.theme='light';F.width=390;await sleep(250);
+  for(const v of ['bookings']){w.show(v);await sleep(80);
+    const de=d.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...d.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): student · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  F.width=1200;
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

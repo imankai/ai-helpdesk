@@ -86,6 +86,7 @@
       <button id="nav-chat" data-view="chat" data-i18n="nav.chat">Chat</button>
       <button id="nav-tickets" class="only-student" data-view="tickets"><span data-i18n="nav.tickets">My tickets</span> <span class="count" id="c-t">0</span></button>
       <button id="nav-appts" class="only-student" data-view="appts"><span data-i18n="nav.appts">Appointments</span> <span class="count" id="c-a">0</span></button>
+      <button id="nav-bookings" class="only-student" data-view="bookings"><span data-i18n="nav.bookings">My bookings</span> <span class="count" id="c-b">0</span></button>
       <button id="nav-staff" class="only-staff" data-view="staff"><span data-i18n="nav.board">Ticket board</span> <span class="count" id="c-s">0</span></button>
       <button id="nav-review" class="only-staff" data-view="review"><span data-i18n="nav.review">Review queue</span> <span class="count" id="c-r">0</span></button>
       <button id="nav-analytics" class="only-staff" data-view="analytics" data-i18n="nav.analytics">Analytics</button>
@@ -239,6 +240,16 @@
         <h2 data-i18n="ap.title">Appointments</h2>
         <p class="hint" data-i18n="ap.hint">Advisor meetings booked from the chat. You get a reminder one hour before.</p>
         <div id="appts"></div>
+      </div>
+    </section>
+
+    <!-- US27: the student's study room bookings -->
+    <section class="view page" id="v-bookings" hidden>
+      <div class="wrap">
+        <h2 data-i18n="bk.title">My bookings</h2>
+        <p class="hint" data-i18n="bk.hint">Study rooms you booked through the assistant.</p>
+        <p class="attmsg" id="bk-msg" role="status" hidden></p>
+        <div id="bk"></div>
       </div>
     </section>
 

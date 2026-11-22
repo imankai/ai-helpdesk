@@ -345,7 +345,24 @@ const CASES=[
  ['asxanada sumkamdy zhogalttym','lost'],
  ['I lost my phone in the library today','lost','visitor'],
  ['где бюро находок?','lfinfo','visitor'],
- ['Where is the Security Office?','security']
+ ['Where is the Security Office?','security'],
+ /* US27 study room booking; "Where are the study rooms?" and "book an advisor meeting" keep their topics */
+ ['Book a room for 4 people tomorrow at 14:00','book'],
+ ['I need a study room for 6 people on Friday at 10:00','book'],
+ ['reserve a room in the library tomorrow at 16:00','book'],
+ ['book L-204 tomorrow at 14:00','book'],
+ ['my bookings','mybook'],
+ ['cancel my booking','mybook'],
+ ['Where are the study rooms?','campus'],
+ ['book a meeting with my advisor','adv'],
+ ['забронируй комнату на завтра в 14:00 на 4 человека','book'],
+ ['нужна комната для учёбы на 3 человека в пятницу в 12:00','book'],
+ ['мои брони','mybook'],
+ ['отменить бронь','mybook'],
+ ['ертең 14:00-ге 4 адамға бөлме','book'],
+ ['кітапханадан орын брондау','book'],
+ ['менің брондарым','mybook'],
+ ['Book a room for 4 people tomorrow at 14:00','book','visitor'],      /* routed to booking, answered with "please sign in" (QA check below) */
 ];
 const label=r=>r.k==='kb'?(r.e.intent||r.e.id):r.k==='h'||r.k==='guest'?(r.k==='guest'?'guest':r.i):r.k==='dym'?'dym: '+r.list.map(e=>e.intent||e.id).join(', '):r.k;
 /* interface functions from ui.js that replies may reference */
@@ -377,7 +394,8 @@ const OLD={human:['human','staff','person','operator','agent','live','опера
 const WEAK=[['портал не работает','portal'],['payment deadline','bill'],['Finance office','finance'],['talk to staff','human'],['вайфай не работает','wifi']];
 const LANGT=[['жатақханада кран сынды','kk'],['в общаге не работает свет','ru'],['zhatakhanada kran syndy kerek','kk'],['kitap bar ma','kk'],['кітап бар ма','kk'],['есть ли книга Clean Code','ru'],['my books','en'],['менин багаларым','kk'],['GPA канша','kk'],['какой у меня GPA','ru'],['What is my grade in INF451?','en'],['канша сабак калдырдым','kk'],['сабак босаттым','kk'],['сколько я пропустил по INF451','ru'],['мен грантпын ба','kk'],['сабак кестеси кайда','kk'],['калай тиркелемин','kk'],['мен студентпін','kk'],['где бар','ru'],['мне нужна справка','ru'],['сколько мне платить','ru'],['how much do I owe','en'],
  ['осы аптадағы іс-шаралар','kk'],['osy aptadagy is sharalar','kk'],['что будет в пятницу','ru'],['Is there a programming club?','en'],['консультация кашан','kk'],['INF451 оқытушым','kk'],['oqytushy poshtasy','kk'],['почта преподавателя','ru'],['асхана қайда','kk'],['kitaphana kaida','kk'],['где поесть','ru'],['Where can I print?','en'],['менің сұрақтарым','kk'],['мои прошлые вопросы','ru'],['what did I ask about add/drop','en'],['add/drop туралы не сұрадым','kk'],['Где библиотека','ru'],['үлкен мәтін','kk'],['how can I make the text bigger','en'],
- ['асханада сөмкемді жоғалттым','kk'],['asxanada sumkamdy zhogalttym','kk'],['мен біреудің телефонын таптым','kk'],['потерял рюкзак в столовой','ru'],['Я нашёл чужой телефон','ru'],['I lost a black backpack in the canteen yesterday','en']];
+ ['асханада сөмкемді жоғалттым','kk'],['asxanada sumkamdy zhogalttym','kk'],['мен біреудің телефонын таптым','kk'],['потерял рюкзак в столовой','ru'],['Я нашёл чужой телефон','ru'],['I lost a black backpack in the canteen yesterday','en'],
+ ['ертең 14:00-ге 4 адамға бөлме','kk'],['забронируй комнату на завтра в 14:00 на 4 человека','ru']];
 /* checks of the QA scenarios in docs/SPRINTS.md */
 const at=(y,m,d,h)=>{window.clock=()=>new Date(y,m-1,d,h,0)};
 const has=(s,x)=>s.includes(x);
@@ -677,6 +695,37 @@ const QA=[
    const t=st.tpl[st.tpl.length-1];return bad.join()==='kk'&&ok.length===0&&st.tpl.length===n0+1&&tplSearch('re-take')[0]===t&&tplSearch('пересдач')[0]===t&&tplText(t,'kk')==='Қайта тапсыру қаңтарда.'&&tplDelete(t.id)&&st.tpl.length===n0}),
  check('US26 six starting templates (password, Wi-Fi, payment deadline, certificate, greeting, closing) in three languages; {name} is filled',()=>{const ids=st.tpl.map(t=>t.id);
    return ['t-greet','t-pw','t-wifi','t-pay','t-cert','t-bye'].every(id=>ids.includes(id))&&st.tpl.every(t=>tplMissing(t).length===0)&&tplText(st.tpl.find(t=>t.id==='t-greet'),'ru','Kenan').startsWith('Здравствуйте, Kenan!')}),
+ /* US27 study room booking (real time: the demo bookings are dated from today) */
+ check('QA1 "book a room for 4 people tomorrow at 14:00" → L-204 is offered (L-102 and L-205 are taken) → confirm → booking with room, time and map',()=>{window.clock=()=>new Date();
+   const a=run('Book a room for 4 people tomorrow at 14:00','249900001').said,offer=lastO.acts.map(x=>x[0]);
+   const ok1=has(a,'Free rooms for 4 people')&&offer[0]==='L-204 (6 seats)'&&!offer.some(x=>/L-102|L-205|L-101/.test(x));
+   said=[];lastO.acts[0][1]();const card=said.join(),ok2=has(card,'Book this room?')&&has(card,'14:00–16:00')&&lastO.acts[0][0]==='Confirm';
+   said=[];lastO.acts[0][1]();const b=st.rooms[st.rooms.length-1],c=said.join();mapped=null;lastO.acts[0][1]();
+   return ok1&&ok2&&b.uid==='249900001'&&b.room==='L-204'&&b.date===lfDay(1)&&b.from===14&&b.to===16&&b.n===4&&b.status==='active'&&has(c,'Room booked')&&has(c,'L-204 — up to 6 people · Library, floor 2')&&has(c,'14:00–16:00')&&mapped==='library'||a+' || '+card+' || '+c}),
+ check('QA1 RU and KK: the free rooms in the language of the question (L-204 is now taken, so it is not offered)',()=>{const a=run('забронируй комнату на завтра в 14:00 на 4 человека','249900002').said,o1=lastO.acts.map(x=>x[0]);
+   const b=run('ертең 14:00-ге 4 адамға бөлме','249900003').said;
+   return has(a,'Свободные комнаты на 4 человек')&&o1[0]==='I209 (6 мест)'&&!o1.some(x=>/L-204/.test(x))&&has(b,'4 адамға бос бөлмелер')||a+' || '+b}),
+ check('QA2 two students choose the same room and time; the second one gets "no longer free" and another free room',()=>{const t='book L-301 tomorrow at 15:00 for 5 people';
+   run(t,'249900003');const fa=lastO.acts[0][1],ca=lastO.acts[0][0];run(t,'249900004');const fb=lastO.acts[0][1];
+   U=ACCOUNTS['249900003'];said=[];fa();U=ACCOUNTS['249900004'];said=[];fb();const b=said.join(),alt=lastO.acts.map(x=>x[0]);
+   const n=st.rooms.filter(x=>x.room==='L-301'&&x.date===lfDay(1)&&x.status==='active'&&x.from<17&&15<x.to).length;
+   return ca==='Confirm'&&n===1&&st.rooms.some(x=>x.room==='L-301'&&x.uid==='249900003'&&x.from===15)&&has(b,'L-301 is no longer free')&&has(b,'Another free room at the same time')&&alt.length>0&&!alt.some(x=>/L-301/.test(x))||b}),
+ check('US27 a room already taken → "already taken" and another free room; without any free room → the nearest free time',()=>{const a=run('book L-102 tomorrow at 14:00','249900004').said,alt=lastO.acts.map(x=>x[0]);
+   const keep=st.rooms;st.rooms=STUDY_ROOMS.map((r,i)=>({id:'x'+i,room:r.id,date:lfDay(1),from:9,to:15,n:2,uid:'x',status:'active'}));
+   const b=run('book a room for 2 people tomorrow at 10:00','249900004').said,near=lastO.acts[0][0];st.rooms=keep;
+   return has(a,'L-102 is already taken')&&alt.length>0&&has(b,'No room for 2 people is free')&&has(b,'The nearest free time: L-101')&&/15:00–17:00/.test(near)||a+' || '+b}),
+ check('QA3 a third active booking is not made: the bot explains the limit of 2 (also at the confirmation)',()=>{run('book a room for 2 people tomorrow at 18:00','249900001');const stale=lastO.acts[0][1];
+   run('book a room for 2 people tomorrow at 11:00','249900001');lastO.acts[0][1]();lastO.acts[0][1]();
+   const n0=st.rooms.length,two=rbActive('249900001').length;said=[];stale();lastO.acts[0][1]();const c=said.join();
+   const a=run('book a room for 2 people the day after tomorrow at 10:00','249900001').said;
+   return two===2&&st.rooms.length===n0&&has(c,'already have 2 active bookings')&&has(a,'already have 2 active bookings')&&lastO.acts[0][0]==='My bookings'||c+' || '+a}),
+ check('US27 the day and time are asked when missing; past and closed hours are refused; a booking can be cancelled by its owner only',()=>{const a=run('book a study room for 3 people','249900002').said,ask=mode==='rb:when';
+   said=[];rbReply('tomorrow at 22:00','en');const late=has(said.join(),'from 09:00 to 20:00');said=[];rbReply('tomorrow at 9:00','en');const ok=has(said.join(),'Free rooms for 3 people');
+   const b=rbActive('249900001')[0];U=ACCOUNTS['249900002'];const other=rbCancel(b.id);U=ACCOUNTS['249900001'];const own=rbCancel(b.id);
+   const p=rbParse('Friday 10:00–12:00'),q=rbParse('at 2 pm for 3 hours'),r=rbParse('на 2 часа в 15:00 на 5 человек'),k=rbParse('ертең 14:00-ге 4 адамға');
+   return has(a,'When do you need the room')&&ask&&late&&ok&&!other&&own&&b.status==='cancelled'&&p.from===10&&p.to===12&&q.from===14&&q.dur===3&&r.from===15&&r.dur===2&&r.n===5&&k.n===4&&k.from===14&&k.date===lfDay(1)||a}),
+ check('US27 only signed-in students: a visitor is asked to sign in, staff get "needs a student account"',()=>{const a=run('Book a room for 4 people tomorrow at 14:00','visitor').said,b=run('Book a room for 4 people tomorrow at 14:00','staff').said;
+   return has(a,'Please sign in')&&has(b,'student account')||a+' || '+b}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

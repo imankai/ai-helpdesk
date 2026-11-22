@@ -22,6 +22,7 @@ Developed by a student team as part of INF451.
 - Campus places in the chat: "Where is the library?", "где столовая", "где поесть", "где распечатать", "где медпункт", "асхана қайда", "кітапхана қайда", "где поиграть в теннис", "как выйти на улицу" → where the place is and **Show on map**; the descriptions are knowledge base entries; no opening hours are shown because the map has none; a place that is not on the map (gym) is not invented
 - Similar-question suggestions while typing in the chat, and a "Help Desk is typing…" indicator
 - Help tickets with status tracking, staff replies and a 1–5 star rating of resolved tickets
+- Study room booking: "Book a room for 4 people tomorrow at 14:00", "забронируй комнату на завтра в 14:00 на 4 человека", "ертең 14:00-ге 4 адамға бөлме" → the bot takes the number of people, the day and the time (hourly slots 9:00–20:00, 2 hours by default, 1–3 hours), shows the free rooms that are big enough (library rooms L-101, L-102, L-204, L-205, L-301 for 2–8 people and the study rooms I209, I309 of the campus map), books the chosen room after **Confirm** and answers with the room, the date, the time and **Show on map**; the booking is in **My bookings** with **Cancel** (confirmed on the page). A room that is taken gets "already taken" with another free room or the nearest free time; the newest data is read again at the confirmation, so two students who chose the same room and time in two tabs cannot both book it (the second gets "no longer free" and an alternative); a student has at most 2 active bookings and the bot explains why a third is not made. Demo bookings of other students are dated from today; L-204 is free tomorrow 14:00–16:00. Students only; a visitor is asked to sign in
 - Live chat with staff: **Talk to staff** puts the student in the staff queue with the conversation so far and the student's language; staff replies appear in the student's chat (the two tabs share the browser storage), and the student or staff can end the chat. Live chat hours are Mon–Fri 9:00–18:00; outside them the student is told that staff are unavailable and a ticket is started instead
 - Advisor appointment booking with reminders
 - Conversation history: every chat session of a signed-in student (and of staff in Test assistant) is saved as a conversation; a new one starts after signing in or with **New chat**. The **History** page lists the user's own conversations with date and first question, newest first, searches all messages for a keyword and highlights it, opens a conversation with all its messages, cards and sources (read-only) and offers **Continue this chat** and **Delete** (confirmed on the page). Each demo student has 2–3 earlier conversations, including an add/drop question a week ago. The bot answers "show my history", "мои прошлые вопросы", "история переписки", "менің сұрақтарым", "what did I ask about add/drop". Visitors' chats are not saved; History asks them to sign in
@@ -94,12 +95,12 @@ Status is checked against the QA scenarios in [docs/SPRINTS.md](docs/SPRINTS.md)
 | 6 – Campus life and accessibility | US24 Accessibility & Voice Input | Done | |
 | 7 – Campus services and privacy | US25 Lost & Found | Done | |
 | 7 – Campus services and privacy | US26 Canned Replies for Live Chat | Done | |
-| 7 – Campus services and privacy | US27 Study Room Booking | Planned | |
+| 7 – Campus services and privacy | US27 Study Room Booking | Done | |
 | 7 – Campus services and privacy | US28 Personal Data Privacy Controls | Planned | |
 
 ## Sprint backlog
 
-The full product backlog (28 user stories in 7 two-week sprints, with estimates, priorities and QA test scenarios) is in [docs/SPRINTS.md](docs/SPRINTS.md). The table above covers all of them; in sprint 7, US25 and US26 are done and US27 and US28 are not started yet.
+The full product backlog (28 user stories in 7 two-week sprints, with estimates, priorities and QA test scenarios) is in [docs/SPRINTS.md](docs/SPRINTS.md). The table above covers all of them; US28 is not started yet.
 
 ## Demo accounts
 
@@ -124,7 +125,7 @@ No server, build step or installation is needed.
 
 Notes:
 - Data (tickets, appointments, chat history, notifications) is stored in the browser's `localStorage`, separately for each student ID. Use **Reset demo** in the user menu to restore the initial data.
-- Because storage is per browser, tickets are not shared between different computers. To see "student writes, staff replies", "staff marks an absence, the student gets a warning", a live chat or "staff add a found item, the owner gets a notification", use two tabs in the same browser.
+- Because storage is per browser, tickets are not shared between different computers. To see "student writes, staff replies", "staff marks an absence, the student gets a warning", a live chat, "staff add a found item, the owner gets a notification" or two students booking the same room, use two tabs in the same browser.
 - The live chat works Mon–Fri 9:00–18:00. To try it at another time, sign in as `staff`, open **Live chats** and switch on **Demo: treat now as working hours**.
 - Fonts are loaded from Google Fonts; without internet the page falls back to system fonts.
 
@@ -134,9 +135,9 @@ Speech recognition is done by the browser, not by this site: in Chrome and Edge 
 
 ## Tests
 
-Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 297 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection and on the QA scenarios of the finished stories, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
+Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 323 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection and on the QA scenarios of the finished stories, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
 
-Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. For sprint 7 it opens a second frame as a staff tab that shares the browser storage with the student tab: Lost & Found (a request, a found item added by staff, the bell notification, the status, no found items for users), a live chat with a Russian-speaking student (search "password", the template inserted in Russian, edited and sent, the student sees it), a new template in three languages, "Access denied" for `#templates` and `#livechat`, and the new staff screens in three languages, in both themes and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
+Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. For sprint 7 it opens a second frame as a staff tab that shares the browser storage with the student tab: Lost & Found (a request, a found item added by staff, the bell notification, the status, no found items for users), a live chat with a Russian-speaking student (search "password", the template inserted in Russian, edited and sent, the student sees it), a new template in three languages, "Access denied" for `#templates` and `#livechat`, and the new staff screens in three languages, in both themes and at 390 px; study room booking (L-204 offered and booked with Show on map, My bookings with Cancel, the limit of 2, two students booking the same room in two tabs) also in three languages and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
 
 ## Project structure
 
@@ -149,7 +150,7 @@ app.js       Demo accounts and data, state, chat engine and answer routing
 ui.js        Views, dashboard, staff board, analytics, notifications, tour, login, theme
 docs/SPRINTS.md   Sprint backlog: all user stories with QA scenarios
 tests/nlu-test.html   Test set for question understanding
-tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names, Lost & Found, live chat and reply templates in a student tab and a staff tab)
+tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names, Lost & Found, live chat and reply templates, room booking in two tabs)
 ```
 
 ## Tech
