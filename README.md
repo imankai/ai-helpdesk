@@ -30,6 +30,7 @@ Developed by a student team as part of INF451.
 - Conversation history: every chat session of a signed-in student (and of staff in Test assistant) is saved as a conversation; a new one starts after signing in or with **New chat**. The **History** page lists the user's own conversations with date and first question, newest first, searches all messages for a keyword and highlights it, opens a conversation with all its messages, cards and sources (read-only) and offers **Continue this chat** and **Delete** (confirmed on the page). Each demo student has 2–3 earlier conversations, including an add/drop question a week ago. The bot answers "show my history", "мои прошлые вопросы", "история переписки", "менің сұрақтарым", "what did I ask about add/drop". Visitors' chats are not saved; History asks them to sign in
 - Notification bell (staff reply, status change, appointment reminder, tuition reminder 7 days before the deadline, absence warnings, housing request status, a possible match for a lost item); reminders can be turned off in the user menu or by asking in the chat
 - Ticket status in the chat ("where is my ticket"): number, office and status of the student's own latest tickets
+- Class and exam schedule in the chat ("What classes do I have tomorrow?", "где у меня пара", "ертеңгі сабақтарым", "my schedule this week", "когда экзамен по INF451"): the signed-in student's classes for a day, the week, one course or the next class, with time, room of the campus map (**Show on map**) and the teacher from the directory; final exams with date, time and room, and for an exam that is not published yet (INF451) where and by when the Registrar publishes it; a visitor gets the general answer
 - Grades and transcript in the chat ("What is my GPA?", "мои оценки", "менің бағаларым", "оценка по INF451"): a card with course, grade and credits, the GPA and the total credits earned, for all courses or for one; a final grade that is not posted yet comes with the official posting deadline (28.12.2026)
 - Attendance in the chat ("How many classes have I missed?", "пропуски", "сабақ босаттым", "сколько я пропустил по INF451"): absences, limit and absences left for every current course or for one
 - Absence warnings in the notification bell: when 2 or fewer absences are left before the limit (with the course and the limit), and a separate warning when the limit is exceeded
@@ -80,7 +81,7 @@ Status is checked against the QA scenarios in [docs/SPRINTS.md](docs/SPRINTS.md)
 | 2 – Personal answers | US6 Financial Aid & Billing Q&A | Done | |
 | 2 – Personal answers | US7 Advisor Appointment Scheduling | Done | |
 | 2 – Personal answers | US8 Multi-Language Support | Done | |
-| 3 – Schedules, contacts and documents | US9 Class & Exam Schedule Lookup | Partial | The bot only points to the Student Portal: no class list with time, room and teacher, and no exam schedule |
+| 3 – Schedules, contacts and documents | US9 Class & Exam Schedule Lookup | Done | |
 | 3 – Schedules, contacts and documents | US10 Office & Contact Directory | Done | |
 | 3 – Schedules, contacts and documents | US11 Deadline & Event Reminders | Done | |
 | 3 – Schedules, contacts and documents | US12 Certificate & Document Requests | Partial | The bot explains that the Registrar handles documents and a general ticket can be sent; no document request, ready date or "ready" status |

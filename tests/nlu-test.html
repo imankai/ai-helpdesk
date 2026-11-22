@@ -373,7 +373,17 @@ const CASES=[
  ['какие данные обо мне хранятся','mydata'],
  ['менің деректерім','mydata'],
  ['деректерімді жою','mydata'],
- ['delete my data','mydata','visitor'], /* US6 payment methods; "how much do I owe" stays the balance */
+ ['delete my data','mydata','visitor'], /* US9 class and exam schedule */
+ ['What classes do I have tomorrow?','sched'],
+ ['where is my class','sched'],
+ ['где у меня пара','sched'],
+ ['какие пары завтра','sched'],
+ ['ертеңгі сабақтарым','sched'],
+ ['When is my final exam in INF451?','exams'],
+ ['когда экзамен по INF451','exams'],
+ ['INF451 емтиханы қашан','exams'],
+ ['my exams','exams'],
+ ['расписание экзаменов','exams'], /* US6 payment methods; "how much do I owe" stays the balance */
  ['how can I pay','paym'],
  ['what payment methods do you accept?','paym'],
  ['как оплатить обучение','paym'],
@@ -810,6 +820,19 @@ const QA=[
  check('US7 a time that is not a slot lists the open slots; booking in Russian by weekday and time',()=>{at(2026,11,25,12);const a=run('advisor meeting on Friday at 12:00','249900004').said;const na=lastO.acts.length;
    st.appts=st.appts.filter(x=>x.who!=='249900002');const b=run('запишите меня к эдвайзеру в четверг в 15:30','249900002').said;
    return has(a,'meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30')&&na>0&&has(b,'Записал: Чт, 26.11, 15:30')||a+' || '+b}),
+ /* US9 class and exam schedule (Wednesday 25.11.2026, 12:00) */
+ check('US9 S1 "What classes do I have tomorrow?" → classes with time, room of the map and teacher from the directory, Show on map',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','249900001').said,acts=lastO.acts.map(x=>x[0]);
+   return has(a,'Your classes · Thu, 26.11.2026')&&has(a,'09:00–10:50 · INF320 Computer Networks · E104 (classroom, building E, floor 1) · Dr. Selena Brightwater')&&acts[0]==='Show E104 on map'&&!has(a,'INF451')||a}),
+ check('US9 the schedule matches the student: another student gets own classes; the week lists every class',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','249900003').said,w=run('my schedule this week','249900001').said;
+   return has(a,'14:00–15:50 · INF330')&&has(a,'G303')&&has(a,'Dr. Nora Quill')&&!has(a,'INF320')&&(w.match(/ · INF\d{3}/g)||[]).length===4&&has(w,'Your classes this week')||a+' || '+w}),
+ check('US9 "где у меня пара" → the next class today with room and teacher; "ертеңгі сабақтарым" with no classes tomorrow → the next class day',()=>{at(2026,11,25,12);const a=run('где у меня пара','249900002').said,b=run('ертеңгі сабақтарым','249900004').said;
+   return has(a,'Ваше следующее занятие')&&has(a,'14:00–15:50 · INF451')&&has(a,'F104')&&has(a,'Тимур Спесименов')&&has(b,'сабағыңыз жоқ')&&has(b,'Келесі сабақ')&&has(b,'MAT301')&&has(b,'D102')||a+' || '+b}),
+ check('US9 S2 "When is my final exam in INF451?" → not published yet, where (Student Portal → Exams, Registrar) and by when',()=>{const a=run('When is my final exam in INF451?','249900002').said,b=run('когда экзамен по INF451','249900002').said;
+   return has(a,'The exam schedule for INF451 Team Software Project is not published yet')&&has(a,'Student Portal → Exams by 04.12.2026')&&has(b,'ещё не опубликовано')&&has(b,'04.12.2026')||a+' || '+b}),
+ check('US9 a published exam has date, time and room; "my exams" lists all, marking the unpublished ones; a course not taken is refused',()=>{const a=run('когда экзамен по MAT301','249900002').said,o=lastO.acts[0][0],b=run('my exams','249900003').said,c=run('when is the exam in INF320?','249900002').said;
+   return has(a,'18.12.2026')&&has(a,'09:00–11:00')&&has(a,'H01')&&o==='H01 на карте'&&has(b,'INF330 Information Systems Analysis: Mon, 21.12.2026, 14:00–16:00')&&has(b,'INF451 Team Software Project: not published yet')&&has(b,'by 04.12.2026')&&has(c,'INF320 is not in your schedule')||[a,b,c].join(' || ')}),
+ check('US9 a visitor gets the general answer (Student Portal); every class room is a room of the campus map and every teacher teaches the course',()=>{const a=run('расписание пар','visitor').said;
+   return has(a,'Student Portal')&&Object.entries(CLASS_SCHED).every(([c,l])=>l.every(x=>CAMPUS.has(x.room)&&['classroom','lecture'].includes(CAMPUS.get(x.room).t)&&kbData(kbKind('teacher').find(e=>e.id===x.t)).x.courses.includes(c)))&&Object.values(EXAMS).every(e=>CAMPUS.has(e.room))||a}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

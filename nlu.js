@@ -79,7 +79,14 @@ const TOPICS={
    'менің кітаптарым','кітаптарым','кітапты қайтару','кітаптарды қайтару','кітап қайтару','қашан қайтару','алған кітаптарым']},
  lib:{intent:'lib',syn:['library','=book','=books','available','availability','borrow','=author','=authors','textbook','catalog','kitap','kniga','knigi','biblioteka',
    'библиотек','книг','учебник','=автор','=автора','каталог','доступн','в наличии','кітап','кітапхана','оқулық','авторы']},
- sched:{kb:'sched',syn:['schedule','timetable','class schedule','my classes','classes today','raspisanie',
+ /* US9 exams: before the schedule, so "exam schedule" is about exams */
+ exams:{intent:'exams',syn:['=exam','=exams','final exam','my exams','exam schedule','exam date','when is my exam','midterm','=finals',
+   'ekzamen','emtihan',
+   'экзамен','экзамены','мои экзамены','расписание экзаменов','когда экзамен','сессия','=сессии',
+   'емтихан','емтихандар','емтихан кестесі','емтихан қашан','менің емтихандарым']},
+ sched:{intent:'sched',kb:'sched',syn:['schedule','timetable','class schedule','my classes','classes today','=what classes do i have','classes tomorrow','where is my class','my next class','raspisanie',
+   'какие пары','пары завтра','где у меня пара','следующая пара','ertengi sabaktarym',
+   'ертеңгі сабақтарым','менің сабақтарым','бүгінгі сабақтар','келесі сабақ',
    'расписание','расписан','расписание пар','пары','когда пары','занятия','кесте','сабақ кестесі','сабақ']},
  /* US21 campus events and clubs: after sched, so "пары в пятницу" stays the schedule; before rooms, so "in which room does the club meet" is a club question.
    Event and club names ("hackathon", "programming club") are matched from the knowledge base entries in app.js */

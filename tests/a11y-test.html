@@ -342,6 +342,15 @@ async function run(){
   const u7row=[...d.querySelectorAll('#ac tr')].find(r=>r.textContent.includes(u7s)&&r.textContent.includes('Imangali'));
   add('US7 S1 the booking appears on the advisor calendar of staff (Advisor Aigerim N.), and the slots of other students are shown as taken',!!u7row&&/Dana/.test($('ac').textContent)&&/Timur/.test($('ac').textContent),u7s);
   audit('staff · advisor calendar');
+  /* ---------- US9: weekly schedule with Show on map, exams ---------- */
+  w.clock=()=>new Date(2026,10,25,12,0);await logout();await login('249900001');w.show('chat');w.newChat();w.ask('What classes do I have tomorrow?');await sleep(2200);
+  add('US9 S1 tomorrow\'s classes with time, room and teacher',/09:00–10:50 · INF320 Computer Networks · E104/.test(lastBot())&&/Dr\. Selena Brightwater/.test(lastBot()),lastBot().slice(0,160));
+  audit('student · class schedule');
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>/E104/.test(b.textContent)).click();await sleep(80);
+  add('US9 Show on map opens the room on the campus map',!$('v-campus').hidden&&/E104/.test($('cm-panel').textContent),$('cm-panel').textContent.slice(0,60));
+  w.show('chat');w.ask('When is my final exam in INF451?');await sleep(2200);
+  add('US9 S2 the INF451 exam is not published yet, with where and when it will be',/not published yet/.test(lastBot())&&/04\.12\.2026/.test(lastBot()),lastBot().slice(0,120));
+  w.clock=()=>new Date();
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

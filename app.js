@@ -70,6 +70,14 @@ const COURSE_CAT={INF401:{t:'Software Engineering',p:[],n:40,k:31},INF415:{t:'In
   INF360:{t:'Cloud Computing',p:['INF320'],n:25,k:19},INF370:{t:'Enterprise Systems',p:['INF330'],n:25,k:10},INF380:{t:'Machine Learning',p:['MAT301'],n:20,k:17},
   INF390:{t:'Mobile Development',p:[],n:30,k:22},CS201:{t:'Programming II',p:['CS101'],n:40,k:28}};
 const DONE_BASE=['CS101','INF101','MAT101','INF210'];     /* first-year courses every demo student (year 3) has passed */
+/* class schedule of Fall 2026 (US9): weekday (1 = Monday), time, room of the campus map and the teacher (US22 directory) of each class.
+   Exams: the published ones; INF451 is not published yet (the Registrar publishes it in Student Portal → Exams by EXAM_PUB). Fictional */
+const CLASS_SCHED={INF451:[{d:1,a:'10:00',b:'11:50',room:'H02',t:'t-demova'},{d:3,a:'14:00',b:'15:50',room:'F104',t:'t-specimenov'}],
+  INF320:[{d:2,a:'13:00',b:'14:50',room:'E302',t:'t-brightwater'},{d:4,a:'09:00',b:'10:50',room:'E104',t:'t-brightwater'}],
+  MAT301:[{d:2,a:'09:00',b:'10:50',room:'D301',t:'t-primerbekov'},{d:5,a:'11:00',b:'12:50',room:'D102',t:'t-lumen'}],
+  INF330:[{d:4,a:'14:00',b:'15:50',room:'G303',t:'t-quill'},{d:5,a:'09:00',b:'10:50',room:'I110',t:'t-quill'}]};
+const EXAMS={INF320:{date:'2026-12-16',a:'10:00',b:'12:00',room:'I110'},MAT301:{date:'2026-12-18',a:'09:00',b:'11:00',room:'H01'},INF330:{date:'2026-12-21',a:'14:00',b:'16:00',room:'H02'}};
+const EXAM_PUB='2026-12-04';
 const GUEST={role:'guest',login:'guest',id:null,ini:'?',color:'#5a6a80'};
 const HOLD_INFO={library:['Library','Overdue book blocks registration'],finance:['Finance','Unpaid tuition blocks registration']};
 const OFFICES=["Registrar","IT Support","Finance","Student Affairs"];
@@ -702,7 +710,35 @@ function regCourse(code,L){const S=T[L],A=U.acad,c=COURSE_CAT[code],src=S.S.reg;
 function schNext(u){const n=clock(),d=new Date(n.getFullYear(),n.getMonth(),u.schDay);if(d<new Date(n.getFullYear(),n.getMonth(),n.getDate()))d.setMonth(d.getMonth()+1);return d}
 function schLine(u,L){if(u.sch==='active'&&u.schAmt)return trL('sch.aid',L,{a:money(u.schAmt),d:dmyText(schNext(u))});return u.sch==='review'?trL('sch.rev',L):T[L].sch[u.sch]}
 const payMethods=L=>[trL('pm.1',L),trL('pm.2',L),trL('pm.3',L,{r:OFFICE_INFO.finance.room,a:OFFICE_INFO.finance.open+':00',b:OFFICE_INFO.finance.close+':00'})];
-const PERSONAL=['reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
+/* US9: the signed-in student's classes for a day, the week or the next class, and the exams */
+const tName=(id,L)=>{const e=kbKind('teacher').find(x=>x.id===id);return e?kbData(e).q[L][0]:''};
+function classesOn(day){const w=day.getDay();return myCourses().flatMap(c=>(CLASS_SCHED[c]||[]).filter(x=>x.d===w).map(x=>Object.assign({c},x))).sort((a,b)=>a.a.localeCompare(b.a))}
+const classLine=(x,L,day)=>(day?dayText(day,L)+' · ':'')+x.a+'–'+x.b+' · '+x.c+' '+(COURSE_T[x.c]||'')+' · '+placeText(x.room,L)+' · '+tName(x.t,L);
+const mapActs=(rooms,L)=>[...new Set(rooms)].slice(0,3).map(r=>[trL('sc.map',L,{r}),()=>openMap(r)]);
+/* the next class from now, or the first class on or after a given day */
+function nextClass(from){const now=clock(),d0=from||today0();for(let k=0;k<14;k++){const d=addDays(d0,k),l=classesOn(d).filter(x=>from||k>0||atTime(d,x.b)>now);if(l.length)return{day:d,x:l[0]}}return null}
+const SC_WHERE=/where|где|қайда|kaida|gde|which room|в какой аудитории|қай бөлме/i,SC_NEXT=/next class|next lesson|следующ|келесі сабақ/i;
+function schedAnswer(L){const t=curQ,src=trL('sc.src',L),code=courseCode(t),mine=myCourses();
+  if(code&&mine.includes(code)){const l=(CLASS_SCHED[code]||[]).map(x=>Object.assign({c:code},x));
+    return bot({title:trL('sc.course',L,{c:code+' '+(COURSE_T[code]||'')}),list:l.map(x=>wdName(x.d,L,true)+' · '+classLine(x,L).replace(x.c+' '+(COURSE_T[x.c]||'')+' · ','')),src,acts:mapActs(l.map(x=>x.room),L),fb:true},L)}
+  if(code)return bot({text:trL('sc.notmine',L,{c:code,l:mine.join(', ')}),src,fb:true},L);
+  if(SC_WHERE.test(t)||SC_NEXT.test(t)){const n=nextClass();if(!n)return bot({text:trL('sc.nonext',L),src,fb:true},L);
+    return bot({title:trL('sc.next',L),text:classLine(n.x,L,n.day),src,acts:mapActs([n.x.room],L),fb:true},L)}
+  const r=evRange(t);
+  if(r.k==='day'||r.k==='wknd'){const days=[];for(let d=new Date(r.from);d<r.to;d=addDays(d,1))days.push(d);
+    const l=days.flatMap(d=>classesOn(d).map(x=>({x,d})));
+    if(!l.length){const n=nextClass(r.to);return bot({text:trL('sc.none',L,{d:days.map(d=>dayText(d,L)).join(', ')}),after:n?trL('sc.nextd',L,{s:classLine(n.x,L,n.day)}):'',src,acts:n?mapActs([n.x.room],L):[],fb:true},L)}
+    return bot({title:trL('sc.day',L,{d:days.map(d=>dayText(d,L)).join(', ')}),list:l.map(o=>classLine(o.x,L)),src,acts:mapActs(l.map(o=>o.x.room),L),fb:true},L)}
+  const from=r.k==='next'?r.from:today0(),l=[];for(let k=0;k<7;k++){const d=addDays(from,k);classesOn(d).forEach(x=>l.push({x,d}))}
+  bot({title:trL('sc.week',L,{a:dmText(from),b:dmText(addDays(from,6))}),list:l.map(o=>classLine(o.x,L,o.d)),src,acts:mapActs(l.map(o=>o.x.room),L),fb:true},L)}
+function examAnswer(L){const src=trL('ex.src',L),code=courseCode(curQ),mine=myCourses(),pub=dmy(EXAM_PUB);
+  const line=c=>{const e=EXAMS[c];return e?trL('ex.line',L,{c:c+' '+(COURSE_T[c]||''),d:dayText(new Date(e.date+'T00:00'),L),a:e.a,b:e.b,r:placeText(e.room,L)}):trL('ex.np1',L,{c:c+' '+(COURSE_T[c]||'')})};
+  if(code){if(!mine.includes(code))return bot({text:trL('sc.notmine',L,{c:code,l:mine.join(', ')}),src,fb:true},L);
+    const e=EXAMS[code];if(!e)return bot({text:trL('ex.np',L,{c:code+' '+(COURSE_T[code]||''),d:pub}),src,fb:true},L);
+    return bot({title:trL('ex.title1',L,{c:code}),text:line(code),src,acts:mapActs([e.room],L),fb:true},L)}
+  const miss=mine.filter(c=>!EXAMS[c]);
+  bot({title:trL('ex.title',L),list:mine.map(line),after:miss.length?trL('ex.npl',L,{d:pub}):'',src,acts:mapActs(mine.filter(c=>EXAMS[c]).map(c=>EXAMS[c].room),L),fb:true},L)}
+const PERSONAL=['sched','exams','reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
 /* personal intents that also work for a staff account with the staff member's own data (library loans) */
 const STAFF_SELF=['loans'];
 const kbData=e=>e.vers.find(v=>v.n===e.vn);
@@ -843,6 +879,8 @@ const H={
  /* US24: how to use voice input, Large text and High contrast; the buttons switch the settings right away */
  a11y:L=>bot({title:trL('ax.title',L),list:[trL('ax.l1',L),trL('ax.l2',L),trL('ax.l3',L)],src:trL('ax.src',L),fb:true,
    acts:[[trL('ax.large',L),()=>setA11y('large')],[trL('ax.contrast',L),()=>setA11y('contrast')]]},L),
+ sched:L=>schedAnswer(L),
+ exams:L=>examAnswer(L),
  ticket:L=>startTicket(L),
  human:L=>human(L),
  rooms:L=>bot({text:trL('cm.ask',L),src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap()]],fb:true},L),
