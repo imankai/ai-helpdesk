@@ -311,14 +311,36 @@ const lfSeed=()=>{const n=Date.now(),by='Help Desk team';return{
     {id:2003,what:'Grey hoodie',type:'jacket',cat:'clothing',color:'grey',place:'tennis',date:lfDay(-3),status:'stored',req:null,at:n-60*HR,by}],
   reqs:[{n:1001,uid:'249900004',who:'Zhanibek',mail:'zhanibek@university.demo',type:'idcard',what:null,color:null,place:'library',date:lfDay(-2),
     desc:'I lost my student ID card in the library.',status:'open',item:null,at:n-44*HR,lang:'en'}]}};
+/* ---------- reply templates for live chats (US26): title and text in EN / KK / RU; {name} is the student's first name ---------- */
+const seedTpl=()=>{const at=Date.now()-30*24*HR,by='Help Desk team',t=(id,title,text)=>({id,title,text,at,by});return[
+  t('t-greet',{en:'Greeting',kk:'Сәлемдесу',ru:'Приветствие'},
+    {en:'Hello, {name}! I am a Help Desk staff member. How can I help you?',kk:'Сәлеметсіз бе, {name}! Мен Help Desk қызметкерімін. Сізге қалай көмектесе аламын?',ru:'Здравствуйте, {name}! Я сотрудник Help Desk. Чем могу помочь?'}),
+  t('t-pw',{en:'Password reset',kk:'Құпиясөзді қалпына келтіру',ru:'Сброс пароля'},
+    {en:'To reset your password, open the Student Portal login page, click “Forgot password” and follow the link sent to your university email. If the email does not arrive within 10 minutes, tell me and I will pass your request to IT Support.',
+     kk:'Құпиясөзді қалпына келтіру үшін Student Portal-дың кіру бетін ашып, «Құпиясөзді ұмыттыңыз ба?» батырмасын басыңыз да, университеттік поштаңызға келген сілтемені ашыңыз. Хат 10 минут ішінде келмесе, маған жазыңыз, өтінішіңізді IT Support-қа жіберемін.',
+     ru:'Чтобы сбросить пароль, откройте страницу входа в Student Portal, нажмите «Забыли пароль» и перейдите по ссылке из письма на университетскую почту. Если письмо не пришло за 10 минут, напишите мне, и я передам вашу заявку в IT Support.'}),
+  t('t-wifi',{en:'Wi-Fi connection',kk:'Wi-Fi-ге қосылу',ru:'Подключение к Wi-Fi'},
+    {en:'Connect to the “University-WiFi” network and sign in with your student ID and portal password. If the connection keeps dropping, forget the network and connect again. If that does not help, tell me your building and room.',
+     kk:'«University-WiFi» желісін таңдап, студенттік ID және портал құпиясөзімен кіріңіз. Байланыс жиі үзілсе, желіні ұмытып, қайта қосылыңыз. Бұл көмектеспесе, корпус пен бөлмеңізді жазыңыз.',
+     ru:'Подключитесь к сети «University-WiFi» и войдите со студенческим ID и паролем от портала. Если связь постоянно обрывается, забудьте сеть и подключитесь заново. Если не помогло, напишите корпус и кабинет.'}),
+  t('t-pay',{en:'Payment deadline',kk:'Төлем мерзімі',ru:'Срок оплаты'},
+    {en:'Your tuition balance and payment deadline are in Billing → Your account; you can also ask the assistant “What is my tuition balance?”. If tuition is not paid by the deadline, a Finance hold blocks course registration.',
+     kk:'Оқу ақысы бойынша қалдық пен төлем мерзімі Billing → Your account бөлімінде көрсетілген; көмекшіден «Оқу ақысы бойынша қарызым қанша?» деп сұрауға да болады. Мерзімінде төленбесе, Finance бұғаттауы курстарға тіркелуге кедергі келтіреді.',
+     ru:'Остаток по оплате и срок оплаты указаны в Billing → Your account; также можно спросить ассистента «Какой у меня долг за обучение?». Если не оплатить до срока, блокировка Finance закроет регистрацию на курсы.'}),
+  t('t-cert',{en:'Enrollment certificate',kk:'Оқу орнынан анықтама',ru:'Справка с места учёбы'},
+    {en:'An enrollment certificate is issued by the Registrar: create a ticket for the Registrar in the chat or come to room D205 (Mon–Fri 9:00–17:00). It is usually ready in 2 working days.',
+     kk:'Оқу орнынан анықтаманы Registrar береді: чатта Registrar-ға өтінім ашыңыз немесе D205 бөлмесіне келіңіз (дс–жм 9:00–17:00). Әдетте 2 жұмыс күнінде дайын болады.',
+     ru:'Справку с места учёбы выдаёт Registrar: создайте заявку для Registrar в чате или приходите в кабинет D205 (пн–пт 9:00–17:00). Обычно она готова через 2 рабочих дня.'}),
+  t('t-bye',{en:'Closing the conversation',kk:'Сөйлесуді аяқтау',ru:'Завершение разговора'},
+    {en:'Thank you for contacting the Help Desk! If you have more questions, write in the chat any time. Have a good day!',kk:'Help Desk-ке хабарласқаныңызға рахмет! Тағы сұрақтарыңыз болса, чатқа кез келген уақытта жазыңыз. Күніңіз сәтті өтсін!',ru:'Спасибо, что обратились в Help Desk! Если появятся вопросы, пишите в чат в любое время. Хорошего дня!'})]};
 const fresh=()=>({v:5,tickets:seedTickets(),appts:[],convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
-  lf:lfSeed()});
+  lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
   if(s.kb)s.kb=s.kb.filter(e=>e.id!=='p-journalism'&&e.id!=='p-exit');   /* replaced by the main, south and block G exits */
   if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||e.id==='security'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
-  /* US25: Lost & Found for data saved before Sprint 7 */
-  s.lf=s.lf||lfSeed();
+  /* US25, US26: Lost & Found, live chats and reply templates for data saved before Sprint 7 */
+  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
@@ -389,7 +411,7 @@ const SPEECH_LANG={en:'en-US',kk:'kk-KZ',ru:'ru-RU'};
 /* recognised text goes into the question field; the user checks it and presses Send */
 function voiceFill(t){const q=$('q');q.value=t;q.dispatchEvent(new Event('input'));return q.value}
 /* "New chat" and "Continue this chat" */
-function newChat(){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;loadChat()}
+function newChat(){liveLeave();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;loadChat()}
 function continueConv(id){if(!convGet(U.login,id))return;curConv=id;convKeep(id);chatEpoch++;mode=null;loadChat()}
 const myAppts=()=>st.appts.filter(a=>a.who===U.login);
 const money=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸';
@@ -621,6 +643,7 @@ function answer(t){
   if(mode==='desc'){pendingDesc=t;mode=null;return later(()=>askOffice(L))}
   if(mode==='hdesc'){mode=null;return later(()=>housingCard({desc:t,type:hType(t)||'other'},L))}
   if(mode&&mode.startsWith('lf:'))return later(()=>lfReply(t,L));      /* Lost & Found: the missing item, place, date or email */
+  if(mode==='live'&&liveSend(t,L))return;                                /* live chat: the message goes to the staff member, not to the bot */
   const ep=chatEpoch;later(()=>{if(ep===chatEpoch)respond(route(t),L,t)});     /* dropped if the user logged out in the meantime */
 }
 /* low confidence is logged with the question text for the "Unanswered" list in Analytics */
@@ -978,10 +1001,16 @@ function book(d,L){
   st.appts=st.appts.filter(a=>a.who!==U.login).concat({who:U.login,at:d.getTime(),with:U.advisor});note(U.login,'appt',{at:d.getTime()});save();sync();
   bot({text:fill(T[L].booked,{s:fmt(d,L),a:U.advisor}),after:remOn()?'':trL('rem.offnote',L),src:T[L].S.adv},L);
 }
+/* "Talk to staff" (US4, US26): within the Help Desk live chat hours the student joins the queue of the staff Live chats section
+   with the conversation so far; outside them the student gets a ticket instead */
 function human(L){if(U.role!=='student')return guestOnly(L);
   st.events.push({k:'esc',at:Date.now()});save();      /* counted as an escalation in Analytics */
-  bot({text:T[L].queue},L);
-  setTimeout(()=>{sys(T[L].joined);bot({text:T[L].staff,staff:true},L)},2200);
+  if(!liveOn()){bot({text:trL('lc.off',L,{a:LIVE_H.open+':00',b:LIVE_H.close+':00'})},L);return startTicket(L)}
+  let c=liveMine();const at=Date.now();
+  if(!c){c={id:'lc'+at+Math.random().toString(36).slice(2,5),uid:U.login,who:U.name,lang:L,status:'wait',at,upd:at,hist:liveHist(),msgs:[],seen:0};st.live.push(c)}
+  else{c.lang=L;c.upd=at}
+  mode='live';save();sync();
+  bot({text:trL('lc.queue',L),acts:[[trL('lc.end',L),()=>liveEnd(L)]]},L);
 }
 
 
@@ -1154,3 +1183,41 @@ function lfReturn(n){const r=st.lf.reqs.find(x=>x.n===n);if(!r||r.status==='retu
   r.status='returned';r.ret=isoDay(today0());const i=r.item&&st.lf.items.find(x=>x.id===r.item);if(i)i.status='returned';save();return true}
 function lfReturnItem(id){const i=st.lf.items.find(x=>x.id===id);if(!i||i.status==='returned')return false;if(i.req)return lfReturn(i.req);i.status='returned';save();return true}
 
+/* ---------- live chat with staff (US4, US26). "Talk to staff" puts the student in the queue of the staff Live chats section with the
+   conversation so far and the student's language. Messages travel through the shared browser storage (localStorage), so a staff tab and
+   a student tab update each other. Outside the Help Desk live chat hours the student gets a ticket instead (US4 scenario 2). ---------- */
+const LIVE_H={open:9,close:18};      /* Monday to Friday */
+function liveHours(){const n=clock(),d=n.getDay(),h=n.getHours()+n.getMinutes()/60;return d>=1&&d<=5&&h>=LIVE_H.open&&h<LIVE_H.close}
+const liveOn=()=>!!st.liveDemo||liveHours();      /* staff can switch on "treat now as working hours" for the demo */
+const liveMine=()=>U&&U.role==='student'&&st.live?st.live.find(c=>c.uid===U.login&&c.status!=='closed')||null:null;
+/* the conversation before the handover, as plain text: the student's questions and the bot's answers */
+function liveHist(){const text=r=>{const c=r.cloneNode(true);c.querySelectorAll('.av,.acts,.fb,.src').forEach(x=>x.remove());c.querySelectorAll('li,.t').forEach(x=>x.append(' '));return c.textContent.replace(/\s+/g,' ').trim()};
+  return[...$('log').querySelectorAll('.row:not(.typing)')].slice(-16).map(r=>({me:r.classList.contains('me'),t:text(r).slice(0,400)})).filter(x=>x.t)}
+function liveSend(t,L){const c=liveMine();if(!c){mode=null;return false}
+  c.msgs.push({by:'s',t:t.slice(0,1000),at:Date.now()});if((t.match(/\p{L}{2,}/gu)||[]).length>=2)c.lang=L;   /* "ok" does not change the student's language */
+  c.upd=Date.now();save();return true}
+/* the student's tab shows what staff wrote since the last look (also after a reload or a new sign-in) */
+function liveSync(){if(!U||U.role!=='student'||!st.live)return;
+  const c=st.live.filter(x=>x.uid===U.login&&(x.seen||0)<x.msgs.length).sort((a,b)=>b.upd-a.upd)[0];if(!c)return;
+  const L=c.lang||ui,list=c.msgs.slice(c.seen||0);c.seen=c.msgs.length;
+  list.forEach(m=>{if(m.by==='t')botNow({text:m.t,staff:true},L);else if(m.by==='j')sys(T[L].joined);else if(m.by==='x'){sys(trL('lc.closedS',L));if(!liveMine()&&mode==='live')mode=null}});
+  save()}
+function liveLeave(){const c=liveMine();if(!c)return false;c.status='closed';c.msgs.push({by:'xs',at:Date.now()});c.seen=c.msgs.length;c.upd=Date.now();save();return true}
+function liveEnd(L){liveLeave();mode=null;bot({text:trL('lc.ended',L)},L)}
+/* staff: join, reply (joins a waiting chat first), close */
+function liveJoin(id){const c=st.live.find(x=>x.id===id);if(!c||c.status!=='wait')return false;c.status='active';c.staff=U.full;c.msgs.push({by:'j',at:Date.now()});c.upd=Date.now();save();return true}
+function liveReply(id,t){const c=st.live.find(x=>x.id===id),s=String(t||'').trim();if(!c||c.status==='closed'||!s)return false;
+  if(c.status==='wait')liveJoin(id);c.msgs.push({by:'t',t:s.slice(0,2000),at:Date.now()});c.upd=Date.now();save();return true}
+function liveClose(id){const c=st.live.find(x=>x.id===id);if(!c||c.status==='closed')return false;c.status='closed';c.msgs.push({by:'x',at:Date.now()});c.upd=Date.now();save();return true}
+/* reply templates (US26): all three languages are required; a template is inserted in the student's language */
+const tplMissing=d=>LANGS.filter(l=>!String(d.title[l]||'').trim()||!String(d.text[l]||'').trim());
+function tplSave(id,d){const miss=tplMissing(d);if(miss.length)return miss;
+  const clean=f=>Object.fromEntries(LANGS.map(l=>[l,String(d[f][l]).trim()])),e=id&&st.tpl.find(x=>x.id===id),at=Date.now();
+  if(e)Object.assign(e,{title:clean('title'),text:clean('text'),at,by:U.full});else st.tpl.push({id:'t'+at,title:clean('title'),text:clean('text'),at,by:U.full});
+  save();return[]}
+function tplDelete(id){const i=st.tpl.findIndex(x=>x.id===id);if(i<0)return false;st.tpl.splice(i,1);save();return true}
+/* search in the titles and texts of all three languages ("password" finds "Password reset"); title matches first */
+function tplSearch(q){const s=String(q||'').trim().toLowerCase(),n=nluNorm(s);if(!s)return st.tpl.slice();
+  const has=x=>x.toLowerCase().includes(s)||(!!n&&nluNorm(x).includes(n));
+  return st.tpl.map(t=>[t,has(LANGS.map(l=>t.title[l]).join(' '))?2:has(LANGS.map(l=>t.text[l]).join(' '))?1:0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+const tplText=(t,L,name)=>t.text[L].replace(/\{name\}/g,name||'').replace(/,\s*!/g,'!');

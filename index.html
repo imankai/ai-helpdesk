@@ -93,6 +93,8 @@
       <button id="nav-ann" class="only-staff" data-view="ann" data-i18n="nav.ann">Announcements</button>
       <button id="nav-att" class="only-staff" data-view="att" data-i18n="nav.att">Attendance (demo)</button>
       <button id="nav-housing" class="only-staff" data-view="housing"><span data-i18n="nav.housing">Housing requests</span> <span class="count" id="c-h">0</span></button>
+      <button id="nav-live" class="only-staff" data-view="livechat"><span data-i18n="nav.live">Live chats</span> <span class="count" id="c-l">0</span></button>
+      <button id="nav-tpl" class="only-staff" data-view="templates" data-i18n="nav.tpl">Reply templates</button>
       <button id="nav-lf" class="only-staff" data-view="lostfound"><span data-i18n="nav.lf">Lost &amp; Found</span> <span class="count" id="c-lf">0</span></button>
       <button id="nav-history" data-view="history" data-i18n="nav.history">History</button>
       <button id="nav-campus" data-view="campus" data-i18n="nav.campus">Campus map</button>
@@ -356,6 +358,47 @@
         <h2 data-i18n="hr.title">Housing requests</h2>
         <p class="hint" data-i18n="hr.hint">Dormitory repair, room change and other requests from students.</p>
         <div id="hr-list"></div>
+      </div>
+    </section>
+
+    <!-- US4, US26: live chats with students; the reply field and the template search are static, so a refresh from another tab keeps what is typed -->
+    <section class="view page" id="v-livechat" hidden>
+      <div class="wrap">
+        <h2 data-i18n="lc.title">Live chats</h2>
+        <p class="hint" data-i18n="lc.hint">Students who pressed “Talk to staff”.</p>
+        <div class="lcbar"><span id="lc-hours"></span><label class="lcdemo"><input type="checkbox" id="lc-demo"> <span data-i18n="lc.demo">Demo: treat now as working hours</span></label></div>
+        <div class="lcwrap">
+          <div class="lcq" id="lc-queue"></div>
+          <div class="lcmain">
+            <div id="lc-head"></div>
+            <div class="log lclog" id="lc-thread" role="log" aria-live="polite" data-i18n-aria="lc.title" aria-label="Live chats" hidden></div>
+            <form class="lcform" id="lc-form" hidden>
+              <div class="tplpick">
+                <label class="fld" for="lc-tq"><span data-i18n="lc.tq">Reply templates</span></label>
+                <input id="lc-tq" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="lc.tph" placeholder="Search templates, e.g. password">
+                <ul class="tplres" id="lc-tres"></ul>
+              </div>
+              <label class="fld" for="lc-text"><span id="lc-rl">Your reply</span><textarea id="lc-text" rows="4"></textarea></label>
+              <p class="lcmsg" id="lc-msg" role="status"></p>
+              <div class="btns"><button type="submit" class="primary" data-i18n="lc.send">Send</button><button type="button" class="ghost2" id="lc-close" data-i18n="lc.close">Close chat</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- US26: reply templates in EN / KK / RU -->
+    <section class="view page" id="v-templates" hidden>
+      <div class="wrap">
+        <h2 data-i18n="tp.title">Reply templates</h2>
+        <p class="hint" data-i18n="tp.hint">Ready-made replies for live chats.</p>
+        <div class="kbbar">
+          <input id="tp-q" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="tp.ph" placeholder="Search templates…" data-i18n-aria="tp.ph" aria-label="Search templates">
+          <button type="button" class="primary" id="tp-add" data-i18n="tp.add">Add template</button>
+        </div>
+        <form class="tpform" id="tp-form" novalidate hidden></form>
+        <p class="attmsg" id="tp-msg" role="status" hidden></p>
+        <div id="tp-list"></div>
       </div>
     </section>
 

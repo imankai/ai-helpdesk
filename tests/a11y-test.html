@@ -20,7 +20,7 @@
 <body>
 <h1>Interface and accessibility tests</h1>
 <p>Runs the real site in the frame below: conversation history in the interface (US23), voice input with a simulated speech recogniser, Large text and High contrast on a phone-sized screen, and the accessible name of every button, link and field in every section for a student, staff and a visitor (US24).
-Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users, access to the staff section), the new screen in three languages and on a phone.
+Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone.
 Your demo data and settings are saved before the run and restored after it.</p>
 <p>Browsers block access to a framed page opened from a file, so open this page from the online site (https) or a local web server.</p>
 <div id="out" class="sum">Running…</div>
@@ -119,7 +119,7 @@ async function run(){
   F.width=1200;w.setA11y('large',false);w.setA11y('contrast',false);await sleep(100);
   /* ---------- staff ---------- */
   await logout();await login('staff');
-  for(const v of ['staff','review','analytics','kb','ann','att','housing','lostfound','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
+  for(const v of ['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
   w.show('kb');w.kbOpen('ev-hack');await sleep(60);audit('staff · knowledge base editor');w.kbClose();
   w.show('staff');const tk=d.querySelector('#s-board [data-n]');if(tk){tk.click();await sleep(60);audit('staff · ticket drawer')}
   /* ---------- visitor ---------- */
@@ -167,13 +167,53 @@ async function run(){
   /* QA4: the found-items list (with the ID card) is never shown to a user */
   w.location.hash='#lostfound';await sleep(80);
   add('QA4 a student opening #lostfound gets "Access denied" and no found item (ID card) anywhere on the page',!$('v-denied').hidden&&$('v-lostfound').hidden&&!$('lf-items').innerHTML&&!/Student ID card|Blue umbrella/.test(d.body.textContent),'denied '+!$('v-denied').hidden);
-  /* the new staff screen: three languages without missing texts, phone width */
-  for(const l of ['en','kk','ru']){g.setUI(l);for(const v of ['lostfound']){g.show(v);await sleep(40);
+  /* QA5: live chat with a Russian-speaking student */
+  await logout();await login('249900003');w.clock=wk;w.show('chat');w.ask('Позовите оператора');await sleep(2200);
+  $('q').value='Я забыл пароль от портала';$('form').requestSubmit();await sleep(300);
+  g.show('livechat');await sleep(100);
+  const qi=gd.querySelector('#lc-queue [data-lc]');
+  add('QA5 the chat is in the staff queue with the student, the language (РУС) and "Waiting"',!!qi&&/Kenan/.test(qi.textContent)&&/РУС/.test(qi.textContent)&&/Waiting/.test(qi.textContent)&&g$('c-l').textContent==='1',qi?qi.textContent:'no chat');
+  qi.click();await sleep(80);
+  add('QA5 the chat shows the language and the conversation before the handover and after it',/Language: Русский/.test(g$('lc-head').textContent)&&/Позовите оператора/.test(g$('lc-thread').textContent)&&/Я забыл пароль от портала/.test(g$('lc-thread').textContent),g$('lc-thread').textContent.slice(0,160));
+  audit2(g,'staff · live chat open');
+  g$('lc-tq').value='password';g$('lc-tq').dispatchEvent(new Event('input'));await sleep(40);
+  const first=gd.querySelector('#lc-tres .tpli');
+  add('QA5 search "password" → the password-reset template first, shown in Russian',!!first&&/Password reset/.test(first.textContent)&&/Чтобы сбросить пароль/.test(first.textContent),first?first.textContent.slice(0,100):'none');
+  first.querySelector('button').click();await sleep(40);
+  const ins=g$('lc-text').value;
+  add('QA5 one click inserts the template in Russian into the reply field, ready to edit',ins.startsWith('Чтобы сбросить пароль')&&gd.activeElement===g$('lc-text')&&/Inserted in Русский/.test(g$('lc-msg').textContent),ins.slice(0,80)+' · '+g$('lc-msg').textContent);
+  g$('lc-text').value=ins+' Kenan, если не получится, напишите.';g$('lc-form').requestSubmit();await sleep(500);
+  const stu=[...d.querySelectorAll('#log .row.staff')].pop();
+  add('QA5 the edited reply is sent and the student sees it in their chat (other tab, no reload)',!!stu&&/Чтобы сбросить пароль/.test(stu.textContent)&&/Kenan, если не получится, напишите\./.test(stu.textContent)&&/Сотрудник подключился/.test($('log').textContent),stu?stu.textContent.slice(0,80):lastBot().slice(0,80));
+  $('q').value='Спасибо, получилось';$('form').requestSubmit();await sleep(400);
+  add('US26 the student\'s answer reaches the staff tab',/Спасибо, получилось/.test(g$('lc-thread').textContent),'not in thread');
+  /* QA6: a new template in three languages is listed and in the live chat search right away */
+  g.show('templates');await sleep(60);g$('tp-add').click();await sleep(40);audit2(g,'staff · template editor');
+  const tf=g$('tp-form');tf['t-en'].value='Exam re-take';tf['x-en'].value='Re-takes are in January.';tf['t-ru'].value='Пересдача';tf['x-ru'].value='Пересдачи проходят в январе.';tf.requestSubmit();await sleep(40);
+  add('QA6 a template without Kazakh is not saved and the editor says what is missing',!tf.hidden&&/Missing: KK/.test(tf.querySelector('.kberr').textContent)&&!/Exam re-take/.test(g$('tp-list').textContent),tf.querySelector('.kberr').textContent);
+  tf['t-kk'].value='Емтиханды қайта тапсыру';tf['x-kk'].value='Қайта тапсыру қаңтарда өтеді.';tf.requestSubmit();await sleep(60);
+  add('QA6 with all three languages it is saved and appears in the template list',tf.hidden&&/Exam re-take/.test(g$('tp-list').textContent)&&/available in live chats/.test(g$('tp-msg').textContent),g$('tp-msg').textContent);
+  g.show('livechat');g$('lc-tq').value='re-take';g$('lc-tq').dispatchEvent(new Event('input'));await sleep(40);
+  add('QA6 the new template is available in the open live chat at once (in Russian)',/Exam re-take/.test(g$('lc-tres').textContent)&&/Пересдачи проходят в январе/.test(g$('lc-tres').textContent),g$('lc-tres').textContent.slice(0,100));
+  g$('lc-close').click();await sleep(400);
+  $('q').value='Где библиотека?';$('form').requestSubmit();await sleep(2600);
+  add('US26 staff close the chat → the student is told and the next question goes to the assistant again',/Сотрудник закрыл чат/.test($('log').textContent)&&/севернее корпуса D/.test(lastBot())&&!/Где библиотека/.test(g$('lc-thread').textContent),lastBot().slice(0,80));
+  /* QA7: a student and a visitor cannot open the template editor or the live chats */
+  for(const h of ['templates','livechat']){w.location.hash='#'+h;await sleep(60);
+    add('QA7 student: #'+h+' shows "Access denied" and no data',!$('v-denied').hidden&&$('v-'+h).hidden&&!$('tp-list').innerHTML&&!$('lc-queue').innerHTML,'denied '+!$('v-denied').hidden)}
+  await logout();await login('guest');
+  for(const h of ['templates','livechat']){w.location.hash='#'+h;await sleep(60);
+    add('QA7 visitor: #'+h+' shows "Access denied"',!$('v-denied').hidden&&$('v-'+h).hidden,'denied '+!$('v-denied').hidden)}
+  /* the new staff screens: three languages without missing texts, light and dark theme, phone width */
+  for(const l of ['en','kk','ru']){g.setUI(l);for(const v of ['livechat','templates','lostfound']){g.show(v);await sleep(40);
     const raw=(g$('v-'+v).innerText.match(/(^|\s)(lf|lc|tp|sv|n)\.[a-zA-Z.]+/g)||[]);
     add('Languages: staff · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0&&gd.documentElement.lang===l,raw.join(', '))}}
   g.setUI('en');
+  for(const th of ['light','dark']){gd.documentElement.dataset.theme=th;g.show('livechat');gd.querySelector('#lc-queue [data-lc]').click();await sleep(60);
+    const els=[gd.querySelector('.lci b'),gd.querySelector('.lci small'),gd.querySelector('#lc-thread .row.me .bub'),gd.querySelector('.tpli span')].filter(Boolean),low=els.map(e=>ratio(g.getComputedStyle(e).color,bgOf(e,g))).filter(r=>r<4.5);
+    add('Theme '+th+': text in Live chats has contrast of at least 4.5:1',els.length===4&&low.length===0,low.map(r=>r.toFixed(1)).join(', ')||els.length+' elements')}
   gd.documentElement.dataset.theme='light';G.width=390;await sleep(250);
-  for(const v of ['lostfound']){g.show(v);await sleep(80);
+  for(const v of ['livechat','templates','lostfound']){g.show(v);await sleep(80);
     const de=gd.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
     const out=[...gd.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
     add('Phone (390 px): staff · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}

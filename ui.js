@@ -7,9 +7,9 @@ const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n
   n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['home','chat','history','tickets','appts','campus','faq','staff','review','analytics','kb','ann','att','housing','lostfound','about','denied'];
+const VIEWS=['home','chat','history','tickets','appts','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
-const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','lostfound'];
+const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound'];
 const ROLE_VIEWS={student:['home','chat','history','tickets','appts','campus','faq','about'],guest:['chat','history','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
@@ -52,7 +52,8 @@ function sync(){
     :'<div class="empty">'+tr('ap.none')+'</div>';
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{st.appts.splice(+b.dataset.cancel,1);save();sync()});
   renderStaff();renderReview();renderAnalytics();renderKb();renderFaq();renderBell();renderAnn();renderAtt();renderHousing();renderBanners();renderCampus();renderHistory();
-  renderLf();
+  renderLive();renderTpl();renderLf();
+  liveSync();                         /* a student's tab shows new live chat replies from staff (US26) */
 }
 
 /* ---------- campus map page: our own simplified drawing of the real layout (north at the top, not to scale).
@@ -551,6 +552,92 @@ function renderHousing(){
 $('hr-list').onchange=e=>{const n=e.target.dataset&&e.target.dataset.hr;if(!n)return;
   if(setHStatus(+n,e.target.value))sync()};
 
+/* ---------- staff: Live chats (US4, US26). The queue and the thread are re-rendered on every change (also from a student's tab);
+   the reply field and the template search are static elements, so what the staff member is typing is kept. ---------- */
+let lcSel=null,lcShown=null,lcN=-1;
+const LANG_SHORT={en:'EN',kk:'ҚАЗ',ru:'РУС'};
+const lcChip=c=>'<span class="chip'+(c.status==='wait'?' warn':c.status==='active'?' done':'')+'">'+tr('lc.st.'+c.status)+'</span>';
+const lcName=c=>(ACCOUNTS[c.uid]&&ACCOUNTS[c.uid].first)||c.who||'';
+function renderLive(){
+  if(!isStaff()){$('lc-queue').innerHTML=$('lc-thread').innerHTML=$('lc-head').innerHTML='';$('lc-form').hidden=$('lc-thread').hidden=true;lcSel=lcShown=null;return}
+  const all=st.live||[],open=all.filter(c=>c.status!=='closed').sort((a,b)=>(a.status!=='wait')-(b.status!=='wait')||a.at-b.at),
+    closed=all.filter(c=>c.status==='closed').sort((a,b)=>b.upd-a.upd).slice(0,5);
+  $('c-l').textContent=all.filter(c=>c.status==='wait').length;
+  $('lc-demo').checked=!!st.liveDemo;
+  $('lc-hours').textContent=tr('lc.hours',{a:LIVE_H.open+':00',b:LIVE_H.close+':00',s:tr(liveOn()?'lc.now.on':'lc.now.off')});
+  const last=c=>{const m=c.msgs.filter(x=>x.t).slice(-1)[0]||c.hist.filter(x=>x.me).slice(-1)[0];return m?m.t:''};
+  const item=c=>'<li><button type="button" class="lci'+(c.id===lcSel?' sel':'')+'" data-lc="'+esc(c.id)+'"'+(c.id===lcSel?' aria-current="true"':'')+'>'+
+    '<span class="lch">'+avatar(c.who)+'<b>'+esc(c.who)+'</b><span class="chip">'+LANG_SHORT[c.lang]+'</span>'+lcChip(c)+'</span>'+
+    '<span class="lcl">'+esc(last(c).slice(0,90))+'</span><small>ID '+esc(c.uid)+' · '+dt(c.at)+'</small></button></li>';
+  $('lc-queue').innerHTML='<h3 class="sect">'+tr('lc.open')+' <span class="count">'+open.length+'</span></h3>'+(open.length?'<ul class="lcul">'+open.map(item).join('')+'</ul>':'<div class="empty">'+tr('lc.none')+'</div>')+
+    (closed.length?'<h3 class="sect">'+tr('lc.closedL')+'</h3><ul class="lcul">'+closed.map(item).join('')+'</ul>':'');
+  const c=all.find(x=>x.id===lcSel);
+  if(!c){$('lc-head').innerHTML='<p class="hint">'+tr('lc.pick')+'</p>';$('lc-thread').innerHTML='';$('lc-thread').hidden=$('lc-form').hidden=true;lcShown=null;lcN=-1;return}
+  $('lc-head').innerHTML='<div class="lchead"><h3>'+avatar(c.who)+' '+esc(c.who)+' <small class="mono">ID '+esc(c.uid)+'</small></h3><span class="chip">'+esc(tr('lc.lang',{l:LANG_NAME[c.lang]}))+'</span>'+lcChip(c)+
+    (c.status==='wait'?'<button type="button" class="primary sm" data-lcj>'+tr('lc.join')+'</button>':'')+'</div>';
+  const ini=esc((ACCOUNTS[c.uid]||{}).ini||'?'),row=(cls,av,t)=>'<div class="row'+cls+'"><div class="av">'+av+'</div><div class="bub">'+esc(t)+'</div></div>';
+  const sysL=t=>'<div class="sys">'+esc(t)+'</div>';
+  $('lc-thread').hidden=false;
+  $('lc-thread').innerHTML='<div class="sys">'+esc(tr('lc.before'))+'</div>'+c.hist.map(x=>row(x.me?' hist':' hist bot',x.me?ini:'HD',x.t)).join('')+sysL(tr('lc.handover'))+
+    c.msgs.map(m=>m.by==='s'?row('',ini,m.t):m.by==='t'?row(' me staff','ST',m.t):sysL(tr(m.by==='j'?'lc.sys.j':m.by==='x'?'lc.sys.x':'lc.sys.xs',{n:c.staff||''}))).join('');
+  if(lcShown!==c.id||lcN!==c.msgs.length)$('lc-thread').scrollTop=$('lc-thread').scrollHeight;
+  lcN=c.msgs.length;
+  $('lc-form').hidden=c.status==='closed';
+  $('lc-rl').textContent=tr('lc.reply',{l:LANG_NAME[c.lang]});
+  if(lcShown!==c.id){lcShown=c.id;$('lc-text').value='';$('lc-tq').value='';$('lc-msg').textContent=''}
+  renderTplPick()}
+/* templates for the open chat: the title in the interface language, the text as it will be inserted (the student's language, with the name) */
+function renderTplPick(){const c=(st.live||[]).find(x=>x.id===lcSel);if(!c||!isStaff()){$('lc-tres').innerHTML='';return}
+  const list=tplSearch($('lc-tq').value),name=lcName(c);
+  $('lc-tres').innerHTML=list.length?list.map(t=>{const x=tplText(t,c.lang,name);return '<li class="tpli"><div><b>'+esc(t.title[ui])+'</b><span>'+esc(x.length>120?x.slice(0,120)+'…':x)+'</span></div>'+
+    '<button type="button" class="ghost2 sm" data-tpl="'+esc(t.id)+'" aria-label="'+esc(tr('lc.insA',{t:t.title[ui],l:LANG_NAME[c.lang]}))+'">'+tr('lc.ins')+'</button></li>'}).join('')
+    :'<li class="none">'+tr('lc.tnone')+'</li>'}
+/* insert at the cursor of the reply field (or replace the selected text); the staff member can edit before sending */
+function lcInsert(s){const a=$('lc-text'),v=a.value,p0=a.selectionStart==null?v.length:a.selectionStart,p1=a.selectionEnd==null?v.length:a.selectionEnd;
+  a.value=v.slice(0,p0)+s+v.slice(p1);a.focus();const p=p0+s.length;a.setSelectionRange(p,p)}
+$('lc-queue').onclick=e=>{const b=e.target.closest('[data-lc]');if(!b)return;lcSel=b.dataset.lc;renderLive();const t=$('lc-form').hidden?null:$('lc-tq');if(t)t.focus()};
+$('lc-head').onclick=e=>{if(e.target.closest('[data-lcj]')&&liveJoin(lcSel)){sync();$('lc-text').focus()}};
+$('lc-tq').oninput=renderTplPick;
+$('lc-tres').onclick=e=>{const b=e.target.closest('[data-tpl]');if(!b)return;const c=st.live.find(x=>x.id===lcSel),t=st.tpl.find(x=>x.id===b.dataset.tpl);if(!c||!t)return;
+  lcInsert(tplText(t,c.lang,lcName(c)));$('lc-msg').textContent=tr('lc.inserted',{l:LANG_NAME[c.lang]})};
+$('lc-form').onsubmit=e=>{e.preventDefault();if(!liveReply(lcSel,$('lc-text').value))return;$('lc-text').value='';$('lc-msg').textContent='';sync();$('lc-text').focus()};
+$('lc-close').onclick=()=>{if(liveClose(lcSel))sync()};
+$('lc-demo').onchange=e=>{st.liveDemo=e.target.checked;save();sync()};
+
+/* ---------- staff: Reply templates (US26): create, edit, delete; title and text are required in all three languages ---------- */
+let tpEd=null,tpDel=null;           /* tpEd: {id} while the editor is open (id null = new); tpDel: the template waiting for delete confirmation */
+function renderTpl(){
+  if(!isStaff()){$('tp-list').innerHTML='';tpClose();return}
+  const list=tplSearch($('tp-q').value);
+  $('tp-list').innerHTML=list.length?list.map(t=>'<article class="kbi tpi"><h3>'+esc(t.title[ui])+'</h3>'+
+    LANGS.map(l=>'<div class="kbvl"><b>'+l.toUpperCase()+'</b> '+esc(t.title[l])+'<p>'+esc(t.text[l])+'</p></div>').join('')+
+    (tpDel===t.id?'<div class="hiconfirm" role="alertdialog" aria-labelledby="tp-delq"><p id="tp-delq">'+esc(tr('tp.delq',{t:t.title[ui]}))+'</p><button type="button" class="primary danger" data-tpy="'+esc(t.id)+'">'+tr('tp.delyes')+'</button><button type="button" class="ghost2" data-tpn>'+tr('tp.cancel')+'</button></div>'
+      :'<div class="btns"><button type="button" class="ghost2" data-tpe="'+esc(t.id)+'">'+tr('tp.edit')+'</button><button type="button" class="ghost2 danger" data-tpd="'+esc(t.id)+'">'+tr('tp.del')+'</button></div>')+'</article>').join('')
+    :'<div class="empty">'+tr('tp.none')+'</div>'}
+function tpMsg(k){const m=$('tp-msg');m.textContent=k?tr(k):'';m.hidden=!k}
+function tpOpen(id){const t=id&&st.tpl.find(x=>x.id===id),v=(f,l)=>esc(t?t[f][l]:'');tpEd={id:t?t.id:null};tpDel=null;tpMsg('');
+  const f=$('tp-form');f.hidden=false;
+  f.innerHTML='<h3>'+tr(t?'tp.editT':'tp.new')+'</h3>'+LANGS.map(l=>'<fieldset class="kbl" data-l="'+l+'"><legend>'+l.toUpperCase()+' · '+LANG_NAME[l]+' <span class="chip warn miss">'+tr('kb.miss')+'</span></legend>'+
+    '<label class="fld">'+tr('tp.name')+'<input name="t-'+l+'" autocomplete="off" maxlength="80" value="'+v('title',l)+'"></label>'+
+    '<label class="fld">'+tr('tp.text')+'<textarea name="x-'+l+'" rows="3">'+v('text',l)+'</textarea></label></fieldset>').join('')+
+    '<p class="kberr" role="alert" hidden></p><div class="btns"><button type="submit" class="primary">'+tr('tp.save')+'</button><button type="button" class="ghost2" data-tpc>'+tr('tp.cancel')+'</button></div>';
+  renderTpl();f.scrollIntoView({block:'nearest'});f.querySelector('input').focus()}
+function tpClose(){tpEd=null;$('tp-form').hidden=true;$('tp-form').innerHTML=''}
+const tpData=f=>({title:Object.fromEntries(LANGS.map(l=>[l,f['t-'+l].value])),text:Object.fromEntries(LANGS.map(l=>[l,f['x-'+l].value]))});
+$('tp-add').onclick=()=>tpOpen(null);
+$('tp-q').oninput=renderTpl;
+$('tp-form').onsubmit=e=>{e.preventDefault();const f=e.target,miss=tplSave(tpEd&&tpEd.id,tpData(f)),er=f.querySelector('.kberr');
+  f.querySelectorAll('.kbl').forEach(x=>x.classList.toggle('bad',miss.includes(x.dataset.l)));
+  if(miss.length){er.textContent=tr('tp.err',{l:miss.map(x=>x.toUpperCase()).join(', ')});er.hidden=false;return}
+  tpClose();sync();tpMsg('tp.saved');$('tp-add').focus()};
+$('tp-form').onclick=e=>{if(e.target.closest('[data-tpc]')){tpClose();$('tp-add').focus()}};
+$('tp-form').oninput=e=>{const fs=e.target.closest('.kbl');if(fs&&fs.classList.contains('bad'))fs.classList.toggle('bad',tplMissing(tpData($('tp-form'))).includes(fs.dataset.l))};
+$('tp-list').onclick=e=>{const b=e.target.closest('[data-tpe],[data-tpd],[data-tpy],[data-tpn]');if(!b)return;
+  if(b.dataset.tpe)return tpOpen(b.dataset.tpe);
+  if(b.dataset.tpd){tpDel=b.dataset.tpd;tpMsg('');renderTpl();const y=$('tp-list').querySelector('[data-tpy]');if(y)y.focus();return}
+  if(b.dataset.tpy){if(tpEd&&tpEd.id===b.dataset.tpy)tpClose();tplDelete(b.dataset.tpy);tpDel=null;sync();tpMsg('tp.deleted');return}
+  tpDel=null;renderTpl()};
+
 /* ---------- staff: Lost & Found (US25): add a found item, link a found item to a request, mark returned. Staff see documents here;
    users never see this list. ---------- */
 let lfMsgT='';
@@ -695,7 +782,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-dis]');if(d&&U){(st.dismiss[U.login]=st.dismiss[U.login]||[]).push(+d.dataset.dis);save();renderBanners()}
   if(!e.target.closest('.usermenu'))closeUserMenu();
   if(!e.target.closest('.bellwrap'))closeBell()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}});
 window.addEventListener('hashchange',()=>{if(U)show(location.hash.slice(1))});
 $('den-back').onclick=()=>show(homeView());
 
@@ -707,7 +794,7 @@ const STORIES=[
   {id:'US1',t:'FAQ Instant Answers',s:1,p:3,st:'Done'},
   {id:'US2',t:'IT Issue Self-Help',s:1,p:4,st:'Partial'},
   {id:'US3',t:'Help Ticket Creation',s:1,p:3,st:'Done'},
-  {id:'US4',t:'Escalation to Human Staff',s:1,p:4,st:'Partial'},
+  {id:'US4',t:'Escalation to Human Staff',s:1,p:4,st:'Done'},
   {id:'US5',t:'Course Registration Guidance',s:2,o:'Kamshat',p:7,st:'Partial',day:7},
   {id:'US6',t:'Financial Aid & Billing Q&A',s:2,o:'Imangali',p:6,st:'Partial',day:5},
   {id:'US7',t:'Advisor Appointment Scheduling',s:2,o:'Kenan',p:5,st:'Partial',day:3},
@@ -729,7 +816,7 @@ const STORIES=[
   {id:'US23',t:'Conversation History',s:6,p:3,st:'Done'},
   {id:'US24',t:'Accessibility & Voice Input',s:6,p:5,st:'Done'},
   {id:'US25',t:'Lost & Found',s:7,p:4,st:'Done'},
-  {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Planned'},
+  {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Done'},
   {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Planned'},
   {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Planned'}];
 const TEAM=[['249900004','role.po'],['249900001','role.sm'],['249900002','role.dev'],['249900003','role.dev']];
@@ -842,7 +929,7 @@ function applyUI(){
   buildQuick();renderAbout();fillMenu();sync();fitNav();
 }
 /* staff menu: the main sections stay in the bar, the rest goes into "More ▾"; students and visitors keep their own order */
-const MORE_IDS=['nav-kb','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
+const MORE_IDS=['nav-kb','nav-tpl','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
 const NAV_ORDER=[...$('tabs').children].map(e=>e.id);
 function placeNav(){const t=$('tabs'),pop=$('more-pop');
   if(U&&U.role==='staff')MORE_IDS.forEach(id=>pop.appendChild($(id)));
@@ -871,6 +958,8 @@ function applyAuth(){
   let kc=null;try{kc=JSON.parse(sessionStorage.getItem('hd-conv')||'null')}catch(_){}
   curConv=histOn()&&kc&&kc.login===U.login?kc.id:null;hiSel=null;hiQ='';$('hi-q').value='';
   chatEpoch++;mode=null;loadChat();
+  if(liveMine())mode='live';          /* an open live chat continues after a reload or a new sign-in (US26) */
+  lcSel=lcShown=null;tpClose();
   const h=location.hash.slice(1);    /* opening a #view link: staff-only views show "Access denied" to students and visitors */
   sync();show(VIEWS.includes(h)&&h!=='denied'?h:homeView());fitNav();
   if(U.role==='student'&&!tourDone().includes(U.login))setTimeout(()=>{if(U&&$('tour').hidden)tourStart()},500);

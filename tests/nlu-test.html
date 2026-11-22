@@ -656,6 +656,27 @@ const QA=[
  check('US25 the Security Office: in the office directory and on the campus map opposite block G, hours and security@university.demo, no phone',()=>{const of=OFFICE_INFO.security,a=run('Where is the Security Office?').said,b=run('What does the Security Office do?').said;
    return of.mail==='security@university.demo'&&!of.tel&&PLACES.includes('security')&&NEAR.G.includes('security')&&placeOf('где бюро находок')==='security'&&has(a,'next to the exit to the street opposite block G')&&has(a,'Mon–Fri 8:00–20:00')&&
      has(b,'Lost & Found')&&has(b,'security@university.demo')&&!/\d \(727\)/.test(a+b)||a+' || '+b}),
+ /* US26 live chat and reply templates, US4 working hours */
+ check('US4 S2 outside the live chat hours (Sunday) "Talk to staff" says staff are unavailable and starts a ticket instead',()=>{at(2026,11,22,12);st.liveDemo=false;const n0=st.live.length,a=run('Talk to a person','249900001').said;
+   return has(a,'not available now')&&mode==='desc'&&st.live.length===n0||a}),
+ check('QA5 a Russian-speaking student → Live chats queue with the language and the conversation; "password" → the template inserted in Russian, edited, sent → the student sees it',()=>{
+   at(2026,11,25,11);st.liveDemo=false;document.getElementById('log').innerHTML='<div class="row me"><div class="av">K</div><div class="bub">Не могу войти в портал</div></div>';
+   const a=run('Позовите оператора','249900003').said,c=st.live.find(x=>x.uid==='249900003'&&x.status==='wait');
+   const ok1=!!c&&c.lang==='ru'&&mode==='live'&&c.hist.some(x=>x.me&&x.t==='Не могу войти в портал')&&has(a,'Вы в очереди к сотруднику');
+   const sent=liveSend('Я забыл пароль','ru');
+   U=ACCOUNTS.staff;const t=tplSearch('password')[0],ins=tplText(t,c.lang,'Kenan'),edited=ins+' Kenan, если не получится — напишите.';
+   const ok2=t.id==='t-pw'&&ins.startsWith('Чтобы сбросить пароль')&&liveReply(c.id,edited)&&c.status==='active'&&c.msgs.some(m=>m.by==='j');
+   U=ACCOUNTS['249900003'];outs=[];said=[];const sysN=document.getElementById('log').querySelectorAll('.sys').length;liveSync();
+   const got=outs.find(o=>o.staff);
+   return ok1&&sent&&ok2&&!!got&&got.text===edited&&document.getElementById('log').querySelectorAll('.sys').length===sysN+1&&c.seen===c.msgs.length||a}),
+ check('US26 staff close the chat → the student is told and asks the bot again; templates need all three languages',()=>{const c=st.live.find(x=>x.uid==='249900003'&&x.status!=='closed');U=ACCOUNTS.staff;liveClose(c.id);
+   U=ACCOUNTS['249900003'];mode='live';liveSync();return c.status==='closed'&&mode===null&&!liveMine()&&tplMissing({title:{en:'a',kk:'',ru:'c'},text:{en:'a',kk:'b',ru:''}}).join()==='kk,ru'}),
+ check('QA6 a new template in EN / KK / RU is saved, listed and found in the live chat search right away; one without Kazakh is not saved',()=>{U=ACCOUNTS.staff;const n0=st.tpl.length;
+   const bad=tplSave(null,{title:{en:'Exam re-take',kk:'',ru:'Пересдача'},text:{en:'Re-takes are in January.',kk:'',ru:'Пересдачи в январе.'}});
+   const ok=tplSave(null,{title:{en:'Exam re-take',kk:'Емтиханды қайта тапсыру',ru:'Пересдача экзамена'},text:{en:'Re-takes are in January.',kk:'Қайта тапсыру қаңтарда.',ru:'Пересдачи проходят в январе.'}});
+   const t=st.tpl[st.tpl.length-1];return bad.join()==='kk'&&ok.length===0&&st.tpl.length===n0+1&&tplSearch('re-take')[0]===t&&tplSearch('пересдач')[0]===t&&tplText(t,'kk')==='Қайта тапсыру қаңтарда.'&&tplDelete(t.id)&&st.tpl.length===n0}),
+ check('US26 six starting templates (password, Wi-Fi, payment deadline, certificate, greeting, closing) in three languages; {name} is filled',()=>{const ids=st.tpl.map(t=>t.id);
+   return ['t-greet','t-pw','t-wifi','t-pay','t-cert','t-bye'].every(id=>ids.includes(id))&&st.tpl.every(t=>tplMissing(t).length===0)&&tplText(st.tpl.find(t=>t.id==='t-greet'),'ru','Kenan').startsWith('Здравствуйте, Kenan!')}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();
