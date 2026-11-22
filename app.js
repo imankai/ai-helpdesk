@@ -12,7 +12,7 @@ const ACCOUNTS={
     tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 360 Cloud Computing",p:"INF 320 Computer Networks",ok:true},{c:"INF 370 Enterprise Systems",p:"INF 330 Information Systems Analysis",ok:false}]},
   '249900004':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
-    tuition:1250000,paid:900000,due:'2026-11-12',hold:null,sch:'review',
+    tuition:1250000,paid:900000,due:'2026-11-12',hold:'finance',sch:'review',
     courses:[{c:"INF 380 Machine Learning",p:"MAT 301 Statistics",ok:false},{c:"INF 390 Mobile Development",p:null,ok:true},{c:"MGT 301 Project Management",p:null,ok:true}]},
   staff:{role:'staff',full:'Help Desk Staff',name:'Help Desk Staff',ini:'HS',color:'#3b4a5f'}
 };
@@ -63,6 +63,13 @@ const CATALOG=[
 const LOANS=[{uid:'249900001',b:'cc',due:'2026-11-25'},{uid:'249900001',b:'os',due:'2026-10-30'},
   {uid:'249900002',b:'cn',due:'2026-11-20'},{uid:'249900004',b:'st',due:'2026-12-01'},{uid:'staff',b:'se',due:'2026-11-27'}];
 /* visitor without an account: general questions only, nothing personal is stored (US14) */
+/* Spring 2027 registration (US5): course title, prerequisites, seats and seats taken. Fictional. Courses a student has passed count as done;
+   a course of the current term is "in progress", so it does not meet a prerequisite yet */
+const COURSE_CAT={INF401:{t:'Software Engineering',p:[],n:40,k:31},INF415:{t:'Information Security',p:['INF320'],n:30,k:30},MGT301:{t:'Project Management',p:[],n:35,k:20},
+  INF330:{t:'Information Systems Analysis',p:[],n:30,k:12},INF340:{t:'Data Mining',p:['MAT301'],n:25,k:25},INF350:{t:'Web Technologies',p:[],n:30,k:18},
+  INF360:{t:'Cloud Computing',p:['INF320'],n:25,k:19},INF370:{t:'Enterprise Systems',p:['INF330'],n:25,k:10},INF380:{t:'Machine Learning',p:['MAT301'],n:20,k:17},
+  INF390:{t:'Mobile Development',p:[],n:30,k:22},CS201:{t:'Programming II',p:['CS101'],n:40,k:28}};
+const DONE_BASE=['CS101','INF101','MAT101','INF210'];     /* first-year courses every demo student (year 3) has passed */
 const GUEST={role:'guest',login:'guest',id:null,ini:'?',color:'#5a6a80'};
 const HOLD_INFO={library:['Library','Overdue book blocks registration'],finance:['Finance','Unpaid tuition blocks registration']};
 const OFFICES=["Registrar","IT Support","Finance","Student Affairs"];
@@ -671,6 +678,24 @@ function respond(r,L,t){
     return bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}
   logQ('fb',t);H.fb(L)}
 /* intents that use a student's own data; a visitor is asked to sign in instead */
+/* US5: one course by its code: prerequisites, holds and seats; the office that clears a hold */
+const courseDone=(A,c)=>DONE_BASE.includes(c)||A.courses.some(x=>x.c===c&&x.g&&!/^F/.test(x.g));
+const courseNow=(A,c)=>A.courses.some(x=>x.c===c&&x.term==='f26');
+const seatsText=(c,L)=>c.k>=c.n?trL('rc.full',L,{n:c.n}):trL('rc.seats',L,{f:c.n-c.k,n:c.n});
+function holdHelp(L){const h=U.hold;if(!h)return null;
+  if(h==='finance'){const of=OFFICE_INFO.finance;return{text:trL('rc.office',L,{o:of.name}),list:officeRows(of,L),after:officeState(of,L).text,acts:[[trL('cm.map',L),()=>openMap(of.room)]]}}
+  return{text:trL('rc.office',L,{o:trL('sv.library',L)}),list:[trL('sv.library',L)+': '+trL('sv.library.w',L)],after:'',acts:[[trL('cm.map',L),()=>openMap('library')]]}}
+function regCourse(code,L){const S=T[L],A=U.acad,c=COURSE_CAT[code],src=S.S.reg;
+  const nm=code+(c?' '+c.t:COURSE_T[code]?' '+COURSE_T[code]:'');
+  if(courseNow(A,code))return bot({text:trL('rc.taking',L,{c:nm}),src,fb:true},L);
+  if(courseDone(A,code))return bot({text:trL('rc.done',L,{c:nm}),src,fb:true},L);
+  if(!c)return bot({text:trL('rc.nf',L,{c:code,l:Object.keys(COURSE_CAT).join(', ')}),src,fb:true},L);
+  const miss=c.p.filter(p=>!courseDone(A,p)),hold=U.hold&&S.holds[U.hold],full=c.k>=c.n;
+  const list=[{t:c.p.length?c.p.map(p=>trL(miss.includes(p)?(courseNow(A,p)?'rc.pre.now':'rc.pre.no'):'rc.pre.ok',L,{p:p+(COURSE_T[p]?' '+COURSE_T[p]:'')})).join('; '):trL('rc.pre.none',L),cls:miss.length?'no':'yes'},
+    {t:hold?trL('rc.hold',L,{h:trL('hold.'+U.hold,L)}):trL('rc.nohold',L),cls:hold?'no':'yes'},{t:seatsText(c,L),cls:full?'no':'yes'}];
+  const ok=!miss.length&&!hold&&!full,why=[hold?trL('rc.w.hold',L):'',miss.length?trL('rc.w.pre',L,{p:miss.join(', ')}):'',full?trL('rc.w.full',L):''].filter(Boolean).join(' ');
+  bot({title:trL('rc.title',L,{c:code,t:c.t}),text:ok?trL('rc.ok',L,{c:code}):trL('rc.no',L,{c:code})+' '+why,list,after:S.win,src,fb:true},L);
+  const h=hold&&holdHelp(L);if(h)bot(Object.assign({src},h),L)}
 const PERSONAL=['reg','bill','adv','ticket','human','tkstatus','remoff','remon','grades','attend','loans','housing','hstatus','book','mybook'];
 /* personal intents that also work for a staff account with the staff member's own data (library loans) */
 const STAFF_SELF=['loans'];
@@ -716,9 +741,12 @@ const H={
    bot({title:trL('tks.latest',L),list:mine.slice(0,3).map(line),acts,src,fb:true},L)},
  remoff:L=>{setRem(false);fillMenu();sync();bot({text:trL('rem.offc',L)},L)},
  remon:L=>{setRem(true);fillMenu();sync();bot({text:trL('rem.onc',L)},L)},
- reg:L=>{const S=T[L],h=U.hold&&S.holds[U.hold];bot({title:S.regT,text:h?h[0]:S.noHold,
-   list:U.courses.map(x=>({t:fill(x.ok?S.cOk:S.cNo,{c:x.c,p:x.p}),cls:x.ok?'yes':'no'})),
-   after:S.win+(h?' '+h[1]:''),src:S.S.reg,fb:true},L)},
+ /* US5: a course code in the question ("can I register for INF340?") checks that course; otherwise the student's planned courses with their seats */
+ reg:L=>{const code=courseCode(curQ);if(code&&(COURSE_CAT[code]||/regist|enrol|тірк|регистр|запис|зарег/i.test(curQ)))return regCourse(code,L);
+   const S=T[L],h=U.hold&&S.holds[U.hold];bot({title:S.regT,text:h?h[0]:S.noHold,
+   list:U.courses.map(x=>{const m=/^([A-Z]+) (\d+)/.exec(x.c),c=m&&COURSE_CAT[m[1]+m[2]];return{t:fill(x.ok?S.cOk:S.cNo,{c:x.c,p:x.p})+(c?' · '+seatsText(c,L):''),cls:x.ok&&!(c&&c.k>=c.n)?'yes':'no'}}),
+   after:S.win+(h?' '+h[1]:''),src:S.S.reg,fb:true},L);
+   const hh=h&&holdHelp(L);if(hh)bot(Object.assign({src:S.S.reg},hh),L)},
  bill:L=>{const S=T[L],b=U.tuition-U.paid;
    if(U.grant)return bot({text:fill(S.grant,{c:SSC}),list:S.grantL,src:S.S.bill,fb:true},L);
    bot({text:b?fill(S.bill,{b:money(b),d:dmy(U.due)}):S.billPaid,

@@ -320,6 +320,14 @@ async function run(){
   add('US2 S2 staff see the steps in the ticket drawer',/Steps already tried/.test($('s-detail').textContent)&&/University-WiFi/.test($('s-detail').textContent),$('s-detail').textContent.slice(0,300));d.querySelector('#s-detail [data-close]').click();
   await logout();await login('guest');w.location.hash='#pwreset';await sleep(60);audit('visitor · password reset page');
   add('US2 a visitor can open the reset page too',!$('v-pwreset').hidden,'');
+  /* ---------- US5: a course check in the interface ---------- */
+  await logout();await login('249900004');w.show('home');await sleep(60);
+  add('US5 the dashboard of 249900004 shows the Finance hold',/Finance/.test($('stats').textContent),$('stats').textContent.slice(0,120));
+  w.show('chat');w.newChat();w.ask('Can I register for INF390?');await sleep(3200);
+  add('US5 S2 the chat says the hold blocks registration and shows the Finance office with Show on map',/An active hold blocks registration/.test($('log').textContent)&&/To clear the hold, contact Finance/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].some(b=>b.textContent==='Show on map'),lastBot().slice(0,120));
+  audit('student · course check with a hold');
+  await logout();await login('249900002');w.show('chat');w.newChat();w.ask('Can I register for CS201 next semester?');await sleep(2200);
+  add('US5 S1 eligible, with the seats',/Yes, you can register for CS201/.test(lastBot())&&/Seats: 12 free of 40/.test(lastBot()),lastBot().slice(0,120));
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

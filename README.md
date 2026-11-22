@@ -15,7 +15,7 @@ Developed by a student team as part of INF451.
 - Question understanding in plain JavaScript: text normalisation (including Kazakh letters), a synonym, slang and transliteration dictionary per topic ("эдд дроп", "вайфай не ловит", "мен грантпын ба"), typo tolerance (Levenshtein distance) and similarity scoring against every question variant in the knowledge base; confident matches are answered, close ones get "Did you mean…?" buttons, the rest are logged as unanswered
 - Helpful / Not helpful rating under every answer with an optional short comment; each rating is saved with the question, the answer and the time
 - Visitor mode ("Continue as visitor"): general questions, FAQ and the campus map without an account; visitor ratings are stored anonymously, personal features ask the visitor to sign in
-- Personal answers from the signed-in student's data: course registration check (holds and prerequisites), tuition balance and state grant status, advisor appointments
+- Personal answers from the signed-in student's data: course registration check (holds and prerequisites, with the seats of each planned course; a course by its code, "can I register for INF340?" / "CS201 курсына тіркеле аламын ба", gives its prerequisites, holds and free seats of Spring 2027 and says when there are no free seats; a hold comes with the office that clears it: Finance with room, hours and contacts, or the Library), tuition balance and state grant status, advisor appointments
 - FAQ page with search; the chat bot uses the same answers
 - Campus map and room finder: ask "Where is room F305?" (also in Kazakh and Russian) and get building, floor, room type, nearest entrance and a hint; for a number without a building ("room 305") the bot asks which building, and for a near miss ("H1") it suggests the existing room; the room card also says what is nearby ("Canteen, opposite block F")
 - Campus map page: our own simplified drawing of the real campus layout (schematic, not to scale): the (wide) main corridor from south to north with blocks I, H, G, F, E, D and the Library north of D; barrels B1, B2 opposite D and C1, C2 opposite E; the Canteen and Market opposite F; the Print center, Table tennis & chess and an exit to the street opposite G; the Main exit at the north end of the corridor and the South exit at its south end; the lecture halls H01–H03 opposite block H and I109–I111, I209–I211, I309–I311 opposite block I; small entrances between every two neighbouring blocks (D–E, E–F, F–G, G–H, H–I), which are also the nearest entrance of each block; the Medical point between blocks G and H; Student House west of the main building, SDU Life south of it, barrels A1, A2 at the north end; the Security Office (Lost & Found) next to the exit to the street opposite block G. Labels in three languages, a legend (block, lecture hall, service, entrance, separate building); a click on a block, barrel or place opens its card, and the search field takes a room number or a place name
@@ -75,7 +75,7 @@ Status is checked against the QA scenarios in [docs/SPRINTS.md](docs/SPRINTS.md)
 | 1 – General help | US2 IT Issue Self-Help | Done | |
 | 1 – General help | US3 Help Ticket Creation | Done | |
 | 1 – General help | US4 Escalation to Human Staff | Done | |
-| 2 – Personal answers | US5 Course Registration Guidance | Partial | No seat availability; a named course (e.g. CS201) is not checked separately |
+| 2 – Personal answers | US5 Course Registration Guidance | Done | |
 | 2 – Personal answers | US6 Financial Aid & Billing Q&A | Partial | Shows the scholarship status, but no award amount, disbursement date or payment methods |
 | 2 – Personal answers | US7 Advisor Appointment Scheduling | Partial | A slot taken by another student is not detected; there is no advisor calendar |
 | 2 – Personal answers | US8 Multi-Language Support | Done | |
@@ -113,7 +113,7 @@ Password for every account: `demo123`
 | `249900001` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
 | `249900002` | Student | Studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
 | `249900003` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
-| `249900004` | Student | Tuition with an unpaid balance, no holds; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
+| `249900004` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
 | `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found |
 
 The login screen also lists these accounts; click one to fill in the login. **Continue as visitor** opens the chat without an account.

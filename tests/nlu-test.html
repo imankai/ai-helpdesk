@@ -373,7 +373,12 @@ const CASES=[
  ['какие данные обо мне хранятся','mydata'],
  ['менің деректерім','mydata'],
  ['деректерімді жою','mydata'],
- ['delete my data','mydata','visitor']
+ ['delete my data','mydata','visitor'], /* US5 a course by its code */
+ ['can I register for INF340?','reg'],
+ ['Can I register for CS201 next semester?','reg'],
+ ['могу ли я зарегистрироваться на INF340','reg'],
+ ['CS201 курсына тіркеле аламын ба','reg'],
+ ['can I register for INF340?','reg','visitor']
 ];
 const label=r=>r.k==='kb'?(r.e.intent||r.e.id):r.k==='h'||r.k==='guest'?(r.k==='guest'?'guest':r.i):r.k==='dym'?'dym: '+r.list.map(e=>e.intent||e.id).join(', '):r.k;
 /* interface functions from ui.js that replies may reference */
@@ -761,6 +766,18 @@ const QA=[
    mode=null;pendingDesc='Wi-Fi in F305 still drops.';said=[];askOffice('en');const t=st.tickets[0];
    return asked&&t.office==='IT Support'&&t.uid==='249900002'&&t.steps&&t.steps.t==='Wi-Fi'&&t.steps.l.join()===T.en.wifi.join()&&has(said.join(),'self-help steps you already tried (Wi-Fi) are attached')&&presetSteps===null||said.join()}),
  check('US2 a ticket started without self-help has no steps',()=>{U=ACCOUNTS['249900002'];startTicket('en');mode=null;pendingDesc='Other problem';makeTicket('Registrar','en');return !st.tickets[0].steps||'has steps'}),
+ /* US5 course registration */
+ check('US5 S1 no holds, prerequisites done: "Can I register for CS201 next semester?" → eligible, with the seat availability',()=>{const a=run('Can I register for CS201 next semester?','249900002').said;
+   return has(a,'Yes, you can register for CS201')&&has(a,'Prerequisite CS101: done')&&has(a,'Holds: none')&&has(a,'Seats: 12 free of 40')||a}),
+ check('US5 "can I register for INF340?" → the prerequisite MAT301 is in progress and the course is full: the bot says there are no free seats',()=>{const a=run('can I register for INF340?','249900002').said;
+   return has(a,'You cannot register for INF340 now')&&has(a,'Prerequisite MAT301 Statistics: in progress')&&has(a,'all 25 are taken, no free seats')&&has(a,'There are no free seats')||a}),
+ check('US5 S2 an active financial hold (249900004) → cannot register, and the Finance office with room, hours, phone and email',()=>{at(2026,11,25,12);const a=run('Can I register for INF390?','249900004').said;
+   return has(a,'You cannot register for INF390 now')&&has(a,'An active hold blocks registration')&&has(a,'Hold: Finance')&&has(a,'To clear the hold, contact Finance')&&has(a,'F205')&&has(a,'000-00-03')&&has(a,'finance@university.demo')&&lastO.acts[0][0]==='Show on map'||a}),
+ check('US5 the general registration check of a student with a hold also names the office; a library hold points to the Library',()=>{const a=run('Can I register for my courses?','249900004').said,b=run('can I register for INF350?','249900001').said;
+   return has(a,'Finance, unpaid tuition')&&has(a,'Seats:')&&has(a,'To clear the hold, contact Finance')&&has(b,'Hold: Library')&&has(b,'To clear the hold, contact Library')&&has(b,'north of block D')||a+' || '+b}),
+ check('US5 RU / KK, a course not offered, a course taken now or completed',()=>{const a=run('могу ли я зарегистрироваться на INF340','249900002').said,b=run('CS201 курсына тіркеле аламын ба','249900002').said;
+   const c=run('can I register for INF999?','249900002').said,d=run('can I register for INF451?','249900002').said,e=run('can I register for INF310?','249900002').said;
+   return has(a,'Сейчас вы не можете зарегистрироваться на INF340')&&has(a,'все 25 заняты')&&has(b,'Иә, CS201 курсына тіркеле аласыз')&&has(c,'INF999 is not offered')&&has(d,'You are taking INF451')&&has(e,'already completed INF310')||[a,b,c,d,e].map(x=>x.slice(0,90)).join(' || ')}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();
