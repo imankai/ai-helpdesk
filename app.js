@@ -348,14 +348,22 @@ const seedRooms=()=>{const n=Date.now(),b=(id,room,k,from,to,uid,who,np)=>({id,r
   b('rb1','L-102',1,14,16,'249900005','Dana',4),b('rb2','L-205',1,13,17,'249900006','Timur',3),b('rb3','L-101',1,10,12,'249900005','Dana',2),
   b('rb4','L-301',1,9,11,'249900006','Timur',6),b('rb5','L-204',0,10,12,'249900005','Dana',5),b('rb6','I209',0,15,17,'249900006','Timur',4),
   b('rb7','L-204',2,14,16,'249900006','Timur',6),b('rb8','I309',2,12,14,'249900005','Dana',7)]};
-const fresh=()=>({v:5,tickets:seedTickets(),appts:[],convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
+/* ---------- advisor calendar (US7): every advisor meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30; the calendar is shared,
+   so a slot booked by one student is not offered to another. Two slots are already taken by other (fictional) students; dated from today ---------- */
+const ADV_TIMES=['10:30','14:00','15:30'],ADV_DAYS=14;
+function advSlots(){const out=[],d0=clock();d0.setHours(0,0,0,0);
+  for(let k=1;k<=ADV_DAYS;k++){const d=new Date(d0);d.setDate(d0.getDate()+k);if(d.getDay()===2||d.getDay()===4)ADV_TIMES.forEach(t=>{const [h,m]=t.split(':'),x=new Date(d);x.setHours(+h,+m,0,0);out.push(x.getTime())})}
+  return out}
+const seedAppts=()=>{const s=advSlots(),tue=s.find(t=>new Date(t).getDay()===2&&new Date(t).getHours()===14),thu=s.find(t=>new Date(t).getDay()===4&&new Date(t).getHours()===10);
+  return[{who:'249900005',name:'Dana',at:thu,with:'Advisor Aigerim N.',seed:1},{who:'249900006',name:'Timur',at:tue,with:'Advisor Daniyar T.',seed:1}]};
+const fresh=()=>({v:5,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
   lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
   if(s.kb)s.kb=s.kb.filter(e=>e.id!=='p-journalism'&&e.id!=='p-exit');   /* replaced by the main, south and block G exits */
   if(s.kb)seedKb().forEach(e=>{if((e.id==='housing'||e.id==='deans'||e.id==='security'||KB_X.includes(e.kind))&&!s.kb.some(x=>x.id===e.id))s.kb.push(e)});
   /* US25, US26: Lost & Found, live chats and reply templates for data saved before Sprint 7 */
-  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();s.rooms=s.rooms||seedRooms();
+  s.lf=s.lf||lfSeed();s.live=s.live||[];s.tpl=s.tpl||seedTpl();s.rooms=s.rooms||seedRooms();if(!s.appts||!s.appts.some(a=>a.seed))s.appts=(s.appts||[]).concat(seedAppts());
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
@@ -442,12 +450,6 @@ function detect(t){
   if(isKazakh(t)) return 'kk';
   if(/[а-яё]/i.test(t)) return 'ru';
   return /[a-z]/i.test(t)?'en':lastLang;
-}
-function slots(L){
-  const out=[], d=new Date(); d.setHours(0,0,0,0);
-  while(out.length<4){d.setDate(d.getDate()+1);const w=d.getDay();
-    if(w===2||w===4){for(const [h,m] of [[10,30],[14,0]]){const x=new Date(d);x.setHours(h,m);out.push(x)}}}
-  return out.slice(0,4);
 }
 /* dates and times are built here, with weekday names from i18n.js, so every browser shows the same text in EN / KK / RU */
 const fmt=(d,L)=>{const x=new Date(d);return wdName(x.getDay(),L)+', '+dmText(x)+', '+hmText(x)};
@@ -759,9 +761,16 @@ const H={
    if(b)bot({title:trL('pm.title',L),ol:payMethods(L),after:trL('pm.after',L),src:S.S.bill},L)},
  paym:L=>{const b=U.role==='student'&&!U.grant?U.tuition-U.paid:0;
    bot({title:trL('pm.title',L),text:b?fill(T[L].bill,{b:money(b),d:dmy(U.due)}):'',ol:payMethods(L),after:trL('pm.after',L),src:T[L].S.bill,fb:true},L)},
- adv:L=>{const S=T[L],ap=myAppts();
-   if(ap.length){return bot({text:fill(S.hasAppt,{s:fmt(ap[0].at,L)}),src:S.S.adv,fb:true},L)}
-   bot({text:fill(S.adv,{a:U.advisor}),src:S.S.adv,acts:slots(L).map(d=>[fmt(d,L),()=>book(d,L)])},L)},
+ /* US7: the open slots of the student's advisor; a slot named in the question ("Thursday at 2 PM") is booked if it is open */
+ adv:L=>{const S=T[L],ap=myAppts(),src=S.S.adv;
+   if(ap.length){return bot({text:fill(S.hasAppt,{s:fmt(ap[0].at,L)}),src,fb:true},L)}
+   const req=advParse(curQ),open=advOpen(U.advisor),btn=ts=>[fmt(ts,L),()=>book(new Date(ts),L)];
+   if(req!=null){
+     if(!advSlots().includes(req))return bot({text:trL('adv.notslot',L,{a:U.advisor}),src,acts:open.slice(0,4).map(btn)},L);
+     if(!advFree(U.advisor,req)){const nx=advNext(U.advisor,req);return bot({text:trL('adv.busy',L,{s:fmt(req,L)}),after:nx?trL('adv.next',L,{s:fmt(nx,L)}):trL('adv.none',L),src,acts:nx?[btn(nx)]:[]},L)}
+     return book(new Date(req),L)}
+   if(!open.length)return bot({text:trL('adv.none',L),src},L);
+   bot({text:fill(S.adv,{a:U.advisor}),src,acts:open.slice(0,4).map(btn)},L)},
  /* US17: grades card from the signed-in student's own record; a course code in the question ("INF451", "inf 451") shows that course only */
  grades:L=>{const A=U.acad,code=courseCode(curQ),src=trL('gr.src',L),sum=trL('gr.sum',L,{g:A.gpa.toFixed(2),n:A.cr});
    const dl=dmy(GRADE_DL),one=code&&A.courses.find(x=>x.c===code);
@@ -1056,8 +1065,20 @@ function makeTicket(o,L){
   st.tickets.unshift(Object.assign({n,uid:U.login,who:U.name,office:o,desc:pendingDesc||'—',status:'Open',at:Date.now(),priority:'medium',replies:[]},steps?{steps}:{}));save();sync();
   bot({text:fill(T[L].tDone,{n,o}),after:steps?trL('tk.stepsA',L,{t:steps.t}):'',acts:[['My tickets →',()=>show('tickets')]]},L);
 }
-function book(d,L){
-  st.appts=st.appts.filter(a=>a.who!==U.login).concat({who:U.login,at:d.getTime(),with:U.advisor});note(U.login,'appt',{at:d.getTime()});save();sync();
+/* the advisor's calendar: a slot is free when no student has it */
+const advFree=(adv,ts)=>!st.appts.some(a=>a.with===adv&&a.at===ts);
+const advOpen=adv=>advSlots().filter(ts=>advFree(adv,ts));
+const advNext=(adv,ts)=>{const o=advOpen(adv);return o.find(x=>x>ts)||o[0]||null};
+/* "Thursday at 2 PM", "в четверг в 14:00", "бейсенбі 14:00": the next such weekday (from tomorrow) at that time */
+function advParse(t){const w=DAYRE.find(([,re])=>re.test(t)),m=RB_TIME.exec(t);if(!w||!m)return null;
+  let h=+(m[1]||m[3]||m[5]);const mi=m[2]?+m[2]:0,pm=(m[4]||m[6]||'').toLowerCase();if(pm==='pm'&&h<12)h+=12;
+  const d=clock();d.setHours(0,0,0,0);d.setDate(d.getDate()+(((w[0]-d.getDay()+7)%7)||7));d.setHours(h,mi,0,0);return d.getTime()}
+/* booking reads the newest data of all tabs first: a slot taken a moment ago by another student is refused with the next open slot */
+function book(d,L){stFresh();const S=T[L],ts=d.getTime();
+  if(myAppts().length)return bot({text:fill(S.hasAppt,{s:fmt(myAppts()[0].at,L)}),src:S.S.adv},L);
+  if(!advFree(U.advisor,ts)){const nx=advNext(U.advisor,ts);
+    return bot({text:trL('adv.gone',L,{s:fmt(ts,L)}),after:nx?trL('adv.next',L,{s:fmt(nx,L)}):trL('adv.none',L),src:S.S.adv,acts:nx?[[fmt(nx,L),()=>book(new Date(nx),L)]]:[]},L)}
+  st.appts=st.appts.filter(a=>a.who!==U.login).concat({who:U.login,name:U.name,at:ts,with:U.advisor});note(U.login,'appt',{at:d.getTime()});save();sync();
   bot({text:fill(T[L].booked,{s:fmt(d,L),a:U.advisor}),after:remOn()?'':trL('rem.offnote',L),src:T[L].S.adv},L);
 }
 /* "Talk to staff" (US4, US26): within the Help Desk live chat hours the student joins the queue of the staff Live chats section

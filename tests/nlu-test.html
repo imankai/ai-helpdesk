@@ -795,6 +795,21 @@ const QA=[
    return has(a,'450 000 ₸')&&has(a,'05.11.2026')&&has(a,'How to pay tuition')&&has(a,'Student Portal → Billing → Pay')&&has(a,'Bank transfer by the invoice')&&has(a,'room F205')&&has(a,'No bank details are given')&&!/IBAN|KZ\d{2}|BIK|БИК/.test(a)||a}),
  check('US6 "how can I pay" / "как оплатить" / "қалай төлеуге болады": the methods (with the balance for a student), also for a visitor',()=>{const a=run('how can I pay','249900004').said,b=run('как оплатить обучение','249900002').said,c=run('қалай төлеуге болады','visitor').said;
    return has(a,'350 000 ₸')&&has(a,'Bank transfer')&&has(b,'Онлайн картой')&&!has(b,'₸')&&has(c,'Finance бөліміндегі терминалда')||[a,b,c].join(' || ')}),
+ /* US7 advisor calendar (Wednesday 25.11.2026: the slots are Thu 26.11, Tue 01.12, Thu 03.12, Tue 08.12) */
+ check('US7 S1 the advisor has an open slot on Thursday at 2 PM → "book it" → booked, on the advisor\'s calendar, with a confirmation',()=>{at(2026,11,25,12);const n0=st.appts.length;
+   const a=run('Book a meeting with my advisor on Thursday at 2 PM','249900003').said,ts=new Date(2026,10,26,14,0).getTime(),ap=st.appts.find(x=>x.who==='249900003');
+   return st.appts.length===n0+1&&ap.at===ts&&ap.with==='Advisor Aigerim N.'&&!advFree('Advisor Aigerim N.',ts)&&!advOpen('Advisor Aigerim N.').includes(ts)&&has(a,'Booked: Thu, 26.11, 14:00 with Advisor Aigerim N.')||a}),
+ check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);const dana=st.appts.find(x=>x.who==='249900005'),off=run('Book an advisor meeting','249900002').said,acts=lastO.acts.map(x=>x[0]);
+   const a=run('book my advisor on '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(dana.at).getDay()]+' at 10:30','249900002').said;
+   return dana.with==='Advisor Aigerim N.'&&!acts.includes(fmt(dana.at,'en'))&&!acts.includes(fmt(new Date(2026,10,26,14,0),'en'))&&(advSlots().includes(dana.at)?has(a,'is already taken by another student')&&has(a,'The next open slot'):true)||off+' || '+a}),
+ check('US7 S2 two students choose the same advisor slot at nearly the same time: the second gets "no longer available" and the next open slot',()=>{at(2026,11,25,12);
+   run('Book an advisor meeting','249900001');const fa=lastO.acts[0][1],sa=lastO.acts[0][0];run('Book an advisor meeting','249900004');const fb=lastO.acts[0][1],sb=lastO.acts[0][0];
+   U=ACCOUNTS['249900001'];fa();U=ACCOUNTS['249900004'];said=[];fb();const b=said.join(),nx=lastO.acts[0][0];
+   const n=st.appts.filter(x=>x.with==='Advisor Daniyar T.'&&fmt(x.at,'en')===sa).length;
+   return sa===sb&&n===1&&st.appts.some(x=>x.who==='249900001'&&fmt(x.at,'en')===sa)&&!st.appts.some(x=>x.who==='249900004')&&has(b,'is no longer available: another student booked it')&&has(b,'The next open slot')&&nx!==sa||b}),
+ check('US7 a time that is not a slot lists the open slots; booking in Russian by weekday and time',()=>{at(2026,11,25,12);const a=run('advisor meeting on Friday at 12:00','249900004').said;const na=lastO.acts.length;
+   st.appts=st.appts.filter(x=>x.who!=='249900002');const b=run('запишите меня к эдвайзеру в четверг в 15:30','249900002').said;
+   return has(a,'meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30')&&na>0&&has(b,'Записал: Чт, 26.11, 15:30')||a+' || '+b}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

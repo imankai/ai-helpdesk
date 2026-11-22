@@ -90,6 +90,7 @@
       <button id="nav-staff" class="only-staff" data-view="staff"><span data-i18n="nav.board">Ticket board</span> <span class="count" id="c-s">0</span></button>
       <button id="nav-review" class="only-staff" data-view="review"><span data-i18n="nav.review">Review queue</span> <span class="count" id="c-r">0</span></button>
       <button id="nav-analytics" class="only-staff" data-view="analytics" data-i18n="nav.analytics">Analytics</button>
+      <button id="nav-advcal" class="only-staff" data-view="advcal" data-i18n="nav.advcal">Advisor calendar</button>
       <button id="nav-kb" class="only-staff" data-view="kb" data-i18n="nav.kb">Knowledge base</button>
       <button id="nav-ann" class="only-staff" data-view="ann" data-i18n="nav.ann">Announcements</button>
       <button id="nav-att" class="only-staff" data-view="att" data-i18n="nav.att">Attendance (demo)</button>
@@ -241,6 +242,15 @@
         <h2 data-i18n="ap.title">Appointments</h2>
         <p class="hint" data-i18n="ap.hint">Advisor meetings booked from the chat. You get a reminder one hour before.</p>
         <div id="appts"></div>
+      </div>
+    </section>
+
+    <!-- US7: the shared calendar of the advisors -->
+    <section class="view page" id="v-advcal" hidden>
+      <div class="wrap">
+        <h2 data-i18n="ac.title">Advisor calendar</h2>
+        <p class="hint" data-i18n="ac.hint">Slots of every advisor for the next two weeks.</p>
+        <div id="ac" class="duo"></div>
       </div>
     </section>
 

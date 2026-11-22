@@ -805,3 +805,6 @@ html.a11y-contrast .mdpol,html.a11y-contrast .mddel{border:1px solid var(--ink)}
 .steps ol{margin:4px 0 0;padding-left:20px}
 .wrap.narrow{max-width:560px}
 #pw-msg.bad{border-left-color:var(--alert);background:var(--alert-soft);color:var(--alert)}
+/* ---------- US7: advisor calendar ---------- */
+#ac tr.taken td{background:var(--surface2)}
+#ac td small{color:var(--muted)}

@@ -784,6 +784,18 @@ const D={
  'pm.3':["By card at the terminal of the Finance office, room {r}, Mon–Fri {a}–{b}.","Finance бөліміндегі терминалда картамен, {r} бөлме, дс–жм {a}–{b}.","Картой в терминале отдела Finance, кабинет {r}, пн–пт {a}–{b}."],
  'pm.after':["No bank details are given in the chat: the invoice in the Student Portal has them. Never send card data in the chat.","Чатта банк деректемелері берілмейді: олар Student Portal-дағы шотта бар. Карта деректерін чатқа ешқашан жібермеңіз.","Банковские реквизиты в чате не даются: они есть в счёте в Student Portal. Никогда не отправляйте данные карты в чат."],
  'i.paym':["Payment methods","Төлем тәсілдері","Способы оплаты"],
+ /* US7 advisor calendar */
+ 'adv.notslot':["{a} meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30. Open slots:","{a} студенттермен сейсенбі мен бейсенбіде 10:30, 14:00 және 15:30-да кездеседі. Бос уақыттар:","{a} принимает студентов во вторник и четверг в 10:30, 14:00 и 15:30. Свободное время:"],
+ 'adv.busy':["{s} is already taken by another student.","{s} уақытын басқа студент алып қойған.","{s} уже занято другим студентом."],
+ 'adv.gone':["Sorry, {s} is no longer available: another student booked it a moment ago.","Кешіріңіз, {s} енді бос емес: оны жаңа ғана басқа студент алды.","Извините, {s} больше недоступно: его только что занял другой студент."],
+ 'adv.next':["The next open slot: {s}.","Келесі бос уақыт: {s}.","Ближайшее свободное время: {s}."],
+ 'adv.none':["Your advisor has no open slots in the next two weeks. Write to the Student Service Center.","Кеңесшіңіздің алдағы екі аптада бос уақыты жоқ. Студенттерге қызмет көрсету орталығына жазыңыз.","У эдвайзера нет свободного времени в ближайшие две недели. Напишите в Центр обслуживания студентов."],
+ 'nav.advcal':["Advisor calendar","Кеңесшілер күнтізбесі","Календарь эдвайзеров"],
+ 'ac.title':["Advisor calendar","Кеңесшілер күнтізбесі","Календарь эдвайзеров"],
+ 'ac.hint':["Slots of every advisor for the next two weeks (Tuesday and Thursday). Booked slots are not offered to other students.","Алдағы екі аптадағы әр кеңесшінің уақыттары (сейсенбі мен бейсенбі). Брондалған уақыт басқа студенттерге ұсынылмайды.","Время каждого эдвайзера на две недели вперёд (вторник и четверг). Занятые слоты другим студентам не предлагаются."],
+ 'ac.slot':["Slot","Уақыт","Время"],
+ 'ac.free':["Free","Бос","Свободно"],
+ 'ac.who':["Student","Студент","Студент"],
  'sb.s7':["Sprint 7 — Campus services and privacy","Sprint 7 — Кампус қызметтері және құпиялылық","Спринт 7 — Сервисы кампуса и приватность"],
  /* ---------- US25 Lost & Found ---------- */
  'sv.security':["Security Office · Lost & Found","Күзет қызметі · Lost & Found","Служба безопасности · Lost & Found"],

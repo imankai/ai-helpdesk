@@ -334,6 +334,14 @@ async function run(){
   await logout();await login('249900001');w.show('chat');w.newChat();w.ask('How much do I still owe and when is it due?');await sleep(3400);
   add('US6 S2 balance, deadline and the payment methods',/450\s000\s₸/.test($('log').textContent)&&/How to pay tuition/.test(lastBot())&&d.querySelectorAll('#log .row:last-child ol li').length===3,lastBot().slice(0,160));
   audit('student · billing with payment methods');
+  /* ---------- US7: booking an advisor slot and the staff Advisor calendar ---------- */
+  w.clock=()=>new Date();await logout();await login('249900002');w.show('chat');w.newChat();w.ask('Book an advisor meeting');await sleep(2200);
+  const u7b=d.querySelector('#log .row:last-child .acts button'),u7s=u7b?u7b.textContent:'';u7b&&u7b.click();await sleep(1700);
+  add('US7 S1 the student picks an open slot and gets a confirmation; it is in Appointments',/Booked:/.test(lastBot())&&lastBot().includes(u7s),lastBot().slice(0,120));
+  await logout();await login('staff');w.show('advcal');await sleep(60);
+  const u7row=[...d.querySelectorAll('#ac tr')].find(r=>r.textContent.includes(u7s)&&r.textContent.includes('Imangali'));
+  add('US7 S1 the booking appears on the advisor calendar of staff (Advisor Aigerim N.), and the slots of other students are shown as taken',!!u7row&&/Dana/.test($('ac').textContent)&&/Timur/.test($('ac').textContent),u7s);
+  audit('staff · advisor calendar');
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';
