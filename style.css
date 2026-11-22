@@ -798,3 +798,10 @@ html.a11y-contrast .lcl,html.a11y-contrast .lci small,html.a11y-contrast .tpli s
 .mddel .hint{margin:0}
 @media (max-width:560px){.bkt thead{display:none}.bkt,.bkt tbody,.bkt tr,.bkt td{display:block;width:100%}.bkt tr{border-bottom:1px solid var(--line);padding:8px 0}.bkt td{border:0;padding:3px 0}.bkt td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}.bkt td.bka{white-space:normal}.bkt td.bka .hiconfirm{min-width:0}}
 html.a11y-contrast .mdpol,html.a11y-contrast .mddel{border:1px solid var(--ink)}
+
+/* ---------- US2: self-help steps in a ticket, password reset page ---------- */
+.steps{margin-top:8px;padding:8px 12px;border-left:3px solid var(--info);background:var(--info-soft);font-size:14px}
+.steps b{color:var(--info-ink)}
+.steps ol{margin:4px 0 0;padding-left:20px}
+.wrap.narrow{max-width:560px}
+#pw-msg.bad{border-left-color:var(--alert);background:var(--alert-soft);color:var(--alert)}

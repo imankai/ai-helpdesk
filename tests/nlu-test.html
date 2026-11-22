@@ -752,6 +752,15 @@ const QA=[
    return trL('wd.short','kk').split('|').join()==='Жс,Дс,Сс,Ср,Бс,Жм,Сн'&&trL('wd.short','ru').split('|').join()==='Вс,Пн,Вт,Ср,Чт,Пт,Сб'&&
      fmt(d,'kk')==='Дс, 23.11, 14:05'&&fmt(d,'ru')==='Пн, 23.11, 14:05'&&fmt(d,'en')==='Mon, 23.11, 14:05'&&dayText(d,'kk')==='Дс, 23.11.2026'&&has(kk,'дүйсенбі')&&has(ru,'понедельник')&&
      monName(10,'kk')==='қар'&&monName(10,'ru')==='ноя'&&dtL(d,'kk')==='23.11.2026, 14:05'&&!/Mon|Sun|Sat|Monday|Nov/.test(kk+ru)||kk+' || '+ru}),
+ /* US2 IT self-help */
+ check('US2 S1 "I forgot my password, what do I do?" → steps and a Reset password button to the self-service page; the bot never asks for the password',()=>{const a=run('I forgot my password, what do I do?').said,o=outs[0];
+   return has(a,'Forgot password')&&has(a,'Never type your password in the chat')&&o.acts[0][0]==='Reset password'&&!/(type|send|tell me|write) (me )?your (current |old )?password(?! in the chat)/i.test(a)||a}),
+ check('US2 S1 RU / KK: the same in the language of the question',()=>{const a=run('забыл пароль от портала').said,b=run('құпиясөзімді ұмыттым').said;
+   return has(a,'Никогда не пишите пароль в чат')&&outs.length&&has(b,'Құпиясөзіңізді чатқа ешқашан жазбаңыз')||a+' || '+b}),
+ check('US2 S2 Wi-Fi steps did not help → the IT Support ticket contains the steps already tried',()=>{U=ACCOUNTS['249900002'];said=[];startTicket('en','IT Support',{t:'Wi-Fi',l:T.en.wifi});const asked=mode==='desc';
+   mode=null;pendingDesc='Wi-Fi in F305 still drops.';said=[];askOffice('en');const t=st.tickets[0];
+   return asked&&t.office==='IT Support'&&t.uid==='249900002'&&t.steps&&t.steps.t==='Wi-Fi'&&t.steps.l.join()===T.en.wifi.join()&&has(said.join(),'self-help steps you already tried (Wi-Fi) are attached')&&presetSteps===null||said.join()}),
+ check('US2 a ticket started without self-help has no steps',()=>{U=ACCOUNTS['249900002'];startTicket('en');mode=null;pendingDesc='Other problem';makeTicket('Registrar','en');return !st.tickets[0].steps||'has steps'}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

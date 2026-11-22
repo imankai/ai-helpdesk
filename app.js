@@ -688,10 +688,12 @@ function kbAnswer(e,L){const d=kbData(e),S=T[L],lines=d.a[L].split('\n').map(s=>
   const of=OFFICE_INFO[e.id];
   if(of){const s=officeState(of,L);o.list=officeRows(of,L);o.after=s.text;
     o.acts=[[trL('cm.map',L),()=>openMap(of.place||of.room)]].concat(!s.open&&U.role==='student'?[[S.mkT,()=>startTicket(L,OFFICES.includes(of.name)?of.name:null)]]:[])}
+  /* US2: the password answer links to the self-service reset page and never asks for the password */
+  if(e.intent==='pw'){o.after=trL('pw.never',L);o.acts=[[trL('pw.btn',L),()=>show('pwreset')]]}
   if(e.id==='offices')o.list=Object.values(OFFICE_INFO).map(x=>trL(x.place?'of.linep':'of.line',L,{n:x.name,r:x.room,w:x.place&&trL('sv.'+x.place+'.w',L),a:x.open+':00',b:x.close+':00'}));
   bot(o,L);
   /* IT self-help keeps its "Did this help?" step with a ticket for IT Support */
-  if(it)later(()=>bot({text:S.helped,acts:[[S.yes,()=>bot({text:S.yesR},L)],[S.no,()=>bot({text:S.noR,acts:[[S.mkT,()=>startTicket(L,'IT Support')],[S.talk,()=>human(L)]]},L)]]},L),250)}
+  if(it)later(()=>bot({text:S.helped,acts:[[S.yes,()=>bot({text:S.yesR},L)],[S.no,()=>bot({text:S.noR,acts:[[S.mkT,()=>startTicket(L,'IT Support',{t:d.q[L][0],l:lines})],[S.talk,()=>human(L)]]},L)]]},L),250)}
 function officeRows(of,L){const r=CAMPUS.get(of.room);
   /* an office that is a place of the map (the Security Office) has no room number: its place and where it is */
   return(of.place?[trL('of.place',L,{p:trL('sv.'+of.place,L),w:trL('sv.'+of.place+'.w',L)})]:[trL('of.room',L,{r:of.room,b:r.b,f:r.f}),trL('cm.ent',L)+': '+trL('cm.ent.'+r.b,L)])
@@ -1005,15 +1007,18 @@ function roomCard(id,L){const r=CAMPUS.get(id),rows=[];
 let presetOffice=null;
 /* personal features: a visitor is asked to sign in; staff in Test assistant are told it needs a student account */
 const guestOnly=L=>U.role==='staff'?bot({text:trL('test.only',L)},L):bot({text:trL('g.only',L),acts:[[trL('guest.exit',L),toLogin]]},L);
-function startTicket(L,office){if(U.role!=='student')return guestOnly(L);presetOffice=office||null;mode='desc';bot({text:T[L].tAsk},L);$('q').focus()}
+/* steps: the self-help steps the student already tried (US2), attached to the IT Support ticket */
+let presetSteps=null;
+function startTicket(L,office,steps){if(U.role!=='student')return guestOnly(L);presetOffice=office||null;presetSteps=steps||null;mode='desc';bot({text:T[L].tAsk},L);$('q').focus()}
 function askOffice(L){
   if(presetOffice) return makeTicket(presetOffice,L);
   bot({text:T[L].tOff,acts:OFFICES.map(o=>[o,()=>makeTicket(o,L)])},L);
 }
 function makeTicket(o,L){
   const n=Math.max(10225,...st.tickets.map(t=>t.n))+1;
-  st.tickets.unshift({n,uid:U.login,who:U.name,office:o,desc:pendingDesc||'—',status:'Open',at:Date.now(),priority:'medium',replies:[]});save();sync();
-  bot({text:fill(T[L].tDone,{n,o}),acts:[['My tickets →',()=>show('tickets')]]},L);
+  const steps=presetSteps;presetSteps=null;
+  st.tickets.unshift(Object.assign({n,uid:U.login,who:U.name,office:o,desc:pendingDesc||'—',status:'Open',at:Date.now(),priority:'medium',replies:[]},steps?{steps}:{}));save();sync();
+  bot({text:fill(T[L].tDone,{n,o}),after:steps?trL('tk.stepsA',L,{t:steps.t}):'',acts:[['My tickets →',()=>show('tickets')]]},L);
 }
 function book(d,L){
   st.appts=st.appts.filter(a=>a.who!==U.login).concat({who:U.login,at:d.getTime(),with:U.advisor});note(U.login,'appt',{at:d.getTime()});save();sync();

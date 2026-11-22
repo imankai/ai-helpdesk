@@ -298,6 +298,28 @@ async function run(){
     const out=[...d.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
     add('Phone (390 px): student · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
   F.width=1200;
+  /* ---------- US2: password reset page and self-help steps in the IT ticket ---------- */
+  w.clock=()=>new Date();await logout();await login('249900003');w.show('chat');w.newChat();
+  w.ask('I forgot my password, what do I do?');await sleep(2200);
+  const pwb=[...d.querySelectorAll('#log .acts button')].find(b=>b.textContent==='Reset password');
+  add('US2 S1 the password answer has the steps, "never type your password" and a Reset password button',!!pwb&&/Never type your password in the chat/.test($('log').textContent),'no button');
+  pwb&&pwb.click();await sleep(60);
+  add('US2 S1 Reset password opens the self-service page inside the site; it has no password field',!$('v-pwreset').hidden&&!d.querySelector('#v-pwreset input[type=password]')&&!!$('pw-id'),'');
+  audit('student · password reset page');
+  $('pw-id').value='12';$('pw-form').requestSubmit();await sleep(30);const bad=/9-digit/.test($('pw-msg').textContent);
+  $('pw-id').value='249900003';$('pw-form').requestSubmit();await sleep(30);
+  add('US2 the reset page checks the ID and says a link was sent, without telling whether the ID exists',bad&&/If this ID is registered, a reset link has been sent/.test($('pw-msg').textContent),$('pw-msg').textContent);
+  w.show('chat');w.ask('Wi-Fi does not work');await sleep(3000);
+  const u2tk0=JSON.parse(localStorage.getItem('hd-state')).tickets.length;
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='No').click();await sleep(1600);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Create a ticket').click();await sleep(1600);
+  $('q').value='The Wi-Fi in my room still drops every few minutes.';$('form').requestSubmit();await sleep(2200);
+  const u2tk=JSON.parse(localStorage.getItem('hd-state')).tickets[0];w.show('tickets');await sleep(60);
+  add('US2 S2 Wi-Fi steps → "No" → ticket for IT Support with the steps already tried (in the ticket list too)',JSON.parse(localStorage.getItem('hd-state')).tickets.length===u2tk0+1&&u2tk.office==='IT Support'&&u2tk.steps&&u2tk.steps.l.length===3&&/University-WiFi/.test(d.querySelector('#tk-'+u2tk.n+' .steps').textContent)&&/attached to the ticket/.test($('log').textContent),u2tk?JSON.stringify(u2tk.steps):'no ticket');
+  await logout();await login('staff');w.show('staff');d.querySelector('#s-board [data-n="'+u2tk.n+'"]').click();await sleep(60);
+  add('US2 S2 staff see the steps in the ticket drawer',/Steps already tried/.test($('s-detail').textContent)&&/University-WiFi/.test($('s-detail').textContent),$('s-detail').textContent.slice(0,300));d.querySelector('#s-detail [data-close]').click();
+  await logout();await login('guest');w.location.hash='#pwreset';await sleep(60);audit('visitor · password reset page');
+  add('US2 a visitor can open the reset page too',!$('v-pwreset').hidden,'');
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

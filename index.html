@@ -244,6 +244,19 @@
       </div>
     </section>
 
+    <!-- US2: demo self-service password reset (no password is ever typed here or in the chat) -->
+    <section class="view page" id="v-pwreset" hidden>
+      <div class="wrap narrow">
+        <h2 data-i18n="pw.title">Reset password (demo)</h2>
+        <p class="hint" data-i18n="pw.hint">Self-service password reset.</p>
+        <form class="attform" id="pw-form" novalidate>
+          <label class="fld"><span data-i18n="pw.id">Student ID</span><input id="pw-id" inputmode="numeric" autocomplete="username" maxlength="9"></label>
+          <div class="btns"><button type="submit" class="primary" data-i18n="pw.send">Send reset link</button></div>
+          <p class="attmsg" id="pw-msg" role="status" hidden></p>
+        </form>
+      </div>
+    </section>
+
     <!-- US27: the student's study room bookings -->
     <section class="view page" id="v-bookings" hidden>
       <div class="wrap">

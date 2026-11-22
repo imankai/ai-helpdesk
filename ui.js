@@ -7,10 +7,10 @@ const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n
   n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
 
 /* ---------- views ---------- */
-const VIEWS=['home','chat','history','tickets','appts','bookings','mydata','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
+const VIEWS=['pwreset','home','chat','history','tickets','appts','bookings','mydata','campus','faq','staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','about','denied'];
 /* each view is linked to #name in the address; staff-only views show "Access denied" to anyone else and render no data for them */
 const STAFF_VIEWS=['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound'];
-const ROLE_VIEWS={student:['home','chat','history','tickets','appts','bookings','mydata','campus','faq','about'],guest:['chat','history','mydata','campus','faq','about'],staff:STAFF_VIEWS.concat('chat','history','mydata','campus','faq','about')};
+const ROLE_VIEWS={student:['pwreset','home','chat','history','tickets','appts','bookings','mydata','campus','faq','about'],guest:['pwreset','chat','history','mydata','campus','faq','about'],staff:STAFF_VIEWS.concat('pwreset','chat','history','mydata','campus','faq','about')};
 const isStaff=()=>U&&U.role==='staff';
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 /* priority and SLA: first reply is due 24 h after creation; tickets that are resolved or already answered have no SLA */
@@ -45,7 +45,7 @@ function sync(){
   renderHome(mine,ap);
   $('tickets').innerHTML=mine.length?'<div class="tw"><table><thead><tr><th>'+tr('th.ticket')+'</th><th>'+tr('th.office')+'</th><th>'+tr('th.problem')+'</th><th>'+tr('th.created')+'</th><th>'+tr('th.status')+'</th></tr></thead><tbody>'+
     mine.map(t=>{const r=(t.replies||[]).slice(-1)[0];
-      return '<tr id="tk-'+t.n+'"><td class="mono">#'+t.n+'</td><td>'+esc(t.office)+'</td><td>'+esc(t.desc)+(r?'<div class="reply-note"><b>'+tr('tk.reply')+'</b> '+esc(r.text)+'</div>':'')+rateBlock(t)+'</td><td>'+dmyText(new Date(t.at))+'</td><td>'+chip(t.status)+'</td></tr>'}).join('')+'</tbody></table></div>'
+      return '<tr id="tk-'+t.n+'"><td class="mono">#'+t.n+'</td><td>'+esc(t.office)+'</td><td>'+esc(t.desc)+stepsBlock(t)+(r?'<div class="reply-note"><b>'+tr('tk.reply')+'</b> '+esc(r.text)+'</div>':'')+rateBlock(t)+'</td><td>'+dmyText(new Date(t.at))+'</td><td>'+chip(t.status)+'</td></tr>'}).join('')+'</tbody></table></div>'
     :'<div class="empty">'+tr('tk.none')+'</div>';
   $('appts').innerHTML=ap.length?'<div class="tw"><table><thead><tr><th>'+tr('th.when')+'</th><th>'+tr('th.with')+'</th><th>'+tr('th.rem')+'</th><th></th></tr></thead><tbody>'+
     ap.map(a=>'<tr id="ap-'+a.at+'"><td>'+fmt(a.at,ui)+'</td><td>'+esc(a.with)+'</td><td>'+tr(remOn()?'ap.before':'rem.offs')+'</td><td><button class="link" data-cancel="'+st.appts.indexOf(a)+'">'+tr('ap.cancel')+'</button></td></tr>').join('')+'</tbody></table></div>'
@@ -223,6 +223,11 @@ $('hi').onclick=e=>{const it=e.target.closest('[data-conv]');if(it){hiSel=it.dat
     const p=document.createElement('p');p.className='hicount';p.setAttribute('role','status');p.textContent=tr('hi.deleted');$('hi').prepend(p)}};
 $('new-chat').onclick=()=>{newChat();$('q').focus()};
 
+/* US2: self-help steps the student tried before the ticket */
+const stepsBlock=t=>t.steps?'<div class="steps"><b>'+esc(tr('tk.steps',{t:t.steps.t}))+'</b><ol>'+t.steps.l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></div>':'';
+/* US2: demo self-service password reset; only the student ID is asked, never a password, and the answer does not reveal whether the ID exists */
+$('pw-form').onsubmit=e=>{e.preventDefault();const v=$('pw-id').value.trim(),m=$('pw-msg');
+  m.textContent=tr(/^\d{9}$/.test(v)?'pw.sent':'pw.err');m.hidden=false;m.classList.toggle('bad',!/^\d{9}$/.test(v));if(/^\d{9}$/.test(v))$('pw-id').value=''};
 /* ---------- rating of resolved tickets ---------- */
 function rateBlock(t){
   if(t.status!=='Resolved')return '';
@@ -292,7 +297,7 @@ function detail(t){
     '<div class="meta"><span>'+tr('d.student')+': <b>'+esc(t.who)+'</b> · ID '+esc(t.uid||'')+'</span><span>'+tr('th.office')+': <b>'+esc(t.office)+'</b></span><span>'+tr('th.created')+': <b>'+dt(t.at)+'</b></span>'+(slaOpen(t)?'<span>'+tr('sla.due')+': '+slaLabel(t)+'</span>':'')+'</div>'+
     '<div class="selrow"><label class="fld inline" for="s-prio">'+tr('prio.label')+'<select id="s-prio">'+PRIO.map(p=>'<option value="'+p+'"'+(p===prio(t)?' selected':'')+'>'+tr('prio.'+p)+'</option>').join('')+'</select></label>'+
     '<label class="fld inline" for="s-status">'+tr('th.status')+'<select id="s-status">'+STATUS.map(s=>'<option value="'+s+'"'+(s===t.status?' selected':'')+'>'+tr('st.'+s)+'</option>').join('')+'</select></label></div>'+
-    '<div class="thread"><div class="msg"><b>'+esc(t.who)+'</b><span>'+dt(t.at)+'</span><p>'+esc(t.desc)+'</p></div>'+
+    '<div class="thread"><div class="msg"><b>'+esc(t.who)+'</b><span>'+dt(t.at)+'</span><p>'+esc(t.desc)+'</p>'+stepsBlock(t)+'</div>'+
     (t.replies||[]).map(r=>'<div class="msg staff"><b>'+tr('d.staff')+'</b><span>'+dt(r.at)+'</span><p>'+esc(r.text)+'</p></div>').join('')+'</div>'+
     (t.rating?'<div class="rated"><b>'+tr('rate.theirs')+'</b> <span class="stars">'+stars(t.rating.stars)+'</span>'+(t.rating.comment?'<p>'+esc(t.rating.comment)+'</p>':'')+'</div>':'')+
     '<form id="s-form"><label class="fld" for="reply">'+tr('d.reply')+'<textarea id="reply" required placeholder="'+esc(tr('d.ph'))+'"></textarea></label>'+
@@ -835,7 +840,7 @@ $('den-back').onclick=()=>show(homeView());
 const SPRINTS=[{n:1,d:'25.09.2026'},{n:2,d:'09.10.2026',days:10},{n:3,d:'23.10.2026'},{n:4,d:'06.11.2026'},{n:5,d:'20.11.2026'},{n:6,d:'04.12.2026'},{n:7,d:'18.12.2026'}];
 const STORIES=[
   {id:'US1',t:'FAQ Instant Answers',s:1,p:3,st:'Done'},
-  {id:'US2',t:'IT Issue Self-Help',s:1,p:4,st:'Partial'},
+  {id:'US2',t:'IT Issue Self-Help',s:1,p:4,st:'Done'},
   {id:'US3',t:'Help Ticket Creation',s:1,p:3,st:'Done'},
   {id:'US4',t:'Escalation to Human Staff',s:1,p:4,st:'Done'},
   {id:'US5',t:'Course Registration Guidance',s:2,o:'Kamshat',p:7,st:'Partial',day:7},

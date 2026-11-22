@@ -744,6 +744,17 @@ const D={
  'wd.short':["Sun|Mon|Tue|Wed|Thu|Fri|Sat","Жс|Дс|Сс|Ср|Бс|Жм|Сн","Вс|Пн|Вт|Ср|Чт|Пт|Сб"],
  'wd.long':["Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday","жексенбі|дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі","воскресенье|понедельник|вторник|среда|четверг|пятница|суббота"],
  'mon.short':["Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec","қаң|ақп|нау|сәу|мам|мау|шіл|там|қыр|қаз|қар|жел","янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек"],
+ /* US2 password reset and self-help steps */
+ 'pw.btn':["Reset password","Құпиясөзді қалпына келтіру","Сбросить пароль"],
+ 'pw.never':["Never type your password in the chat: the Help Desk never asks for it.","Құпиясөзіңізді чатқа ешқашан жазбаңыз: Help Desk оны ешқашан сұрамайды.","Никогда не пишите пароль в чат: Help Desk никогда его не спрашивает."],
+ 'pw.title':["Reset password (demo)","Құпиясөзді қалпына келтіру (демо)","Сброс пароля (демо)"],
+ 'pw.hint':["Self-service password reset of the Student Portal. Enter your student ID and we send a reset link to your university email. You are never asked for your old password here or in the chat. Demo: no email is sent.","Student Portal құпиясөзін өзіңіз қалпына келтіру. Студенттік ID енгізіңіз, біз университеттік поштаңызға сілтеме жібереміз. Мұнда да, чатта да ескі құпиясөз сұралмайды. Демо: хат жіберілмейді.","Самостоятельный сброс пароля Student Portal. Введите студенческий ID, и мы отправим ссылку для сброса на университетскую почту. Старый пароль здесь и в чате никогда не спрашивается. Демо: письмо не отправляется."],
+ 'pw.id':["Student ID","Студенттік ID","Студенческий ID"],
+ 'pw.send':["Send reset link","Сілтеме жіберу","Отправить ссылку"],
+ 'pw.sent':["If this ID is registered, a reset link has been sent to the university email linked to it. Open it and set a new password. (Demo: nothing is sent.)","Егер бұл ID тіркелген болса, оған байланысты университеттік поштаға сілтеме жіберілді. Оны ашып, жаңа құпиясөз орнатыңыз. (Демо: ештеңе жіберілмейді.)","Если этот ID зарегистрирован, ссылка для сброса отправлена на привязанную университетскую почту. Откройте её и задайте новый пароль. (Демо: ничего не отправляется.)"],
+ 'pw.err':["Enter your 9-digit student ID.","9 таңбалы студенттік ID енгізіңіз.","Введите 9-значный студенческий ID."],
+ 'tk.steps':["Steps already tried ({t}):","Орындалған қадамдар ({t}):","Уже выполненные шаги ({t}):"],
+ 'tk.stepsA':["The self-help steps you already tried ({t}) are attached to the ticket.","Сіз орындаған қадамдар ({t}) өтінімге қосылды.","Шаги, которые вы уже выполнили ({t}), приложены к заявке."],
  'sb.s7':["Sprint 7 — Campus services and privacy","Sprint 7 — Кампус қызметтері және құпиялылық","Спринт 7 — Сервисы кампуса и приватность"],
  /* ---------- US25 Lost & Found ---------- */
  'sv.security':["Security Office · Lost & Found","Күзет қызметі · Lost & Found","Служба безопасности · Lost & Found"],
