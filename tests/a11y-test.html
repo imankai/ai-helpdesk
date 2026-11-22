@@ -286,7 +286,8 @@ async function run(){
   await logout();await login('249900001');
   for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['bookings','mydata']){w.show(v);await sleep(40);
     const raw=($('v-'+v).innerText.match(/(^|\s)(bk|md|rb)\.[a-zA-Z.]+/g)||[]);
-    add('Languages: student · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0,raw.join(', '))}}
+    const eng=l==='en'?[]:($('v-'+v).innerText.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Nov|Dec)/g)||[]);    /* weekday names come from i18n.js, not the browser */
+    add('Languages: student · '+v+' · '+l.toUpperCase()+' has no untranslated texts and no English weekday names',raw.length===0&&eng.length===0,raw.concat(eng).join(', '))}}
   w.setUI('en');
   for(const th of ['light','dark']){d.documentElement.dataset.theme=th;w.show('mydata');await sleep(40);
     const els=[d.querySelector('.mdt td'),d.querySelector('.mdpol li'),d.querySelector('.mdwho')].filter(Boolean),low=els.map(e=>ratio(w.getComputedStyle(e).color,bgOf(e))).filter(r=>r<4.5);

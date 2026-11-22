@@ -574,7 +574,7 @@ const QA=[
    return has(a,'Your INF451 Team Software Project teachers, from your schedule')&&has(a,'Dr. Aidana Demova')&&has(a,'a.demova@university.demo')&&has(a,'Office: E206 (building E, floor 2)')&&has(a,'Office hours: Mon 14:00–16:00, Wed 10:00–11:00')&&
      has(a,'Prof. Timur Specimenov')&&has(a,'t.specimenov@university.demo')&&!has(a,'Quill')&&!has(a,'Lumen')||a}),
  check('US22 S1 Russian and Kazakh: "мой преподаватель по INF451", "INF451 оқытушым"',()=>{const a=run('мой преподаватель по INF451').said,b=run('INF451 оқытушым').said;
-   return has(a,'Ваши преподаватели по INF451')&&has(a,'Кабинет: E206')&&has(a,'Часы консультаций: пн 14:00–16:00')&&has(b,'Сабақ кестеңіз бойынша INF451')&&has(b,'Айдана Демова')||a.slice(0,250)+' / '+b.slice(0,250)}),
+   return has(a,'Ваши преподаватели по INF451')&&has(a,'Кабинет: E206')&&has(a,'Часы консультаций: Пн 14:00–16:00')&&has(b,'Сабақ кестеңіз бойынша INF451')&&has(b,'Айдана Демова')||a.slice(0,250)+' / '+b.slice(0,250)}),
  check('US22 S1 another student (249900003): "my INF330 teacher" → Dr. Nora Quill only',()=>{const a=run('When are office hours for my INF330 teacher?','249900003').said;return has(a,'Your INF330 Information Systems Analysis teacher, from your schedule')&&has(a,'n.quill@')&&!has(a,'Demova')||a}),
  check('US22 "email of my teacher" → the teachers of the student\'s own courses (INF451, MAT301)',()=>{run('email of my teacher');const n=outs.slice(1).map(o=>o.title).join(', ');return n==='Dr. Aidana Demova, Prof. Timur Specimenov, Dr. Marat Primerbekov, Dr. Iris Lumen'||n}),
  check('US22 search by name, with a Russian ending: "почта Демовой"',()=>{const a=run('почта Демовой').said;return has(a,'Айдана Демова')&&has(a,'a.demova@')&&outs.length===1||a}),
@@ -746,6 +746,12 @@ const QA=[
  check('US28 "delete my data" / "удали мою историю" / "менің деректерім" → the bot opens My data and deletes nothing; a visitor is told nothing is saved',()=>{const n0=convsOf('249900003').length;
    const a=run('delete my data','249900003').said,btn=lastO.acts[0][0],b=run('удали мою историю','249900003').said,k=run('менің деректерім','249900003').said,g=run('delete my data','visitor').said;
    return has(a,'I do not delete anything myself')&&btn==='Open My data'&&has(b,'Сам я ничего не удаляю')&&has(k,'Мен өзім ештеңе жоймаймын')&&has(g,'nothing is saved')&&convsOf('249900003').length===n0||[a,b,k,g].join(' || ')}),
+ check('Dates: weekday and month names come from i18n.js (Дс…Жс, Пн…Вс), never from the browser locale; no English names in KK / RU dates',()=>{
+   const d=new Date(2026,10,23,14,5),sat=()=>new Date(2026,10,21,12,0),of=OFFICE_INFO.registrar;window.clock=sat;
+   const kk=[fmt(d,'kk'),dayText(d,'kk'),wdName(1,'kk',true),officeState(of,'kk').text,dtL(d,'kk')].join(' | '),ru=[fmt(d,'ru'),dayText(d,'ru'),officeState(of,'ru').text].join(' | ');window.clock=()=>new Date();
+   return trL('wd.short','kk').split('|').join()==='Жс,Дс,Сс,Ср,Бс,Жм,Сн'&&trL('wd.short','ru').split('|').join()==='Вс,Пн,Вт,Ср,Чт,Пт,Сб'&&
+     fmt(d,'kk')==='Дс, 23.11, 14:05'&&fmt(d,'ru')==='Пн, 23.11, 14:05'&&fmt(d,'en')==='Mon, 23.11, 14:05'&&dayText(d,'kk')==='Дс, 23.11.2026'&&has(kk,'дүйсенбі')&&has(ru,'понедельник')&&
+     monName(10,'kk')==='қар'&&monName(10,'ru')==='ноя'&&dtL(d,'kk')==='23.11.2026, 14:05'&&!/Mon|Sun|Sat|Monday|Nov/.test(kk+ru)||kk+' || '+ru}),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];
 window.clock=()=>new Date();

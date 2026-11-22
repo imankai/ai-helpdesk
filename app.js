@@ -442,7 +442,8 @@ function slots(L){
     if(w===2||w===4){for(const [h,m] of [[10,30],[14,0]]){const x=new Date(d);x.setHours(h,m);out.push(x)}}}
   return out.slice(0,4);
 }
-const fmt=(d,L)=>new Date(d).toLocaleString(T[L].loc,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+/* dates and times are built here, with weekday names from i18n.js, so every browser shows the same text in EN / KK / RU */
+const fmt=(d,L)=>{const x=new Date(d);return wdName(x.getDay(),L)+', '+dmText(x)+', '+hmText(x)};
 
 function scroll(){const l=$('log');l.scrollTop=l.scrollHeight}
 function userMsg(t){
@@ -700,12 +701,12 @@ function officeState(of,L){const now=clock(),d=now.getDay(),h=now.getHours()+now
   if(work&&h>=of.open&&h<of.close)return{open:true,text:trL('of.open',L,{t:of.close+':00'})};
   if(work&&h<of.open)return{open:false,text:trL('of.closed',L,{t})};
   const n=new Date(now);do n.setDate(n.getDate()+1);while(n.getDay()%6===0);
-  return{open:false,text:trL('of.closedd',L,{d:n.toLocaleDateString(T[L].loc,{weekday:'long'}),t})}}
+  return{open:false,text:trL('of.closedd',L,{d:wdName(n.getDay(),L,true),t})}}
 const H={
  greet:L=>bot({text:T[L].greet},L),
  /* the student's own latest tickets only; a number from another student gets the same "not found" as a wrong number */
  tkstatus:L=>{const mine=st.tickets.filter(isMine).sort((a,b)=>b.at-a.at),m=/\b\d{4,6}\b/.exec(curQ),acts=[[trL('nav.tickets',L),()=>show('tickets')]],src=trL('nav.tickets',L);
-   const upd=t=>{const r=(t.replies||[]).slice(-1)[0];return new Date(r?r.at:t.at).toLocaleDateString(T[L].loc)};
+   const upd=t=>{const r=(t.replies||[]).slice(-1)[0];return dmyText(new Date(r?r.at:t.at))};
    const line=t=>trL('tks.line',L,{n:t.n,o:t.office,s:trL('st.'+t.status,L),d:upd(t)});
    if(m){const t=mine.find(x=>x.n===+m[0]);if(!t)return bot({text:trL('tks.nf',L,{n:m[0]}),acts,src,fb:true},L);
      const r=(t.replies||[]).slice(-1)[0];return bot({text:line(t),after:r?trL('tks.reply',L,{r:r.text}):'',acts,src,fb:true},L)}
@@ -830,7 +831,7 @@ const H_REPAIR=/light|lamp|bulb|\btap\b|faucet|leak|broken|break|repair|fix|heat
 /* suggested request type from the text; null when the text gives no hint */
 const hType=t=>H_MOVE.test(t)?'move':H_REPAIR.test(t)?'repair':null;
 const dormName=(d,L)=>trL('h.dorm',L,{n:d});
-const dtL=(ts,L)=>new Date(ts).toLocaleString(T[L].loc,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const dtL=(ts,L)=>{const x=new Date(ts);return dmyText(x)+', '+hmText(x)};
 const myHousing=()=>st.housing.filter(h=>h.uid===U.login).sort((a,b)=>b.at-a.at);
 const hLine=(h,L)=>trL('h.line',L,{n:'H-'+h.n,t:trL('h.t.'+h.type,L),s:trL('h.st.'+h.status,L),u:dtL(h.upd,L)});
 /* a student without a dormitory cannot submit a request: explain and give the Housing Office contacts from the office directory */
@@ -862,7 +863,11 @@ function evDay(x){const d=today0();
 const atTime=(d,t)=>{const [h,m]=t.split(':'),x=new Date(d);x.setHours(+h,+m,0,0);return x};
 const evStart=x=>atTime(evDay(x),x.a),evEnd=x=>atTime(evDay(x),x.b);
 /* weekday names from the browser: 15.11.2026 is a Sunday, so 15 + d is weekday d */
-const wdName=(d,L,long)=>new Date(2026,10,15+d).toLocaleDateString(T[L].loc,{weekday:long?'long':'short'});
+/* weekday d (0 = Sunday) and month m (0 = January) from the dictionary in i18n.js, never from the browser's locale */
+function wdName(d,L,long){return trL(long?'wd.long':'wd.short',L).split('|')[d]}
+function monName(m,L){return trL('mon.short',L).split('|')[m]}
+function dmyText(d){return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear()}
+function hmText(d){return pad2(d.getHours())+':'+pad2(d.getMinutes())}
 /* dates are written dd.mm.yyyy in every language (the browser's Kazakh format differs between browsers) */
 const dmText=d=>pad2(d.getDate())+'.'+pad2(d.getMonth()+1);
 const dayText=(d,L)=>wdName(d.getDay(),L)+', '+dmText(d)+'.'+d.getFullYear();

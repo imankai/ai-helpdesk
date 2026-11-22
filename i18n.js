@@ -740,6 +740,10 @@ const D={
  'kb.e.phone':["Cannot publish: phone numbers are not allowed in events, clubs and teacher entries.","Жариялау мүмкін емес: іс-шара, үйірме және оқытушы жазбаларында телефон нөміріне болмайды.","Нельзя опубликовать: в событиях, клубах и записях преподавателей не должно быть телефонов."],
  'kb.past':["took place","өтіп кетті","прошло"],
  'sb.s6':["Sprint 6 — Campus life and accessibility","Sprint 6 — Кампус өмірі және қолжетімділік","Спринт 6 — Жизнь кампуса и доступность"],
+ /* weekday and month names from this dictionary, not from the browser's locale (a browser without Kazakh would show "Mon"); Sunday first */
+ 'wd.short':["Sun|Mon|Tue|Wed|Thu|Fri|Sat","Жс|Дс|Сс|Ср|Бс|Жм|Сн","Вс|Пн|Вт|Ср|Чт|Пт|Сб"],
+ 'wd.long':["Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday","жексенбі|дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі","воскресенье|понедельник|вторник|среда|четверг|пятница|суббота"],
+ 'mon.short':["Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec","қаң|ақп|нау|сәу|мам|мау|шіл|там|қыр|қаз|қар|жел","янв|фев|мар|апр|май|июн|июл|авг|сен|окт|ноя|дек"],
  'sb.s7':["Sprint 7 — Campus services and privacy","Sprint 7 — Кампус қызметтері және құпиялылық","Спринт 7 — Сервисы кампуса и приватность"],
  /* ---------- US25 Lost & Found ---------- */
  'sv.security':["Security Office · Lost & Found","Күзет қызметі · Lost & Found","Служба безопасности · Lost & Found"],

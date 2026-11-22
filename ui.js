@@ -1,7 +1,7 @@
 /* Interface: views, home, tickets, staff board, analytics, FAQ, About, notifications, language, theme, login. */
 const yearLbl=n=>tr('year',{n:ui==='en'?n+['th','st','nd','rd'][n<4?n:0]:n});
 const chip=s=>'<span class="chip'+({Open:' warn','In progress':' prog',Resolved:' done'}[s]||'')+'">'+esc(tr('st.'+s))+'</span>';
-const dt=ts=>new Date(ts).toLocaleString(T[ui].loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const dt=ts=>{const x=new Date(ts);return dmText(x)+', '+hmText(x)};
 const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n.status',{n:n.n,s:tr('st.'+n.s)}):
   n.type==='pay'?tr('n.pay',{m:money(n.amt),d:dmy(n.due)}):
   n.type==='att'?tr(n.left?'n.att':'n.att0',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left}):n.type==='attover'?tr('n.attover',{c:n.c+' '+n.t,a:n.abs,l:n.lim}):n.type==='hreq'?tr('n.hreq',{n:'H-'+n.n,s:tr('h.st.'+n.s)}):n.type==='lf'?tr(n.doc?'n.lfdoc':'n.lf',{n:'LF-'+n.n}):n.type==='appt'?tr('n.appt',{w:fmt(n.at,ui)}):tr('n.appt2',{w:fmt(n.at,ui)});
@@ -45,7 +45,7 @@ function sync(){
   renderHome(mine,ap);
   $('tickets').innerHTML=mine.length?'<div class="tw"><table><thead><tr><th>'+tr('th.ticket')+'</th><th>'+tr('th.office')+'</th><th>'+tr('th.problem')+'</th><th>'+tr('th.created')+'</th><th>'+tr('th.status')+'</th></tr></thead><tbody>'+
     mine.map(t=>{const r=(t.replies||[]).slice(-1)[0];
-      return '<tr id="tk-'+t.n+'"><td class="mono">#'+t.n+'</td><td>'+esc(t.office)+'</td><td>'+esc(t.desc)+(r?'<div class="reply-note"><b>'+tr('tk.reply')+'</b> '+esc(r.text)+'</div>':'')+rateBlock(t)+'</td><td>'+new Date(t.at).toLocaleDateString(T[ui].loc)+'</td><td>'+chip(t.status)+'</td></tr>'}).join('')+'</tbody></table></div>'
+      return '<tr id="tk-'+t.n+'"><td class="mono">#'+t.n+'</td><td>'+esc(t.office)+'</td><td>'+esc(t.desc)+(r?'<div class="reply-note"><b>'+tr('tk.reply')+'</b> '+esc(r.text)+'</div>':'')+rateBlock(t)+'</td><td>'+dmyText(new Date(t.at))+'</td><td>'+chip(t.status)+'</td></tr>'}).join('')+'</tbody></table></div>'
     :'<div class="empty">'+tr('tk.none')+'</div>';
   $('appts').innerHTML=ap.length?'<div class="tw"><table><thead><tr><th>'+tr('th.when')+'</th><th>'+tr('th.with')+'</th><th>'+tr('th.rem')+'</th><th></th></tr></thead><tbody>'+
     ap.map(a=>'<tr id="ap-'+a.at+'"><td>'+fmt(a.at,ui)+'</td><td>'+esc(a.with)+'</td><td>'+tr(remOn()?'ap.before':'rem.offs')+'</td><td><button class="link" data-cancel="'+st.appts.indexOf(a)+'">'+tr('ap.cancel')+'</button></td></tr>').join('')+'</tbody></table></div>'
@@ -180,7 +180,7 @@ $('cm-form').onsubmit=e=>{e.preventDefault();
    a read-only view of one conversation with "Continue this chat" and "Delete" (confirmed inside the page) ---------- */
 let hiQ='',hiSel=null,hiDel=false;
 function openHistory(id,q){hiQ=q||'';hiSel=id||null;hiDel=false;$('hi-q').value=hiQ;show('history');renderHistory()}
-const hiWhen=ts=>dayText(new Date(ts),ui)+' '+new Date(ts).toLocaleTimeString(T[ui].loc,{hour:'2-digit',minute:'2-digit'});
+const hiWhen=ts=>dayText(new Date(ts),ui)+' '+hmText(new Date(ts));
 /* escaped text with <mark> around every match of the search */
 function hiMark(text,q){const t=String(text),b=q.trim().toLowerCase();if(!b)return esc(t);let out='',i=0,lo=t.toLowerCase(),j;
   while((j=lo.indexOf(b,i))>=0){out+=esc(t.slice(i,j))+'<mark>'+esc(t.slice(j,j+b.length))+'</mark>';i=j+b.length}return out+esc(t.slice(i))}
@@ -263,7 +263,7 @@ function renderHome(mine,ap){
   if(b)dl.push([new Date(U.due+'T00:00').getTime(),tr('dl.pay'),tr('dl.due',{m:money(b)})]);
   if(next)dl.push([new Date(next.at).setHours(0,0,0,0),tr('dl.adv'),fmt(next.at,ui)+' · '+U.advisor]);
   $('deadlines').innerHTML=dl.sort((x,y)=>x[0]-y[0]).slice(0,4).map(([t,h,s])=>'<li><div class="dd"><b>'+new Date(t).getDate()+'</b><span>'+
-    new Date(t).toLocaleDateString(T[ui].loc,{month:'short'})+'</span></div><div><b>'+esc(h)+'</b><span>'+esc(s)+'</span></div></li>').join('');
+    monName(new Date(t).getMonth(),ui)+'</span></div><div><b>'+esc(h)+'</b><span>'+esc(s)+'</span></div></li>').join('');
   const rec=mine.slice().sort((x,y)=>y.at-x.at).slice(0,2);
   $('recent').innerHTML=(rec.length?rec.map(t=>'<div class="rt"><div><span class="mono">#'+t.n+'</span> '+chip(t.status)+'<p>'+esc(t.desc)+'</p><span class="m">'+esc(t.office)+' · '+dt(t.at)+'</span></div></div>').join('')
     :'<div class="empty">'+tr('rec.none')+'</div>')+'<button type="button" class="textbtn" data-goto="tickets">'+tr('rec.all')+'</button>';
