@@ -669,7 +669,7 @@ const D={
  't.no0':["{n} does not teach {c}, and no teacher for {c} is listed in the directory. Please contact the Dean's Office:","{n} {c} курсын жүргізбейді, анықтамалықта {c} оқытушысы жоқ. Деканатқа хабарласыңыз:","{n} не ведёт {c}, и преподавателя {c} в справочнике нет. Обратитесь в деканат:"],
  't.nf':["Teacher not found: there is no “{q}” in the faculty directory. Check the spelling, or contact the Dean's Office:","Оқытушы табылмады: анықтамалықта «{q}» жоқ. Жазылуын тексеріңіз немесе деканатқа хабарласыңыз:","Преподаватель не найден: «{q}» нет в справочнике. Проверьте написание или обратитесь в деканат:"],
  't.nfc':["No teacher for {c} is listed in the faculty directory. Please contact the Dean's Office:","Анықтамалықта {c} оқытушысы жоқ. Деканатқа хабарласыңыз:","Преподавателя {c} нет в справочнике. Обратитесь в деканат:"],
- 't.ask':["Which teacher do you need? Write a name or a course code, for example “Demova” or “office hours for INF451”.","Қай оқытушы керек? Аты-жөнін немесе курс кодын жазыңыз, мысалы «Демова» немесе «INF451 консультация қашан».","Какой преподаватель нужен? Напишите фамилию или код курса, например «Демова» или «консультация по INF451»."],
+ 't.ask':["Which teacher do you need? Write a name or a course code, for example “Temirbayeva” or “office hours for INF451”.","Қай оқытушы керек? Аты-жөнін немесе курс кодын жазыңыз, мысалы «Темірбаева» немесе «INF451 консультация қашан».","Какой преподаватель нужен? Напишите фамилию или код курса, например «Темирбаева» или «консультация по INF451»."],
  /* knowledge base: events, clubs and teachers */
  /* US23 conversation history */
  'nav.history':["History","Тарих","История"],

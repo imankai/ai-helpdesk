@@ -88,8 +88,13 @@ async function run(){
   localStorage.setItem('hd-state',JSON.stringify({v:5,tickets:[{n:1,uid:'249900002',who:'Imangali',office:'IT Support',desc:'old',status:'Open',at:Date.now()}],convs:{'249900002':[]}}));
   await load();await sleep(200);await login('24010302');
   const ns=localStorage.getItem('hd-state')||'';
-  add('Old saved data with 9-digit IDs is reset to the new demo data',JSON.parse(ns).v===6&&!/2499000\d\d/.test(ns)&&/24010302/.test(ns)&&!JSON.parse(ns).tickets.some(t=>t.desc==='old'),ns.slice(0,80));
-  await logout();localStorage.removeItem('hd-state');await load();await sleep(200);
+  add('Old saved data with 9-digit IDs is reset to the new demo data',JSON.parse(ns).v===7&&!/2499000\d\d/.test(ns)&&/24010302/.test(ns)&&!JSON.parse(ns).tickets.some(t=>t.desc==='old'),ns.slice(0,80));
+  await logout();
+  localStorage.setItem('hd-state',JSON.stringify({v:6,tickets:[{n:1,uid:'24010302',who:'Imangali',office:'IT Support',desc:'old v6',status:'Open',at:Date.now()}],appts:[{who:'24010305',name:'Dana',at:Date.now()+864e5,with:'Advisor Aigerim N.'}]}));
+  await load();await sleep(200);
+  const n6=localStorage.getItem('hd-state')||'';
+  add('Saved data of version 6 (old teacher and advisor names) is reset to version 7',JSON.parse(n6).v===7&&!/Advisor Aigerim|Dr\.|old v6/.test(n6)&&/Ayaulym/.test(n6),n6.slice(0,80));
+  localStorage.removeItem('hd-state');await load();await sleep(200);
   /* language, Large text and High contrast after signing in: student, staff and visitor */
   for(const r of ['24010302','staff','guest']){await login(r);$('user-btn').click();await sleep(30);
     const ok=!!$('lang-btn').offsetParent&&!!$('lang-btn').getAttribute('aria-label')&&!!d.querySelector('#user-menu [data-ax="large"]').offsetParent&&!!d.querySelector('#user-menu [data-ax="contrast"]').offsetParent;
@@ -384,11 +389,11 @@ async function run(){
   add('US7 S1 the student picks an open slot and gets a confirmation; it is in Appointments',/Booked:/.test(lastBot())&&lastBot().includes(u7s),lastBot().slice(0,120));
   await logout();await login('staff');w.show('advcal');await sleep(60);
   const u7row=[...d.querySelectorAll('#ac tr')].find(r=>r.textContent.includes(u7s)&&r.textContent.includes('Imangali'));
-  add('US7 S1 the booking appears on the advisor calendar of staff (Advisor Aigerim N.), and the slots of other students are shown as taken',!!u7row&&/Dana/.test($('ac').textContent)&&/Timur/.test($('ac').textContent),u7s);
+  add('US7 S1 the booking appears on the advisor calendar of staff (Ayaulym), and the slots of other students are shown as taken',!!u7row&&/Dana/.test($('ac').textContent)&&/Timur/.test($('ac').textContent),u7s);
   audit('staff · advisor calendar');
   /* ---------- US9: weekly schedule with Show on map, exams ---------- */
   w.clock=()=>new Date(2026,10,25,12,0);await logout();await login('24010301');w.show('chat');w.newChat();w.ask('What classes do I have tomorrow?');await sleep(2200);
-  add('US9 S1 tomorrow\'s classes with time, room and teacher',/09:00–10:50 · INF320 Computer Networks · E104/.test(lastBot())&&/Dr\. Selena Brightwater/.test(lastBot()),lastBot().slice(0,160));
+  add('US9 S1 tomorrow\'s classes with time, room and teacher',/09:00–10:50 · INF320 Computer Networks · E104/.test(lastBot())&&/Madina Kairatova, PhD/.test(lastBot()),lastBot().slice(0,160));
   audit('student · class schedule');
   [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>/E104/.test(b.textContent)).click();await sleep(80);
   add('US9 Show on map opens the room on the campus map',!$('v-campus').hidden&&/E104/.test($('cm-panel').textContent),$('cm-panel').textContent.slice(0,60));

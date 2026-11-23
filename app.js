@@ -2,16 +2,16 @@
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Demo accounts. Password for all: demo123. Everything here is fictional. */
 const ACCOUNTS={
-  '24010301':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
+  '24010301':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',major:'Information Systems',year:3,advisor:'Ayaulym',
     tuition:1250000,paid:800000,due:'2026-11-05',hold:'library',sch:'none',
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 415 Information Security",p:"INF 320 Computer Networks",ok:false},{c:"MGT 301 Project Management",p:null,ok:true}]},
-  '24010302':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
+  '24010302':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',major:'Information Systems',year:3,advisor:'Ayaulym',
     grant:true,tuition:0,paid:0,due:null,hold:null,sch:'none',
     courses:[{c:"INF 330 Information Systems Analysis",p:null,ok:true},{c:"INF 340 Data Mining",p:"MAT 301 Statistics",ok:false},{c:"INF 350 Web Technologies",p:null,ok:true}]},
-  '24010303':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
+  '24010303':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Ayaulym',
     tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',schAmt:45000,schDay:25,
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 360 Cloud Computing",p:"INF 320 Computer Networks",ok:true},{c:"INF 370 Enterprise Systems",p:"INF 330 Information Systems Analysis",ok:false}]},
-  '24010304':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
+  '24010304':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Ayaulym',
     tuition:1250000,paid:900000,due:'2026-11-12',hold:'finance',sch:'review',
     courses:[{c:"INF 380 Machine Learning",p:"MAT 301 Statistics",ok:false},{c:"INF 390 Mobile Development",p:null,ok:true},{c:"MGT 301 Project Management",p:null,ok:true}]},
   staff:{role:'staff',full:'Help Desk Staff',name:'Help Desk Staff',ini:'HS',color:'#3b4a5f'}
@@ -72,10 +72,10 @@ const COURSE_CAT={INF401:{t:'Software Engineering',p:[],n:40,k:31},INF415:{t:'In
 const DONE_BASE=['CS101','INF101','MAT101','INF210'];     /* first-year courses every demo student (year 3) has passed */
 /* class schedule of Fall 2026 (US9): weekday (1 = Monday), time, room of the campus map and the teacher (US22 directory) of each class.
    Exams: the published ones; INF451 is not published yet (the Registrar publishes it in Student Portal → Exams by EXAM_PUB). Fictional */
-const CLASS_SCHED={INF451:[{d:1,a:'10:00',b:'11:50',room:'H02',t:'t-demova'},{d:3,a:'14:00',b:'15:50',room:'F104',t:'t-specimenov'}],
-  INF320:[{d:2,a:'13:00',b:'14:50',room:'E302',t:'t-brightwater'},{d:4,a:'09:00',b:'10:50',room:'E104',t:'t-brightwater'}],
-  MAT301:[{d:2,a:'09:00',b:'10:50',room:'D301',t:'t-primerbekov'},{d:5,a:'11:00',b:'12:50',room:'D102',t:'t-lumen'}],
-  INF330:[{d:4,a:'14:00',b:'15:50',room:'G303',t:'t-quill'},{d:5,a:'09:00',b:'10:50',room:'I110',t:'t-quill'}]};
+const CLASS_SCHED={INF451:[{d:1,a:'10:00',b:'11:50',room:'H02',t:'t-temirbayeva'},{d:3,a:'14:00',b:'15:50',room:'F104',t:'t-oskenbayev'}],
+  INF320:[{d:2,a:'13:00',b:'14:50',room:'E302',t:'t-kairatova'},{d:4,a:'09:00',b:'10:50',room:'E104',t:'t-kairatova'}],
+  MAT301:[{d:2,a:'09:00',b:'10:50',room:'D301',t:'t-seitkali'},{d:5,a:'11:00',b:'12:50',room:'D102',t:'t-abenova'}],
+  INF330:[{d:4,a:'14:00',b:'15:50',room:'G303',t:'t-bekmukhanova'},{d:5,a:'09:00',b:'10:50',room:'I110',t:'t-bekmukhanova'}]};
 const EXAMS={INF320:{date:'2026-12-16',a:'10:00',b:'12:00',room:'I110'},MAT301:{date:'2026-12-18',a:'09:00',b:'11:00',room:'H01'},INF330:{date:'2026-12-21',a:'14:00',b:'16:00',room:'H02'}};
 const EXAM_PUB='2026-12-04';
 const GUEST={role:'guest',login:'guest',id:null,ini:'?',color:'#5a6a80'};
@@ -288,17 +288,20 @@ const CLUB_SEED=[
 /* teacher directory: courses (INF451 and every course of the demo students), email, office (teacher's offices of the campus map only), office hours (d: 0 = Sunday … 6 = Saturday). No phones. */
 const T_NOTE=[{en:'Outside office hours, please email first to agree on a time.',kk:'Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.',ru:'Вне часов консультаций сначала напишите на почту, чтобы договориться о времени.'},
   {en:'Please write the course code in the subject of your email.',kk:'Хаттың тақырыбына курс кодын жазыңыз.',ru:'Пожалуйста, указывайте код курса в теме письма.'}];
+/* the Russian spelling of a Kazakh name: Kazakh letters become their nearest Russian ones (Қайратова → Кайратова) */
+const kkToRu=t=>t.replace(/[әғқңөұүһі]/gi,c=>{const r={'ә':'а','ғ':'г','қ':'к','ң':'н','ө':'о','ұ':'у','ү':'у','һ':'х','і':'и'}[c.toLowerCase()];return c===c.toLowerCase()?r:r.toUpperCase()});
+/* names are fictional: first name and surname, a degree only for some (", PhD"), no titles */
 const TEACH_SEED=[
- ['t-demova','Dr. Aidana Demova','Айдана Демова',['INF451','INF401'],'a.demova','E206',[[1,'14:00','16:00'],[3,'10:00','11:00']],0],
- ['t-specimenov','Prof. Timur Specimenov','Тимур Спесименов',['INF451','INF390'],'t.specimenov','E207',[[2,'15:00','17:00']],1],
- ['t-brightwater','Dr. Selena Brightwater','Селена Брайтуотер',['INF320','INF360'],'s.brightwater','D206',[[4,'11:00','13:00']],0],
- ['t-primerbekov','Dr. Marat Primerbekov','Марат Примербеков',['MAT301','INF380'],'m.primerbekov','F206',[[1,'10:00','12:00'],[5,'14:00','15:00']],1],
- ['t-quill','Dr. Nora Quill','Нора Квилл',['INF330','INF370','INF340'],'n.quill','F207',[[3,'14:00','16:00']],0],
- ['t-mockbayev','Dr. Ruslan Mockbayev','Руслан Мокбаев',['INF310','INF305'],'r.mockbayev','D207',[[5,'10:00','12:00']],1],
- ['t-lumen','Dr. Iris Lumen','Ирис Люмен',['INF350','MAT301'],'i.lumen','G207',[[2,'10:00','12:00']],0],
- ['t-sampleuly','Prof. Ernar Sampleuly','Ернар Сэмплұлы',['MGT210','MGT301'],'e.sampleuly','G208',[[4,'14:00','16:00']],1],
- ['t-imaginova','Dr. Asel Imaginova','Әсел Имагинова',['ENG210','HIS101'],'a.imaginova','H305',[[1,'15:00','17:00']],0],
- ['t-nightingale','Dr. Leo Nightingale','Лео Найтингейл',['INF415'],'l.nightingale','I305',[[3,'11:00','12:30']],1]];
+ ['t-temirbayeva','Aliya Temirbayeva, PhD','Алия Темірбаева, PhD',['INF451','INF401'],'a.temirbayeva','E206',[[1,'14:00','16:00'],[3,'10:00','11:00']],0],
+ ['t-oskenbayev','Ruslan Oskenbayev','Руслан Өскенбаев',['INF451','INF390'],'r.oskenbayev','E207',[[2,'15:00','17:00']],1],
+ ['t-kairatova','Madina Kairatova, PhD','Мадина Қайратова, PhD',['INF320','INF360'],'m.kairatova','D206',[[4,'11:00','13:00']],0],
+ ['t-seitkali','Dauren Seitkali','Дәурен Сейтқали',['MAT301','INF380'],'d.seitkali','F206',[[1,'10:00','12:00'],[5,'14:00','15:00']],1],
+ ['t-bekmukhanova','Saule Bekmukhanova','Сәуле Бекмұханова',['INF330','INF370','INF340'],'s.bekmukhanova','F207',[[3,'14:00','16:00']],0],
+ ['t-zhaksybekov','Nurlan Zhaksybekov','Нұрлан Жақсыбеков',['INF310','INF305'],'n.zhaksybekov','D207',[[5,'10:00','12:00']],1],
+ ['t-abenova','Gulnara Abenova','Гүлнара Әбенова',['INF350','MAT301'],'g.abenova','G207',[[2,'10:00','12:00']],0],
+ ['t-tokhtarov','Yerlan Tokhtarov, PhD','Ерлан Тохтаров, PhD',['MGT210','MGT301'],'y.tokhtarov','G208',[[4,'14:00','16:00']],1],
+ ['t-kuanyshkyzy','Asem Kuanyshkyzy','Әсем Қуанышқызы',['ENG210','HIS101'],'a.kuanyshkyzy','H305',[[1,'15:00','17:00']],0],
+ ['t-baizhanov','Arman Baizhanov','Арман Байжанов',['INF415'],'a.baizhanov','I305',[[3,'11:00','12:30']],1]];
 const KB_X=['event','club','teacher','place'];
 /* services and separate buildings of the campus map (see the campus map section below) */
 const PLACES=['library','canteen','market','print','tennis','medical','mainexit','southexit','gexit','studenthouse','sdulife','security'];
@@ -310,7 +313,7 @@ function seedKb(){const at=Date.now()-30*24*HR,by='Help Desk team';
     .concat(EV_SEED.map(([id,x,q,a])=>mk(id,'event',null,'life','ev',q,a,x)))
     .concat(CLUB_SEED.map(([id,x,q,a])=>mk(id,'club',null,'life','clubs',q,a,x)))
     .concat(PLACES.map(id=>mk('p-'+id,'place',null,'campus','map',per(l=>[trL('sv.'+id,l)].concat(trL('sv.'+id+'.q',l).split('|'))),per(l=>trL('sv.'+id+'.a',l)))))
-    .concat(TEACH_SEED.map(([id,en,cy,courses,m,room,oh,nt])=>mk(id,'teacher',null,'acad','fac',{en:[en],kk:[cy],ru:[cy.replace('ұ','у').replace('Ә','А')]},T_NOTE[nt],
+    .concat(TEACH_SEED.map(([id,en,cy,courses,m,room,oh,nt])=>mk(id,'teacher',null,'acad','fac',{en:[en],kk:[cy],ru:[kkToRu(cy)]},T_NOTE[nt],
       {courses,mail:m+'@university.demo',room,oh:oh.map(([d,a,b])=>({d,a,b}))})))}
 /* housing requests (US20), so the staff list is not empty on first launch. status: submitted -> progress -> done; upd = last update */
 const seedHousing=()=>{const n=Date.now();return[
@@ -363,13 +366,13 @@ function advSlots(){const out=[],d0=clock();d0.setHours(0,0,0,0);
   for(let k=1;k<=ADV_DAYS;k++){const d=new Date(d0);d.setDate(d0.getDate()+k);if(d.getDay()===2||d.getDay()===4)ADV_TIMES.forEach(t=>{const [h,m]=t.split(':'),x=new Date(d);x.setHours(+h,+m,0,0);out.push(x.getTime())})}
   return out}
 const seedAppts=()=>{const s=advSlots(),tue=s.find(t=>new Date(t).getDay()===2&&new Date(t).getHours()===14),thu=s.find(t=>new Date(t).getDay()===4&&new Date(t).getHours()===10);
-  return[{who:'24010305',name:'Dana',at:thu,with:'Advisor Aigerim N.',seed:1},{who:'24010306',name:'Timur',at:tue,with:'Advisor Daniyar T.',seed:1}]};
+  return[{who:'24010305',name:'Dana',at:thu,with:'Ayaulym',seed:1},{who:'24010306',name:'Timur',at:tue,with:'Ayaulym',seed:1}]};
 /* document requests (US12): DR-1001 of 24010302 is ready for pickup, DR-1002 of 24010304 is in progress. Fictional */
 function workDays(from,k){const d=new Date(from);d.setHours(0,0,0,0);while(k>0){d.setDate(d.getDate()+1);if(d.getDay()%6)k--}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const seedDocs=()=>{const n=Date.now();return[
   {n:1001,uid:'24010302',who:'Imangali',type:'enroll',lang:'ru',copies:1,desc:'Справка с места учёбы для военкомата',status:'ready',at:n-96*HR,ready:workDays(n-96*HR,3),upd:n-20*HR},
   {n:1002,uid:'24010304',who:'Zhanibek',type:'transcript',lang:'en',copies:2,desc:'Transcript copy for a visa application',status:'progress',at:n-30*HR,ready:workDays(n-30*HR,3),upd:n-10*HR}]};
-const fresh=()=>({v:6,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
+const fresh=()=>({v:7,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
   lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms(),docs:seedDocs()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
@@ -387,7 +390,7 @@ const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing|
   if(!s.events.some(e=>e.q))s.events=s.events.concat(seedReview());return s};
 let st=fresh();
 /* data saved by an earlier version (other format, the old 9-digit demo IDs) is replaced by fresh demo data */
-try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===6&&s.tickets)st=loadSt(s);else if(s)localStorage.setItem('hd-state',JSON.stringify(st))}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===7&&s.tickets)st=loadSt(s);else if(s)localStorage.setItem('hd-state',JSON.stringify(st))}catch(e){}
 function note(uid,type,o){st.notes.push(Object.assign({uid,type,at:Date.now(),read:false},o))}
 /* current time; a function so the test page can check other days and hours */
 function clock(){return new Date()}
@@ -1047,14 +1050,14 @@ function clubCard(e,L,o){const d=kbData(e),x=d.x;
   bot({title:d.q[L][0],text:d.a[L],list:[trL('cl.meets',L)+': '+wdName(x.wd,L,true)+', '+x.a+'–'+x.b,trL('ev.place',L)+': '+placeText(x.place,L),trL('cl.contact',L)+': '+x.who+', '+x.mail],
     src:trL('cl.src',L),fb:!!(o&&o.fb),acts:[[trL('cm.map',L),()=>openMap(x.place)]]},L)}
 /* how well a question names an entry. Events and clubs: the longest title or keyword line whose words all appear in the question.
-   Teachers: the surname (last word of a name line). Word endings and 1–2 typos are allowed ("хакатоне", "Демовой", "программирования"). */
+   Teachers: the surname (last word of a name line). A degree after the name (", PhD") is ignored. Word endings and 1–2 typos are allowed ("хакатоне", "Темирбаевой", "программирования"). */
 const lineWords=s=>nluToks(s).filter(w=>w.length>=3&&!NSTOP.has(w));
 const nearW=(t,w)=>t===w||(w.length>=4&&t.startsWith(w)&&t.length-w.length<=5)||(w.length>=5&&Math.abs(t.length-w.length)<=2&&lev(t,w,w.length>=7?2:1)<=(w.length>=7?2:1));
-/* Russian forms of a surname ending in -a: "Демовой", "Демову" */
+/* Russian forms of a surname ending in -a: "Темирбаевой", "Темирбаеву" */
 const surnameForm=(t,w)=>w.length>=5&&/а$/.test(w)&&t.startsWith(w.slice(0,-1))&&Math.abs(t.length-w.length)<=2;
 function hitScore(e,toks){const d=kbData(e);let best=0;
   LANGS.forEach(l=>(d.q[l]||[]).forEach(s=>{const w=lineWords(s);if(!w.length)return;
-    if(e.kind==='teacher'){const sn=w[w.length-1];if(sn.length>=4&&toks.some(t=>nearW(t,sn)||surnameForm(t,sn)))best=1}
+    if(e.kind==='teacher'){const nw=lineWords(s.replace(/,\s*PhD\.?$/i,'')),sn=nw[nw.length-1];if(sn.length>=4&&toks.some(t=>nearW(t,sn)||surnameForm(t,sn)))best=1}
     else if(w.every(x=>toks.some(t=>nearW(t,x))))best=Math.max(best,w.length)}));
   return best}
 function bestHits(kind,t){const toks=nluToks(t),sc=kbKind(kind).map(e=>[e,hitScore(e,toks)]).filter(x=>x[1]>0),max=Math.max(0,...sc.map(x=>x[1]));
@@ -1467,7 +1470,7 @@ function rbAsk(o,L){const r=rbRoomOf(o.room);
   bot({title:trL('rb.confT',L),list:[rbRoomLine(r,L),trL('rb.whenL',L,{d:rbWhen(o,L)}),trL('rb.nL',L,{n:o.n})],src:trL('rb.src',L),
     acts:[[trL('rb.confirm',L),()=>rbConfirm(o,L)],rbStop(L)]},L)}
 /* the newest data of all tabs, so a booking made in another tab a moment ago is seen */
-function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===6&&s.tickets)st=loadSt(s)}catch(_){}}
+function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===7&&s.tickets)st=loadSt(s)}catch(_){}}
 function rbConfirm(o,L){stFresh();rbDraft=null;const src=trL('rb.src',L),r=rbRoomOf(o.room);
   if(rbActive(U.login).length>=RB_MAX)return bot({text:trL('rb.max',L,{n:RB_MAX}),list:rbActive(U.login).map(b=>rbLine(b,L)),src,acts:[rbOpenList(L)]},L);
   if(rbPast(o.date,o.from))return bot({text:trL('rb.past',L),src},L);

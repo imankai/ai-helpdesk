@@ -248,22 +248,22 @@ const CASES=[
  ['When are office hours for INF451?','teacher'],
  ['When are office hours for my INF451 teacher?','teacher'],
  ['email of my teacher','teacher'],
- ['Dr. Demova email','teacher'],
+ ['Temirbayeva email','teacher'],
  ['who teaches MAT301','teacher'],
- ["Where is Dr. Quill's office?",'teacher'],
+ ["Where is Bekmukhanova's office?",'teacher'],
  ["What is the email of professor Ivanov?",'teacher'],
  ['мой преподаватель по INF451','teacher'],
  ['консультация по INF451','teacher'],
  ['почта преподавателя','teacher'],
  ['где кабинет препода','teacher'],
- ['где кабинет преподавателя Демовой','teacher'],
+ ['где кабинет преподавателя Темирбаевой','teacher'],
  ['кто ведет INF451','teacher'],
  ['pochta prepoda po inf451','teacher'],
  ['INF451 оқытушым','teacher'],
  ['оқытушының поштасы','teacher'],
  ['консультация қашан','teacher'],
  ['консультация кашан','teacher'],
- ['Демованың кабинеті қайда','teacher'],
+ ['Темірбаеваның кабинеті қайда','teacher'],
  ['oqytushy poshtasy','teacher'],
  ["Where are the teachers' offices?",'campus'],
  ['консультация','adv'],
@@ -602,21 +602,36 @@ const QA=[
    return has(a,'Board Game Evening')&&has(a,'I309')&&!has(b,'Board Game Evening')||a.slice(0,300)}),
  /* US22 */
  check('US22 S1 signed-in student: "When are office hours for my INF451 teacher?" → the INF451 teachers from the schedule with email, room, hours',()=>{const a=run('When are office hours for my INF451 teacher?').said;
-   return has(a,'Your INF451 Team Software Project teachers, from your schedule')&&has(a,'Dr. Aidana Demova')&&has(a,'a.demova@university.demo')&&has(a,'Office: E206 (building E, floor 2)')&&has(a,'Office hours: Mon 14:00–16:00, Wed 10:00–11:00')&&
-     has(a,'Prof. Timur Specimenov')&&has(a,'t.specimenov@university.demo')&&!has(a,'Quill')&&!has(a,'Lumen')||a}),
+   return has(a,'Your INF451 Team Software Project teachers, from your schedule')&&has(a,'Aliya Temirbayeva, PhD')&&has(a,'a.temirbayeva@university.demo')&&has(a,'Office: E206 (building E, floor 2)')&&has(a,'Office hours: Mon 14:00–16:00, Wed 10:00–11:00')&&
+     has(a,'Ruslan Oskenbayev')&&has(a,'r.oskenbayev@university.demo')&&!has(a,'Bekmukhanova')&&!has(a,'Abenova')||a}),
  check('US22 S1 Russian and Kazakh: "мой преподаватель по INF451", "INF451 оқытушым"',()=>{const a=run('мой преподаватель по INF451').said,b=run('INF451 оқытушым').said;
-   return has(a,'Ваши преподаватели по INF451')&&has(a,'Кабинет: E206')&&has(a,'Часы консультаций: Пн 14:00–16:00')&&has(b,'Сабақ кестеңіз бойынша INF451')&&has(b,'Айдана Демова')||a.slice(0,250)+' / '+b.slice(0,250)}),
- check('US22 S1 another student (24010303): "my INF330 teacher" → Dr. Nora Quill only',()=>{const a=run('When are office hours for my INF330 teacher?','24010303').said;return has(a,'Your INF330 Information Systems Analysis teacher, from your schedule')&&has(a,'n.quill@')&&!has(a,'Demova')||a}),
- check('US22 "email of my teacher" → the teachers of the student\'s own courses (INF451, MAT301)',()=>{run('email of my teacher');const n=outs.slice(1).map(o=>o.title).join(', ');return n==='Dr. Aidana Demova, Prof. Timur Specimenov, Dr. Marat Primerbekov, Dr. Iris Lumen'||n}),
- check('US22 search by name, with a Russian ending: "почта Демовой"',()=>{const a=run('почта Демовой').said;return has(a,'Айдана Демова')&&has(a,'a.demova@')&&outs.length===1||a}),
- check('US22 Show on map opens the teacher\'s office',()=>{mapped=null;run('Dr. Quill email');lastO.acts[0][1]();return mapped==='F207'||mapped}),
+   return has(a,'Ваши преподаватели по INF451')&&has(a,'Кабинет: E206')&&has(a,'Часы консультаций: Пн 14:00–16:00')&&has(b,'Сабақ кестеңіз бойынша INF451')&&has(b,'Алия Темірбаева, PhD')||a.slice(0,250)+' / '+b.slice(0,250)}),
+ check('US22 S1 another student (24010303): "my INF330 teacher" → Saule Bekmukhanova only',()=>{const a=run('When are office hours for my INF330 teacher?','24010303').said;return has(a,'Your INF330 Information Systems Analysis teacher, from your schedule')&&has(a,'s.bekmukhanova@')&&!has(a,'Temirbayeva')||a}),
+ check('US22 "email of my teacher" → the teachers of the student\'s own courses (INF451, MAT301)',()=>{run('email of my teacher');const n=outs.slice(1).map(o=>o.title).join(', ');return n==='Aliya Temirbayeva, PhD, Ruslan Oskenbayev, Dauren Seitkali, Gulnara Abenova'||n}),
+ check('US22 search by name, with a Russian ending: "почта Темирбаевой"',()=>{const a=run('почта Темирбаевой').said;return has(a,'Алия Темирбаева, PhD')&&has(a,'a.temirbayeva@')&&outs.length===1||a}),
+ check('US22 Show on map opens the teacher\'s office',()=>{mapped=null;run('Bekmukhanova email');lastO.acts[0][1]();return mapped==='F207'||mapped}),
+ /* demo names: the advisor is just "Ayaulym"; teachers are "First Last" (a few with ", PhD"), no titles */
+ check('Names · "who is my advisor" in EN, KK and RU → Ayaulym, in the language of the question',()=>{at(2026,11,25,12);const a=run('who is my advisor','24010302').said,b=run('менің эдвайзерім кім','24010302').said,c=run('кто мой эдвайзер','24010302').said;
+   return has(a,'Your advisor is Ayaulym')&&has(b,'Сіздің кеңесшіңіз: Ayaulym')&&has(c,'Ваш эдвайзер: Ayaulym')&&![a,b,c].some(x=>/Advisor [A-Z]|Dr\.|[Дд]октор/.test(x))||[a,b,c].join(' || ')}),
+ check('Names · every demo student has the same advisor, Ayaulym',()=>Object.values(ACCOUNTS).filter(x=>x.role==='student').every(x=>x.advisor==='Ayaulym')||'other advisor'),
+ check('Names · search by surname, Latin and Cyrillic: Kairatova / Кайратовой / Қайратова',()=>{const a=run('Kairatova email').said,b=run('где кабинет Кайратовой').said,c=run('Қайратова кабинеті қайда').said;
+   return has(a,'Madina Kairatova, PhD')&&has(a,'m.kairatova@')&&has(b,'Мадина Кайратова, PhD')&&has(c,'Мадина Қайратова, PhD')||[a,b,c].join(' || ')}),
+ check('Names · search by surname, Latin and Cyrillic: Bekmukhanova / Бекмухановой / Бекмұханова',()=>{const a=run('office hours of Bekmukhanova').said,b=run('почта Бекмухановой').said,c=run('Бекмұханова поштасы').said;
+   return has(a,'Saule Bekmukhanova')&&has(a,'s.bekmukhanova@')&&has(b,'Сауле Бекмуханова')&&has(c,'Сәуле Бекмұханова')||[a,b,c].join(' || ')}),
+ check('Names · a degree after the name does not break the search ("Temirbayeva" finds "Aliya Temirbayeva, PhD")',()=>{const a=run('Temirbayeva office').said;return has(a,'Aliya Temirbayeva, PhD')&&outs.length===1||a}),
+ check('Names · no "Dr." / "Prof." / "доктор" / "профессор" in any teacher name or teacher answer, in three languages',()=>{const bad=[];
+   kbKind('teacher').forEach(e=>{const d=kbData(e);LANGS.forEach(l=>{const n=d.q[l][0];if(/\b(Dr|Prof)\.|доктор|профессор/i.test(n))bad.push(n);
+     const ans=run({en:'email of ',kk:'поштасы ',ru:'почта '}[l]+n.replace(/,\s*PhD$/,'').split(' ').pop()).said;if(/\b(Dr|Prof)\.|доктор|профессор/i.test(ans))bad.push(l+': '+ans.slice(0,60))})});
+   const sch=run('What classes do I have this week?','24010301').said;if(/\b(Dr|Prof)\.|доктор/i.test(sch))bad.push(sch.slice(0,80));
+   return bad.length===0||bad.join(' | ')}),
+ check('Names · only 2–3 teachers have a degree, written at the end as ", PhD"',()=>{const n=kbKind('teacher').map(e=>kbData(e).q.en[0]),p=n.filter(x=>/PhD/.test(x));return p.length>=2&&p.length<=3&&p.every(x=>/^[A-Z][a-z]+ [A-Z][a-z]+, PhD$/.test(x))&&n.filter(x=>!/PhD/.test(x)).every(x=>/^[A-Z][a-z]+ [A-Z][a-z]+$/.test(x))||n.join('; ')}),
  check('US22 S2 unknown teacher → "not found" and the Dean\'s Office from the office directory',()=>{at(2026,11,23,11);const a=run('What is the email of professor Ivanov?').said;
    return has(a,'Teacher not found: there is no “Ivanov”')&&has(a,"Dean's Office")&&has(a,'H205')&&has(a,'deans@university.demo')&&has(a,'Open now')||a}),
  check('US22 S2 unknown teacher in Russian and Kazakh',()=>{const a=run('почта преподавателя Иванова').said,b=run('Иванов оқытушының поштасы қандай').said;
    return has(a,'Преподаватель не найден: «Иванова»')&&has(a,'деканат')&&has(b,'Оқытушы табылмады: анықтамалықта «Иванов»')&&has(b,'H205')||a+' / '+b}),
  check('US22 a course with no teacher in the directory → the Dean\'s Office',()=>{const a=run('who teaches CS999').said;return has(a,'No teacher for CS999')&&has(a,'deans@')||a}),
- check('US22 a teacher who does not teach the course is not returned for it',()=>{const a=run('Is Dr. Lumen the INF451 teacher?').said,cards=outs.slice(1).map(o=>o.title);
-   return has(a,'Dr. Iris Lumen does not teach INF451')&&cards.join()==='Dr. Aidana Demova,Prof. Timur Specimenov'||a}),
+ check('US22 a teacher who does not teach the course is not returned for it',()=>{const a=run('Is Abenova the INF451 teacher?').said,cards=outs.slice(1).map(o=>o.title);
+   return has(a,'Gulnara Abenova does not teach INF451')&&cards.join()==='Aliya Temirbayeva, PhD,Ruslan Oskenbayev'||a}),
  check('US22 for every course, only teachers of that course are shown',()=>{for(const c of Object.keys(COURSE_T)){const a=run('who teaches '+c).said;
    const bad=kbKind('teacher').find(e=>{const d=kbData(e);return d.x.courses.includes(c)!==has(a,d.q.en[0])});if(bad)return c+': '+kbData(bad).q.en[0]}return true}),
  check('US22 the directory: 8–10 teachers, emails @university.demo, offices are teacher offices of the map, every demo student course and INF451 (2 teachers) covered',()=>{const t=kbKind('teacher').map(e=>kbData(e).x);
@@ -625,7 +640,7 @@ const QA=[
  check('US22 visitor: office hours by course code work without signing in',()=>{const a=run('When are office hours for INF451?','visitor').said;return has(a,'INF451 Team Software Project is taught by 2 teachers')&&has(a,'E206')||a}),
  check('US22 "консультация" alone stays an advisor question',()=>run('консультация').r.i==='adv'),
  check('QA 7: no phone number in any events, clubs or teacher answer (all roles)',()=>{at(2026,11,23,11);const qs=['What events are on campus this week?','upcoming events','When is the hackathon?','Is there a programming club?','what student clubs are there',
-     'When are office hours for my INF451 teacher?','email of my teacher','What is the email of professor Ivanov?','who teaches CS999','почта преподавателя Иванова','консультация қашан','осы аптадағы іс-шаралар','Is Dr. Lumen the INF451 teacher?'];
+     'When are office hours for my INF451 teacher?','email of my teacher','What is the email of professor Ivanov?','who teaches CS999','почта преподавателя Иванова','консультация қашан','осы аптадағы іс-шаралар','Is Abenova the INF451 teacher?'];
    for(const who of ['24010302','24010301','visitor','staff'])for(const q of qs){const a=run(q,who).said;if(/\+?\d[\d ()-]{6,}\d/.test(a)||/phone|телефон/i.test(a))return who+': '+q+' → '+a.slice(0,200)}
    return !OFFICE_INFO.deans.tel&&kbKind('teacher').concat(kbKind('event'),kbKind('club')).every(e=>{const d=kbData(e);return !/\+?\d[\d ()-]{6,}\d/.test(JSON.stringify([d.q,d.a,d.x]))})}),
  /* US23 conversation history */
@@ -817,25 +832,25 @@ const QA=[
  /* US7 advisor calendar (Wednesday 25.11.2026: the slots are Thu 26.11, Tue 01.12, Thu 03.12, Tue 08.12) */
  check('US7 S1 the advisor has an open slot on Thursday at 2 PM → "book it" → booked, on the advisor\'s calendar, with a confirmation',()=>{at(2026,11,25,12);const n0=st.appts.length;
    const a=run('Book a meeting with my advisor on Thursday at 2 PM','24010303').said,ts=new Date(2026,10,26,14,0).getTime(),ap=st.appts.find(x=>x.who==='24010303');
-   return st.appts.length===n0+1&&ap.at===ts&&ap.with==='Advisor Aigerim N.'&&!advFree('Advisor Aigerim N.',ts)&&!advOpen('Advisor Aigerim N.').includes(ts)&&has(a,'Booked: Thu, 26.11, 14:00 with Advisor Aigerim N.')||a}),
+   return st.appts.length===n0+1&&ap.at===ts&&ap.with==='Ayaulym'&&!advFree('Ayaulym',ts)&&!advOpen('Ayaulym').includes(ts)&&has(a,'Booked: Thu, 26.11, 14:00 with Ayaulym')||a}),
  check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);const dana=st.appts.find(x=>x.who==='24010305'),off=run('Book an advisor meeting','24010302').said,acts=lastO.acts.map(x=>x[0]);
    const a=run('book my advisor on '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(dana.at).getDay()]+' at 10:30','24010302').said;
-   return dana.with==='Advisor Aigerim N.'&&!acts.includes(fmt(dana.at,'en'))&&!acts.includes(fmt(new Date(2026,10,26,14,0),'en'))&&(advSlots().includes(dana.at)?has(a,'is already taken by another student')&&has(a,'The next open slot'):true)||off+' || '+a}),
+   return dana.with==='Ayaulym'&&!acts.includes(fmt(dana.at,'en'))&&!acts.includes(fmt(new Date(2026,10,26,14,0),'en'))&&(advSlots().includes(dana.at)?has(a,'is already taken by another student')&&has(a,'The next open slot'):true)||off+' || '+a}),
  check('US7 S2 two students choose the same advisor slot at nearly the same time: the second gets "no longer available" and the next open slot',()=>{at(2026,11,25,12);
    run('Book an advisor meeting','24010301');const fa=lastO.acts[0][1],sa=lastO.acts[0][0];run('Book an advisor meeting','24010304');const fb=lastO.acts[0][1],sb=lastO.acts[0][0];
    U=ACCOUNTS['24010301'];fa();U=ACCOUNTS['24010304'];said=[];fb();const b=said.join(),nx=lastO.acts[0][0];
-   const n=st.appts.filter(x=>x.with==='Advisor Daniyar T.'&&fmt(x.at,'en')===sa).length;
+   const n=st.appts.filter(x=>x.with==='Ayaulym'&&fmt(x.at,'en')===sa).length;
    return sa===sb&&n===1&&st.appts.some(x=>x.who==='24010301'&&fmt(x.at,'en')===sa)&&!st.appts.some(x=>x.who==='24010304')&&has(b,'is no longer available: another student booked it')&&has(b,'The next open slot')&&nx!==sa||b}),
  check('US7 a time that is not a slot lists the open slots; booking in Russian by weekday and time',()=>{at(2026,11,25,12);const a=run('advisor meeting on Friday at 12:00','24010304').said;const na=lastO.acts.length;
-   st.appts=st.appts.filter(x=>x.who!=='24010302');const b=run('запишите меня к эдвайзеру в четверг в 15:30','24010302').said;
-   return has(a,'meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30')&&na>0&&has(b,'Записал: Чт, 26.11, 15:30')||a+' || '+b}),
+   st.appts=st.appts.filter(x=>x.who!=='24010302');const b=run('запишите меня к эдвайзеру во вторник в 15:30','24010302').said;
+   return has(a,'meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30')&&na>0&&has(b,'Записал: Вт, 01.12, 15:30')||a+' || '+b}),
  /* US9 class and exam schedule (Wednesday 25.11.2026, 12:00) */
  check('US9 S1 "What classes do I have tomorrow?" → classes with time, room of the map and teacher from the directory, Show on map',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','24010301').said,acts=lastO.acts.map(x=>x[0]);
-   return has(a,'Your classes · Thu, 26.11.2026')&&has(a,'09:00–10:50 · INF320 Computer Networks · E104 (classroom, building E, floor 1) · Dr. Selena Brightwater')&&acts[0]==='Show E104 on map'&&!has(a,'INF451')||a}),
+   return has(a,'Your classes · Thu, 26.11.2026')&&has(a,'09:00–10:50 · INF320 Computer Networks · E104 (classroom, building E, floor 1) · Madina Kairatova, PhD')&&acts[0]==='Show E104 on map'&&!has(a,'INF451')||a}),
  check('US9 the schedule matches the student: another student gets own classes; the week lists every class',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','24010303').said,w=run('my schedule this week','24010301').said;
-   return has(a,'14:00–15:50 · INF330')&&has(a,'G303')&&has(a,'Dr. Nora Quill')&&!has(a,'INF320')&&(w.match(/ · INF\d{3}/g)||[]).length===4&&has(w,'Your classes this week')||a+' || '+w}),
+   return has(a,'14:00–15:50 · INF330')&&has(a,'G303')&&has(a,'Saule Bekmukhanova')&&!has(a,'INF320')&&(w.match(/ · INF\d{3}/g)||[]).length===4&&has(w,'Your classes this week')||a+' || '+w}),
  check('US9 "где у меня пара" → the next class today with room and teacher; "ертеңгі сабақтарым" with no classes tomorrow → the next class day',()=>{at(2026,11,25,12);const a=run('где у меня пара','24010302').said,b=run('ертеңгі сабақтарым','24010304').said;
-   return has(a,'Ваше следующее занятие')&&has(a,'14:00–15:50 · INF451')&&has(a,'F104')&&has(a,'Тимур Спесименов')&&has(b,'сабағыңыз жоқ')&&has(b,'Келесі сабақ')&&has(b,'MAT301')&&has(b,'D102')||a+' || '+b}),
+   return has(a,'Ваше следующее занятие')&&has(a,'14:00–15:50 · INF451')&&has(a,'F104')&&has(a,'Руслан Оскенбаев')&&has(b,'сабағыңыз жоқ')&&has(b,'Келесі сабақ')&&has(b,'MAT301')&&has(b,'D102')||a+' || '+b}),
  check('US9 S2 "When is my final exam in INF451?" → not published yet, where (Student Portal → Exams, Registrar) and by when',()=>{const a=run('When is my final exam in INF451?','24010302').said,b=run('когда экзамен по INF451','24010302').said;
    return has(a,'The exam schedule for INF451 Team Software Project is not published yet')&&has(a,'Student Portal → Exams by 04.12.2026')&&has(b,'ещё не опубликовано')&&has(b,'04.12.2026')||a+' || '+b}),
  check('US9 a published exam has date, time and room; "my exams" lists all, marking the unpublished ones; a course not taken is refused',()=>{const a=run('когда экзамен по MAT301','24010302').said,o=lastO.acts[0][0],b=run('my exams','24010303').said,c=run('when is the exam in INF320?','24010302').said;
