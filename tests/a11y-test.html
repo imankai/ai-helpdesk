@@ -26,7 +26,7 @@ Your demo data and settings are saved before the run and restored after it.</p>
 <div id="out" class="sum">Running…</div>
 <iframe id="app" title="Help Desk under test" width="1200" height="820"></iframe>
 <script>
-const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme'],saved={};
+const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme','hd-side'],saved={};
 KEYS.forEach(k=>{saved[k]=localStorage.getItem(k)});
 const restore=()=>KEYS.forEach(k=>saved[k]==null?localStorage.removeItem(k):localStorage.setItem(k,saved[k]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -53,7 +53,7 @@ function fakeSpeech(text,hold){w.SpeechRecognition=class{start(){this.started=tr
 
 async function run(){
   try{if(!F.contentDocument&&location.protocol==='file:')throw 0}catch(_){}
-  localStorage.removeItem('hd-state');localStorage.setItem('hd-tour','["249900001","249900002","249900003","249900004"]');localStorage.setItem('hd-ui','en');localStorage.removeItem('hd-a11y');localStorage.setItem('hd-theme','light');
+  localStorage.removeItem('hd-state');localStorage.setItem('hd-tour','["249900001","249900002","249900003","249900004"]');localStorage.setItem('hd-ui','en');localStorage.removeItem('hd-a11y');localStorage.setItem('hd-theme','light');localStorage.setItem('hd-side','1');
   await load();
   if(!d){document.getElementById('out').textContent='The frame cannot be read here (page opened from a file). Open this page from the online site or a web server.';restore();return}
   w.sessionStorage.clear();await logout();
@@ -105,7 +105,7 @@ async function run(){
     F.width=wd;await sleep(250);
     for(const v of ['chat','home','history','campus']){w.show(v);await sleep(80);
       const de=d.documentElement,over=de.scrollWidth-de.clientWidth;
-      const btns=[...d.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.closest('[hidden]')&&!b.closest('.pop')&&!b.closest('.tabs')&&!b.closest('.tour')&&!b.closest('.quick'));   /* quick questions are a sideways-scrolling strip */
+      const btns=[...d.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.closest('[hidden]')&&!b.closest('.pop')&&!b.closest('.tour')&&!b.closest('.quick')&&!b.closest('.tabs2'));   /* quick questions and text tabs are sideways-scrolling strips */
       const vw=d.documentElement.clientWidth,out=btns.filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
       add('QA5 Large text + High contrast, '+label+', '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.id||b.textContent.trim().slice(0,20)).join(', '))}
     w.show('chat');await sleep(60);
@@ -376,6 +376,111 @@ async function run(){
     const out=[...d.querySelectorAll('#v-'+v+' button,#v-'+v+' select')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
     add('Phone (390 px): '+v+': no sideways overflow, every control visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
   F.width=1200;await sleep(100);
+  /* ---------- redesign: header "HelpDesk | Chat", collapsible sidebar, phone overlay, language menu, greeting, home tabs ---------- */
+  const vis=el=>!!el&&!!el.offsetParent&&w.getComputedStyle(el).visibility!=='hidden';
+  const navTexts=()=>[...d.querySelectorAll('#tabs .ni')].filter(vis).map(b=>b.querySelector('span').textContent);
+  const heads=()=>[...d.querySelectorAll('#tabs .nh')].map(h=>h.textContent);
+  const key=(k,el)=>(el||d).dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));
+  w.setUI('en');d.documentElement.dataset.theme='light';await logout();await login('249900002');
+  add('Sidebar · student: Home, Chat, History | My requests: My tickets, Appointments, My bookings | Campus: Campus map, FAQ | About',
+    navTexts().join()==='Home,Chat,History,My tickets,Appointments,My bookings,Campus map,FAQ,About'&&heads().join()==='My requests,Campus',navTexts().join()+' / '+heads().join());
+  add('Sidebar · group headings are small grey capitals',w.getComputedStyle(d.querySelector('#tabs .nh')).textTransform==='uppercase'&&parseFloat(w.getComputedStyle(d.querySelector('#tabs .nh')).fontSize)<=13,'');
+  add('Sidebar · the student note is at the bottom of the panel',/student project, INF451/.test(d.querySelector('.side-note').textContent),'');
+  w.show('tickets');await sleep(40);
+  const cur=$('nav-tickets'),cs2=w.getComputedStyle(cur),bar=w.getComputedStyle(cur,'::before');
+  add('Sidebar · current item: #EEF4FF background, blue text, blue bar on the left, aria-current="page"',cur.getAttribute('aria-current')==='page'&&cs2.backgroundColor==='rgb(238, 244, 255)'&&cs2.color==='rgb(0, 86, 210)'&&bar.backgroundColor==='rgb(0, 86, 210)'&&d.querySelectorAll('#tabs [aria-current]').length===1,cs2.backgroundColor+' '+cs2.color);
+  /* header */
+  const hdrBtns=[...d.querySelectorAll('.bar button,.bar a')].filter(b=>vis(b)&&!b.closest('.pop')).map(b=>b.id||b.className);
+  add('Header · only the toggle, "HelpDesk | Chat" and icons (bell, language, theme, profile)',hdrBtns.join()==='menu-btn,brand,brand-chat,bell,lang-btn,icon-btn theme-btn no-phone,user-btn'&&d.querySelector('.bar').getBoundingClientRect().height===64,hdrBtns.join()+' h='+d.querySelector('.bar').getBoundingClientRect().height);
+  const icons=['menu-btn','bell','lang-btn','user-btn'].map($).concat([d.querySelector('.tools .theme-btn')]);
+  add('Header · every icon has an aria-label and a tooltip, and no visible text',icons.every(b=>b.getAttribute('aria-label')&&b.title&&!b.innerText.trim().replace(/^(\d+|\S)$/,'')),icons.filter(b=>!b.getAttribute('aria-label')||!b.title).map(b=>b.id).join());
+  const crumb=()=>{const a=$('brand'),c=$('brand-chat'),A=w.getComputedStyle(a),C=w.getComputedStyle(c);return{a:A.color,c:C.color,aw:A.fontWeight,cw:C.fontWeight,fa:A.fontSize,fc:C.fontSize,cur:a.getAttribute('aria-current')+'/'+c.getAttribute('aria-current'),x:c.getBoundingClientRect().left,r:c.getBoundingClientRect().right}};
+  w.show('home');await sleep(40);const h1=crumb();w.show('chat');await sleep(40);const h2=crumb();w.show('faq');await sleep(40);const h3=crumb();
+  add('Header · on Home "HelpDesk" is blue and bold, "Chat" grey and regular; aria-current on HelpDesk',h1.a==='rgb(0, 86, 210)'&&+h1.aw>=700&&h1.c==='rgb(95, 99, 104)'&&+h1.cw<600&&h1.cur==='page/null',JSON.stringify(h1));
+  add('Header · in the chat "Chat" is blue and bold, "HelpDesk" grey; aria-current on Chat',h2.c==='rgb(0, 86, 210)'&&+h2.cw>=700&&h2.a==='rgb(95, 99, 104)'&&h2.cur==='null/page',JSON.stringify(h2));
+  add('Header · on other pages (FAQ) "HelpDesk" is the blue part',h3.a==='rgb(0, 86, 210)'&&h3.cur==='page/null','');
+  add('Header · both parts have the same font size and nothing moves when switching',h1.fa===h1.fc&&h2.fa===h2.fc&&h1.x===h2.x&&h1.r===h2.r,h1.fa+'/'+h1.fc+' x '+h1.x+'→'+h2.x+' r '+h1.r+'→'+h2.r);
+  $('brand').click();await sleep(40);const toHome=!$('v-home').hidden;$('brand-chat').click();await sleep(40);
+  add('Header · "HelpDesk" opens Home and "Chat" opens the chat',toHome&&!$('v-chat').hidden,'');
+  /* desktop: the toggle hides and shows the sidebar, remembered */
+  const mainW=()=>d.querySelector('main').getBoundingClientRect().width;
+  const wOpen=mainW();$('menu-btn').click();await sleep(400);
+  add('Desktop · ☰ hides the sidebar completely: content takes the full width, aria-expanded="false", remembered',d.body.classList.contains('side-off')&&!vis($('side'))&&Math.abs(mainW()-d.documentElement.clientWidth)<2&&mainW()>wOpen&&$('menu-btn').getAttribute('aria-expanded')==='false'&&localStorage.getItem('hd-side')==='0',mainW()+' / '+wOpen);
+  add('Desktop · items of the hidden sidebar cannot be reached with Tab',w.getComputedStyle($('nav-home')).visibility==='hidden','');
+  await load();await sleep(300);
+  add('Desktop · after a reload the sidebar stays hidden',d.body.classList.contains('side-off')&&$('menu-btn').getAttribute('aria-expanded')==='false','');
+  $('menu-btn').click();await sleep(400);
+  add('Desktop · ☰ shows the sidebar again',!d.body.classList.contains('side-off')&&vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='true'&&localStorage.getItem('hd-side')==='1','');
+  add('Sidebar · the slide respects prefers-reduced-motion (the style sheet turns transitions off)',[...d.styleSheets].some(s=>{try{return[...s.cssRules].some(r=>r.media&&/prefers-reduced-motion/.test(r.media.mediaText)&&/transition:\s*none/.test(r.cssText))}catch(_){return false}}),'');
+  /* language menu */
+  $('lang-btn').click();await sleep(40);
+  const lm=!$('lang-menu').hidden&&$('lang-btn').getAttribute('aria-expanded')==='true'&&d.activeElement.closest('#lang-menu');
+  key('Escape');await sleep(30);
+  add('Language · the globe opens EN / ҚАЗ / РУС; Esc closes it and returns focus to the globe',!!lm&&$('lang-menu').hidden&&d.activeElement===$('lang-btn'),'');
+  $('lang-btn').click();await sleep(30);$('lang-menu').querySelector('[data-lang="kk"]').click();await sleep(80);
+  add('Language · choosing ҚАЗ switches the interface and closes the menu',d.documentElement.lang==='kk'&&$('lang-menu').hidden&&$('brand-chat').querySelector('.crv').textContent==='Чат'&&navTexts()[0]==='Басты бет',navTexts().slice(0,2).join());
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const r of ['249900002','staff','guest']){await logout();await login(r);
+    const raw=(d.querySelector('.app').innerText.match(/(^|\s)(nav|grp|side|home|menu)\.[a-zA-Z.]+/g)||[]);
+    add('Languages: header and sidebar · '+r+' · '+l.toUpperCase()+' have no untranslated texts',raw.length===0,raw.join())}}
+  w.setUI('en');
+  /* staff and visitor sidebars, profile menu */
+  await logout();await login('staff');
+  add('Sidebar · staff: Ticket board, Live chats, Review queue, Analytics | Content | Services | Test assistant, Campus map, FAQ, About',
+    navTexts().join()==='Ticket board,Live chats,Review queue,Analytics,Knowledge base,Reply templates,Announcements,Housing requests,Lost & Found,Document requests,Advisor calendar,Attendance (demo),Test assistant,Campus map,FAQ,About'&&heads().join()==='Content,Services',navTexts().join());
+  add('Sidebar · counters are small pills at the right of an item; zero is not shown',vis(d.querySelector('#c-s'))&&d.querySelector('#c-s').getBoundingClientRect().right>$('nav-staff').getBoundingClientRect().right-40&&(+$('c-l').textContent>0||!vis($('c-l'))),'');
+  $('user-btn').click();await sleep(30);
+  const um=[...$('user-menu').querySelectorAll('button')].filter(vis).map(b=>b.innerText.trim());
+  add('Profile · staff: name and role, My data, Large text, High contrast, Reset demo, Log out',/Help Desk Staff/.test($('mn-name').textContent)&&/Staff/.test($('mn-sub').textContent)&&um.join()==='My data,Large text,High contrast,Reset demo,Log out',um.join());
+  key('Escape');await sleep(30);
+  await logout();await login('guest');
+  add('Sidebar · visitor: Chat, Campus map, FAQ, About',navTexts().join()==='Chat,Campus map,FAQ,About'&&heads().length===0,navTexts().join());
+  await logout();await login('249900002');$('user-btn').click();await sleep(30);
+  const um2=[...$('user-menu').querySelectorAll('button')].filter(vis).map(b=>b.innerText.trim());
+  add('Profile · student: name, role and the menu, no Reset demo',/Imangali/.test($('mn-name').textContent)&&/Student/.test($('mn-sub').textContent)&&!um2.includes('Reset demo')&&um2.includes('Large text')&&um2.includes('Log out'),um2.join());
+  key('Escape');await sleep(30);
+  /* greeting and home tabs */
+  const greet=async(hh,l)=>{w.clock=()=>new Date(2026,10,25,hh,0);w.setUI(l||'en');w.show('home');await sleep(40);return $('hello').textContent};
+  const gr1=await greet(9),gr2=await greet(14),gr3=await greet(21),gr4=await greet(9,'ru'),gr5=await greet(14,'kk');w.clock=()=>new Date();w.setUI('en');
+  add('Home · greeting by the time of day in three languages',gr1==='Good morning, Imangali'&&gr2==='Good afternoon, Imangali'&&gr3==='Good evening, Imangali'&&gr4==='Доброе утро, Imangali'&&gr5==='Қайырлы күн, Imangali',[gr1,gr2,gr3,gr4,gr5].join(' | '));
+  add('Home · a large round avatar with a letter, the program, ID and a My data link',$('home-av').textContent==='I'&&$('home-av').getBoundingClientRect().width>=64&&/ID 249900002/.test($('home-sub').textContent)&&!!d.querySelector('.hero [data-goto="mydata"]'),'');
+  $('ht-dl').click();await sleep(30);
+  const t1=!$('hp-dl').hidden&&$('hp-ov').hidden&&$('ht-dl').getAttribute('aria-selected')==='true'&&d.querySelectorAll('#deadlines-all li').length>0;
+  $('ht-dl').focus();key('ArrowRight',$('ht-dl'));await sleep(30);
+  add('Home · tabs Overview / Deadlines / My requests switch panels; arrow keys move between them',t1&&!$('hp-req').hidden&&d.activeElement===$('ht-req'),'');
+  const tb=w.getComputedStyle($('ht-req'));
+  add('Home · the current tab is text with a black bar under it',tb.borderBottomColor==='rgb(31, 31, 31)'&&tb.backgroundColor==='rgba(0, 0, 0, 0)',tb.borderBottomColor);
+  $('ht-ov').click();await sleep(30);
+  add('Home · Ask Help Desk: a round field with a microphone, a blue send button and suggestion chips',w.getComputedStyle(d.querySelector('#ask-form .pill')).borderRadius.startsWith('999')&&!!$('ask-mic').getAttribute('aria-label')&&d.querySelectorAll('#ask-form .qchip').length===5,'');
+  /* colours: blue everywhere, no orange */
+  const blue=w.getComputedStyle(d.querySelector('#ask-form .send')).backgroundColor;d.documentElement.dataset.theme='dark';await sleep(40);
+  const blueD=w.getComputedStyle(d.querySelector('#ask-form .send')).backgroundColor;
+  add('Colours · buttons are blue #0056D2 (dark theme #4D8EFF), no orange accent',blue==='rgb(0, 86, 210)'&&blueD==='rgb(77, 142, 255)'&&!/242, 107, 33|255, 138, 61/.test(d.documentElement.outerHTML+[...d.styleSheets].map(s=>{try{return[...s.cssRules].map(r=>r.cssText).join('')}catch(_){return''}}).join('')),blue+' / '+blueD);
+  w.show('chat');w.ask('Where is the library?');await sleep(2600);
+  const dk=[$('nav-chat'),$('nav-home'),$('brand'),$('brand-chat'),d.querySelector('#log .row:not(.me) .bub'),d.querySelector('#log .row.me .bub'),d.querySelector('.nh')].map(e=>ratio(w.getComputedStyle(e).color,bgOf(e)));
+  add('Dark theme · sidebar, header and chat text have contrast of at least 4.5:1',dk.every(r=>r>=4.5),dk.map(r=>r.toFixed(1)).join(', '));
+  d.documentElement.dataset.theme='light';
+  const bot=d.querySelector('#log .row:not(.me) .bub'),me=d.querySelector('#log .row.me .bub');
+  add('Chat · user messages blue on the right, bot messages #F3F4F6 on the left with an "HD" avatar',w.getComputedStyle(me).backgroundColor==='rgb(0, 86, 210)'&&w.getComputedStyle(bot).backgroundColor==='rgb(243, 244, 246)'&&me.getBoundingClientRect().right>bot.getBoundingClientRect().right&&bot.parentElement.querySelector('.av').textContent==='HD','');
+  add('Chat · the conversation is centred and at most ~860 px wide',d.querySelector('.chatwrap').getBoundingClientRect().width<=860,'');
+  /* phone: hidden by default, slides over the page, closes on a click outside, Esc and after choosing a section */
+  F.width=390;await sleep(300);await load();await sleep(300);
+  add('Phone · the sidebar is hidden by default, the toggle says aria-expanded="false"; language and theme are not in the header',!vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='false'&&!vis($('lang-btn'))&&!vis(d.querySelector('.tools .theme-btn')),'');
+  const over=d.documentElement.scrollWidth-d.documentElement.clientWidth;
+  add('Phone · the header fits in one row without sideways scrolling',over<=1&&d.querySelector('.bar').getBoundingClientRect().height===64&&$('user-btn').getBoundingClientRect().right<=390,'overflow '+over);
+  $('menu-btn').click();await sleep(700);
+  const sb=$('side').getBoundingClientRect(),inPanel=!!(d.activeElement&&d.activeElement.closest('#side'));
+  add('Phone · ☰ slides the sidebar over the page with a dimmed background; focus moves into the panel',vis($('side'))&&vis($('side-scrim'))&&Math.abs(sb.left)<1&&w.getComputedStyle($('side')).position==='absolute'&&inPanel,
+    'side '+vis($('side'))+' scrim '+vis($('side-scrim'))+' left '+sb.left+' pos '+w.getComputedStyle($('side')).position+' focus '+(d.activeElement&&d.activeElement.id));
+  add('Phone · language and theme are at the bottom of the panel',vis(d.querySelector('.side-ph .langsw'))&&vis(d.querySelector('.side-ph .theme-btn'))&&d.querySelector('.side-ph').getBoundingClientRect().top>$('nav-about').getBoundingClientRect().bottom,'');
+  audit('phone · open sidebar');
+  $('side-scrim').click();await sleep(50);
+  add('Phone · a click outside the panel closes it',!vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='false','');
+  $('menu-btn').click();await sleep(100);key('Escape');await sleep(50);
+  add('Phone · Esc closes the panel and returns focus to ☰',!vis($('side'))&&d.activeElement===$('menu-btn'),'');
+  $('menu-btn').click();await sleep(100);$('nav-faq').click();await sleep(60);
+  add('Phone · choosing a section opens it and closes the panel',!$('v-faq').hidden&&!vis($('side')),'');
+  F.width=1200;await sleep(250);
+  add('Back on a wide screen the sidebar is docked again',vis($('side'))&&w.getComputedStyle($('side')).position!=='absolute','');
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';

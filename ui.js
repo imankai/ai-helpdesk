@@ -28,9 +28,12 @@ function slaLabel(t){
 function show(v){
   if(U&&!ROLE_VIEWS[U.role].includes(v))v=STAFF_VIEWS.includes(v)?'denied':homeView();
   if(U&&v!=='denied')try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(_){}
-  VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v;const b=$('nav-'+x);if(b)x===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
-  document.querySelector('.bar').classList.remove('open');$('menu-btn').setAttribute('aria-expanded','false');
-  closeMore();$('more-btn').classList.toggle('cur',!!$('more-pop').querySelector('[aria-current]'));   /* "More" is highlighted when one of its sections is open */
+  VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v});
+  document.querySelectorAll('#tabs [data-view]').forEach(b=>b.dataset.view===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  /* "HelpDesk | Chat" in the header: Chat is the current part in the chat, HelpDesk everywhere else */
+  const inChat=v==='chat';
+  [[$('brand'),!inChat],[$('brand-chat'),inChat]].forEach(([a,on])=>{a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(isPhone())setSide(false);         /* on a phone the panel closes after a section is chosen */
   if(v==='chat')$('q').focus();
 }
 function ask(t){show('chat');userMsg(t);answer(t)}
@@ -247,13 +250,16 @@ $('tickets').onsubmit=e=>{e.preventDefault();const f=e.target,v=+f.dataset.v;
   t.rating={stars:v,comment:f.querySelector('textarea').value.trim(),at:Date.now()};save();sync()};
 
 /* ---------- home dashboard, built from the logged-in student's data ---------- */
+/* greeting by the time of day: morning 5–11, afternoon 12–17, evening otherwise */
+const greetKey=()=>{const h=(typeof clock==='function'?clock():new Date()).getHours();return h>=5&&h<12?'home.gm':h>=12&&h<18?'home.ga':'home.ge'};
 function renderHome(mine,ap){
   if(!U||U.role!=='student')return;
   const b=U.tuition-U.paid,nw=s=>'<span class="nw">'+s+'</span>',next=ap[0];
-  $('hello').textContent=tr('home.hello',{n:U.first});
+  $('hello').textContent=tr(greetKey(),{n:U.first});
+  $('home-av').textContent=(U.first||U.name||'?').charAt(0).toUpperCase();
   $('home-sub').textContent=U.major+', '+yearLbl(U.year)+' · ID '+U.id;
   $('tile-pay-t').textContent=tr(U.grant?'t.grant':'t.pay');
-  $('tile-pay-s').textContent=tr(U.grant?'t.grant.s':'t.pay.s');
+  $('tile-pay').title=tr(U.grant?'t.grant.s':'t.pay.s');
   $('tile-pay').dataset.qk=U.grant?'q.grant':'q.pay';
   $('stats').innerHTML=
     (U.grant?'<div class="stat ok"><span class="k">'+tr('stat.grantk')+'</span><b class="v">'+tr('stat.grantv')+'</b><span class="s">'+tr('stat.grants')+'</span></div>'
@@ -267,9 +273,12 @@ function renderHome(mine,ap){
             [new Date('2027-01-23T00:00').getTime(),tr('dl.add'),tr('dl.spring')]];
   if(b)dl.push([new Date(U.due+'T00:00').getTime(),tr('dl.pay'),tr('dl.due',{m:money(b)})]);
   if(next)dl.push([new Date(next.at).setHours(0,0,0,0),tr('dl.adv'),fmt(next.at,ui)+' · '+U.advisor]);
-  $('deadlines').innerHTML=dl.sort((x,y)=>x[0]-y[0]).slice(0,4).map(([t,h,s])=>'<li><div class="dd"><b>'+new Date(t).getDate()+'</b><span>'+
-    monName(new Date(t).getMonth(),ui)+'</span></div><div><b>'+esc(h)+'</b><span>'+esc(s)+'</span></div></li>').join('');
-  const rec=mine.slice().sort((x,y)=>y.at-x.at).slice(0,2);
+  const dlRow=([t,h,s])=>'<li><div class="dd"><b>'+new Date(t).getDate()+'</b><span>'+
+    monName(new Date(t).getMonth(),ui)+'</span></div><div><b>'+esc(h)+'</b><span>'+esc(s)+'</span></div></li>';
+  dl.sort((x,y)=>x[0]-y[0]);
+  $('deadlines').innerHTML=dl.slice(0,4).map(dlRow).join('');
+  $('deadlines-all').innerHTML=dl.length?dl.map(dlRow).join(''):'<li class="empty">'+tr('home.dlnone')+'</li>';
+  const rec=mine.slice().sort((x,y)=>y.at-x.at).slice(0,5);
   $('recent').innerHTML=(rec.length?rec.map(t=>'<div class="rt"><div><span class="mono">#'+t.n+'</span> '+chip(t.status)+'<p>'+esc(t.desc)+'</p><span class="m">'+esc(t.office)+' · '+dt(t.at)+'</span></div></div>').join('')
     :'<div class="empty">'+tr('rec.none')+'</div>')+'<button type="button" class="textbtn" data-goto="tickets">'+tr('rec.all')+'</button>';
 }
@@ -774,32 +783,35 @@ function renderBanners(){
 }
 
 /* ---------- first-login tour (once per account; "Show tour again" in the user menu) ---------- */
-const TOUR=[['#tabs','tour.nav'],['#nav-chat','tour.chat'],['#nav-tickets','tour.tickets'],['.tools .theme-btn','tour.theme'],['#user-btn','tour.lang']];
-let tourI=-1;
+/* on a phone the theme button is at the bottom of the sidebar, so steps 1–4 open the panel there */
+const TOUR=[['#tabs','tour.nav'],['#nav-chat','tour.chat'],['#nav-tickets','tour.tickets'],[()=>isPhone()?'.side-ph .theme-btn':'.tools .theme-btn','tour.theme'],['#user-btn','tour.lang']];
+let tourI=-1,tourSide=null;
 const tourDone=()=>{try{return JSON.parse(localStorage.getItem('hd-tour')||'[]')}catch(_){return[]}};
-function tourStart(){closeUserMenu();closeBell();tourI=0;$('tour').hidden=false;tourShow()}
+function tourStart(){closeUserMenu();closeBell();closeLang();tourSide=sideOpen();tourI=0;$('tour').hidden=false;tourShow()}
 function tourEnd(){
-  $('tour').hidden=true;tourI=-1;document.querySelector('.bar').classList.remove('open');
+  $('tour').hidden=true;tourI=-1;
+  if(tourSide!==null){setSide(isPhone()?false:tourSide);tourSide=null}
   if(U){const d=tourDone();if(!d.includes(U.login)){d.push(U.login);try{localStorage.setItem('hd-tour',JSON.stringify(d))}catch(_){}}}
 }
 function tourShow(){
   if(tourI<0)return;
-  const [sel,key]=TOUR[tourI],bar=document.querySelector('.bar');
-  const narrow=window.innerWidth<=900||document.body.classList.contains('nav-collapse');   /* the menu is in the hamburger (phones, long labels, Large text) */
-  bar.classList.toggle('open',narrow&&tourI<3);
+  let [sel,key]=TOUR[tourI];if(typeof sel==='function')sel=sel();
+  setSide(tourI<4?true:isPhone()?false:tourSide,true);     /* the sidebar must be visible for the navigation steps; not remembered */
   $('tour-n').textContent=tr('tour.step',{i:tourI+1,n:TOUR.length});
   $('tour-t').textContent=tr(key+'.t');$('tour-p').textContent=tr(key+'.p');
   $('tour-next').textContent=tr(tourI===TOUR.length-1?'tour.done':'tour.next');
-  requestAnimationFrame(()=>{
+  const place=()=>{if(tourI<0)return;
     /* with Large text the page is zoomed: the element's position is divided back into the zoomed coordinates */
     const el=document.querySelector(sel),z=parseFloat(getComputedStyle(document.body).zoom)||1,b=el.getBoundingClientRect(),hl=$('tour-hl'),c=$('tour-card');
     const r={top:b.top/z,left:b.left/z,width:b.width/z,height:b.height/z,bottom:b.bottom/z};
     hl.style.cssText='top:'+(r.top-6)+'px;left:'+(r.left-6)+'px;width:'+(r.width+12)+'px;height:'+(r.height+12)+'px';
-    const vw=window.innerWidth/z,cw=Math.min(340,vw-24);c.style.width=cw+'px';
-    c.style.left=Math.max(12,Math.min(r.left,vw-cw-12))+'px';
-    c.style.top=(r.bottom+16)+'px';
-    $('tour-next').focus();
-  });
+    const vw=window.innerWidth/z,vh=window.innerHeight/z,cw=Math.min(340,vw-24);c.style.width=cw+'px';
+    /* next to a tall element (the whole sidebar) the card goes to its right, otherwise below it */
+    const side=r.height>vh*.5&&r.left+r.width+cw+28<vw;
+    c.style.left=(side?r.left+r.width+20:Math.max(12,Math.min(r.left,vw-cw-12)))+'px';
+    c.style.top=(side?Math.max(12,r.top+20):Math.min(r.bottom+16,vh-c.offsetHeight-12))+'px'};
+  requestAnimationFrame(()=>{place();$('tour-next').focus()});
+  setTimeout(place,280);              /* again after the sidebar has finished sliding in */
 }
 $('tour-next').onclick=()=>{if(tourI>=TOUR.length-1)tourEnd();else{tourI++;tourShow()}};
 $('tour-skip').onclick=tourEnd;
@@ -834,7 +846,14 @@ function closeBell(){
   if(ch){save();renderBell()}
 }
 function closeUserMenu(){$('user-menu').hidden=true;$('user-btn').setAttribute('aria-expanded','false')}
-$('bell').onclick=()=>{if($('bell-pop').hidden){closeUserMenu();$('bell-pop').hidden=false;$('bell').setAttribute('aria-expanded','true')}else closeBell()};
+function closeLang(){$('lang-menu').hidden=true;$('lang-btn').setAttribute('aria-expanded','false')}
+$('bell').onclick=()=>{if($('bell-pop').hidden){closeUserMenu();closeLang();$('bell-pop').hidden=false;$('bell').setAttribute('aria-expanded','true')}else closeBell()};
+$('lang-btn').onclick=()=>{closeBell();closeUserMenu();const o=$('lang-menu').hidden;$('lang-menu').hidden=!o;$('lang-btn').setAttribute('aria-expanded',String(o));
+  if(o)($('lang-menu').querySelector('[aria-pressed="true"]')||$('lang-menu').querySelector('button')).focus()};
+/* arrow keys move between the items of an open header menu */
+['lang-menu','user-menu'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
+  const it=[...$(id).querySelectorAll('button')].filter(b=>b.offsetParent),i=it.indexOf(document.activeElement);
+  it[(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus()}));
 $('bell-list').onclick=e=>{const b=e.target.closest('.note');if(!b)return;
   const type=b.dataset.nt,ref=b.dataset.ref;closeBell();
   if(type==='pay')return ask(tr('q.pay'));
@@ -844,14 +863,20 @@ $('bell-list').onclick=e=>{const b=e.target.closest('.note');if(!b)return;
   if(type==='doc')return ask(tr('q.docst',{n:'DR-'+ref}));
   const target=type==='reply'||type==='status'?(show('tickets'),$('tk-'+ref)):(show('appts'),$('ap-'+ref));
   if(target){target.scrollIntoView({block:'center'});target.classList.remove('flash');void target.offsetWidth;target.classList.add('flash')}};
-$('user-btn').onclick=()=>{closeBell();const o=$('user-menu').hidden;$('user-menu').hidden=!o;$('user-btn').setAttribute('aria-expanded',String(o))};
+$('user-btn').onclick=()=>{closeBell();closeLang();const o=$('user-menu').hidden;$('user-menu').hidden=!o;$('user-btn').setAttribute('aria-expanded',String(o))};
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-goto]');if(g)show(g.dataset.goto);
-  const l=e.target.closest('[data-lang]');if(l)setUI(l.dataset.lang);
+  const g=e.target.closest('[data-goto]');if(g){closeUserMenu();show(g.dataset.goto)}
+  const l=e.target.closest('[data-lang]');if(l){setUI(l.dataset.lang);if(l.closest('#lang-menu')){closeLang();$('lang-btn').focus()}}
   const d=e.target.closest('[data-dis]');if(d&&U){(st.dismiss[U.login]=st.dismiss[U.login]||[]).push(+d.dataset.dis);save();renderBanners()}
   if(!e.target.closest('.usermenu'))closeUserMenu();
+  if(!e.target.closest('.langwrap'))closeLang();
   if(!e.target.closest('.bellwrap'))closeBell()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();closeUserMenu();closeBell();if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}if(bkDel){bkDel=null;renderBookings()}if(mdDel){mdDel=false;renderMyData()}});
+/* Esc closes the open header menu (focus back to its button), then the phone sidebar */
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(voice)micStop();if(tourI>=0)return tourEnd();
+  const back=[['user-menu','user-btn'],['lang-menu','lang-btn'],['bell-pop','bell']].find(([m])=>!$(m).hidden);
+  closeUserMenu();closeLang();closeBell();if(back)return $(back[1]).focus();
+  if(isPhone()&&sideOpen()){setSide(false);return $('menu-btn').focus()}
+  if(sel!==null)closeTicket();if(kbDr)kbClose();if(tpDel){tpDel=null;renderTpl()}if(bkDel){bkDel=null;renderBookings()}if(mdDel){mdDel=false;renderMyData()}});
 window.addEventListener('hashchange',()=>{if(U)show(location.hash.slice(1))});
 $('den-back').onclick=()=>show(homeView());
 
@@ -937,8 +962,7 @@ $('about').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){aboutTab=b.d
 let a11y={large:false,contrast:false};
 try{a11y=Object.assign(a11y,JSON.parse(localStorage.getItem('hd-a11y')||'{}'))}catch(_){}
 function applyA11y(){const h=document.documentElement;h.classList.toggle('a11y-large',!!a11y.large);h.classList.toggle('a11y-contrast',!!a11y.contrast);
-  document.querySelectorAll('[data-ax]').forEach(b=>b.setAttribute('aria-pressed',String(!!a11y[b.dataset.ax])));
-  if(typeof fitNav==='function')fitNav()}
+  document.querySelectorAll('[data-ax]').forEach(b=>b.setAttribute('aria-pressed',String(!!a11y[b.dataset.ax])))}
 function setA11y(k,on){a11y[k]=on==null?!a11y[k]:!!on;try{localStorage.setItem('hd-a11y',JSON.stringify(a11y))}catch(_){}applyA11y()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(b)setA11y(b.dataset.ax)});
 
@@ -983,10 +1007,10 @@ function a11yAudit(root){return[...(root||document).querySelectorAll('button,a,[
 function buildQuick(){$('quick').innerHTML='';
   tr('quick').forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>ask(q);$('quick').appendChild(b)})}
 function fillMenu(){if(!U)return;
-  $('nav-chat').textContent=tr(U.role==='staff'?'nav.test':'nav.chat');
+  $('nav-chat-l').textContent=tr(U.role==='staff'?'nav.test':'nav.chat');
   $('rem-toggle').textContent=tr(remOn()?'rem.on':'rem.off');$('rem-toggle').setAttribute('aria-pressed',String(remOn()));
-  if(U.role==='guest'){$('who-name').textContent=$('mn-name').textContent=tr('guest.name');$('mn-sub').textContent=tr('guest.sub');$('logout').textContent=tr('guest.exit');return}
-  $('mn-sub').textContent=U.role==='staff'?tr('menu.staff'):U.major+', '+yearLbl(U.year)+' · ID '+U.id}
+  if(U.role==='guest'){$('mn-name').textContent=tr('guest.name');$('mn-sub').textContent=tr('guest.sub');$('logout').textContent=tr('guest.exit');return}
+  $('mn-sub').textContent=U.role==='staff'?tr('menu.staff'):tr('rv.student')+' · ID '+U.id}
 const homeView=()=>U.role==='staff'?'staff':U.role==='guest'?'chat':'home';
 function applyUI(){
   document.documentElement.lang=ui;
@@ -995,23 +1019,47 @@ function applyUI(){
   document.querySelectorAll('[data-i18n-aria]').forEach(e=>{const s=tr(e.dataset.i18nAria);e.setAttribute('aria-label',s);e.title=s});
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===ui)));
   $('mic-lang').value=micL();if(!voice)micUI(false);applyA11y();
-  buildQuick();renderAbout();fillMenu();sync();fitNav();
+  buildQuick();renderAbout();fillMenu();placeNav();sync();
 }
-/* staff menu: the main sections stay in the bar, the rest goes into "More ▾"; students and visitors keep their own order */
-const MORE_IDS=['nav-docs','nav-advcal','nav-kb','nav-tpl','nav-lf','nav-ann','nav-att','nav-chat','nav-history','nav-campus','nav-faq','nav-about'];
-const NAV_ORDER=[...$('tabs').children].map(e=>e.id);
-function placeNav(){const t=$('tabs'),pop=$('more-pop');
-  if(U&&U.role==='staff')MORE_IDS.forEach(id=>pop.appendChild($(id)));
-  else NAV_ORDER.forEach(id=>t.insertBefore($(id),$('more')))}
-function closeMore(){$('more').classList.remove('open');$('more-btn').setAttribute('aria-expanded','false')}
-$('more-btn').onclick=()=>{const o=$('more').classList.toggle('open');$('more-btn').setAttribute('aria-expanded',String(o))};
-document.addEventListener('click',e=>{if(!e.target.closest('#more'))closeMore()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMore()});
-/* collapse the top menu into the hamburger when its items do not fit (depends on language and account) */
-function fitNav(){const b=document.body,t=$('tabs');b.classList.remove('nav-collapse');
-  if(U&&!matchMedia('(max-width:900px)').matches&&t.scrollWidth>t.clientWidth+1)b.classList.add('nav-collapse')}
-window.addEventListener('resize',fitNav);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitNav);
+/* sidebar: the sections of each role, in groups with small headings (null = no heading) */
+const NAV_LAYOUT={
+  student:[[null,['nav-home','nav-chat','nav-history']],['grp.req',['nav-tickets','nav-appts','nav-bookings']],['grp.campus',['nav-campus','nav-faq']],[null,['nav-about']]],
+  staff:[[null,['nav-staff','nav-live','nav-review','nav-analytics']],['grp.content',['nav-kb','nav-tpl','nav-ann']],
+    ['grp.services',['nav-housing','nav-lf','nav-docs','nav-advcal','nav-att']],[null,['nav-chat','nav-campus','nav-faq','nav-about']]],
+  guest:[[null,['nav-chat','nav-campus','nav-faq','nav-about']]]};
+const NAV_ITEMS=[...$('tabs').querySelectorAll('[data-view]')];
+const navPool=document.createElement('div');navPool.hidden=true;    /* sections the current role does not see */
+$('tabs').after(navPool);
+function placeNav(){const t=$('tabs'),lay=NAV_LAYOUT[U?U.role:'guest'];
+  NAV_ITEMS.forEach(b=>navPool.appendChild(b));t.textContent='';
+  lay.forEach(([h,ids],i)=>{const g=document.createElement('div');g.className='ngrp';
+    if(h){const id='ng-'+i,l=document.createElement('span');l.className='nh';l.id=id;l.dataset.i18n=h;l.textContent=tr(h);g.setAttribute('role','group');g.setAttribute('aria-labelledby',id);g.appendChild(l)}
+    ids.forEach(x=>g.appendChild($(x)));t.appendChild(g)})}
+/* counters are small pills; a zero is not shown */
+NAV_ITEMS.forEach(b=>{const c=b.querySelector('.count');if(!c)return;const f=()=>c.classList.toggle('zero',c.textContent.trim()==='0');
+  new MutationObserver(f).observe(c,{childList:true,characterData:true,subtree:true});f()});
+
+/* sidebar visibility. Desktop: ☰ hides the panel (content full width) and shows it again, remembered in this browser.
+   Phone (up to 900 px): hidden by default, slides over the page with a dimmed background; closes on a click outside, Esc or a chosen section. */
+const phoneMq=matchMedia('(max-width:900px)');
+const isPhone=()=>phoneMq.matches;
+const sidePref=()=>{try{return localStorage.getItem('hd-side')!=='0'}catch(_){return true}};
+const sideOpen=()=>isPhone()?document.body.classList.contains('side-open'):!document.body.classList.contains('side-off');
+function setSide(open,temp){const b=document.body;
+  if(isPhone()){b.classList.toggle('side-open',open);b.classList.remove('side-off');$('side-scrim').hidden=!open}
+  else{b.classList.toggle('side-off',!open);b.classList.remove('side-open');$('side-scrim').hidden=true;if(!temp)try{localStorage.setItem('hd-side',open?'1':'0')}catch(_){}}
+  $('menu-btn').setAttribute('aria-expanded',String(open))}
+$('menu-btn').onclick=()=>{const o=!sideOpen();setSide(o);
+  if(o&&isPhone()){const f=$('tabs').querySelector('[aria-current]')||$('tabs').querySelector('button');if(f)f.focus()}};
+$('side-scrim').onclick=()=>setSide(false);
+phoneMq.addEventListener&&phoneMq.addEventListener('change',()=>setSide(isPhone()?false:sidePref(),true));
+/* home tabs: Overview / Deadlines / My requests (arrow keys move between them) */
+function homeTab(k,focus){document.querySelectorAll('[data-htab]').forEach(b=>{const on=b.dataset.htab===k;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
+  $(b.getAttribute('aria-controls')).hidden=!on;if(on&&focus)b.focus()})}
+document.querySelector('.htabs').onclick=e=>{const b=e.target.closest('[data-htab]');if(b)homeTab(b.dataset.htab)};
+document.querySelector('.htabs').onkeydown=e=>{const k=['ov','dl','req'],i=k.indexOf(document.activeElement.dataset.htab);if(i<0)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();homeTab(k[(i+(e.key==='ArrowRight'?1:2))%3],true)}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();homeTab(e.key==='Home'?'ov':'req',true)}};
 function setUI(l){ui=l;try{localStorage.setItem('hd-ui',l)}catch(_){}applyUI()}
 
 /* ---------- login ---------- */
@@ -1020,8 +1068,9 @@ try{sess=JSON.parse(sessionStorage.getItem('hd-session')||'null')}catch(e){}
 function applyAuth(){
   U=sess&&(sess.login==='guest'?GUEST:ACCOUNTS[sess.login])||null;
   if(!U){sess=null;document.body.className='auth-out';sync();return}
-  document.body.className='auth-in role-'+U.role;
-  $('who-av').textContent=U.ini;$('who-av').style.background=U.color;$('who-name').textContent=U.name;
+  document.body.className='auth-in role-'+U.role;setSide(isPhone()?false:sidePref(),true);
+  const ini=U.role==='guest'?tr('guest.name').charAt(0):(U.first||U.name).charAt(0).toUpperCase();
+  $('who-av').textContent=$('mn-av').textContent=ini;$('brand').href='#'+homeView();homeTab('ov');
   $('mn-name').textContent=U.full;$('logout').textContent=tr('menu.logout');fillMenu();placeNav();
   /* a new conversation starts after signing in; a page reload keeps the current one (US23) */
   let kc=null;try{kc=JSON.parse(sessionStorage.getItem('hd-conv')||'null')}catch(_){}
@@ -1030,7 +1079,7 @@ function applyAuth(){
   if(liveMine())mode='live';          /* an open live chat continues after a reload or a new sign-in (US26) */
   lcSel=lcShown=null;tpClose();bkDel=null;mdDel=false;mdMsgT='';
   const h=location.hash.slice(1);    /* opening a #view link: staff-only views show "Access denied" to students and visitors */
-  sync();show(VIEWS.includes(h)&&h!=='denied'?h:homeView());fitNav();
+  sync();show(VIEWS.includes(h)&&h!=='denied'?h:homeView());
   if(U.role==='student'&&!tourDone().includes(U.login))setTimeout(()=>{if(U&&$('tour').hidden)tourStart()},500);
 }
 const loginErr=m=>{$('login-err').textContent=m;$('login-err').hidden=!m};
@@ -1070,11 +1119,13 @@ $('q').oninput=renderSugg;
 $('sugg').onclick=e=>{const b=e.target.closest('[data-sq]');if(!b)return;
   const k=st.kb.find(x=>x.id===b.dataset.sq);if(!k)return;const q=kbData(k).q[b.dataset.l][0];$('q').value='';renderSugg();userMsg(q);answer(q);$('q').focus()};
 setInterval(()=>{if(U&&U.role==='staff')sync()},60000);   /* keeps SLA countdowns fresh */
-document.querySelectorAll('nav.tabs [data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
+NAV_ITEMS.forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.querySelectorAll('[data-qk]').forEach(b=>b.onclick=()=>ask(tr(b.dataset.qk)));
-$('brand').onclick=()=>{if(U)show(homeView())};
+$('brand').onclick=e=>{e.preventDefault();if(U)show(homeView())};
+$('brand-chat').onclick=e=>{e.preventDefault();if(U)show('chat')};
+/* the microphone in "Ask Help Desk" opens the chat and starts voice input there */
+$('ask-mic').onclick=()=>{show('chat');micStart()};
 $('ask-form').onsubmit=e=>{e.preventDefault();const t=$('ask-q').value.trim();if(!t)return;$('ask-q').value='';ask(t)};
-$('menu-btn').onclick=()=>{const o=document.querySelector('.bar').classList.toggle('open');$('menu-btn').setAttribute('aria-expanded',String(o))};
 $('nav-reset').onclick=()=>{closeUserMenu();st=fresh();sel=null;hiSel=null;save();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;$('log').innerHTML='';boot();sync()};
 function boot(){botNow({text:U&&U.role==='guest'?tr('g.greet'):U&&U.role==='staff'?tr('test.greet'):T[ui].greet},ui)}
 /* another browser tab changed the data */
