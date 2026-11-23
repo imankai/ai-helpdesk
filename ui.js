@@ -266,10 +266,10 @@ function renderHome(mine,ap){
     :'<div class="stat"><span class="k">'+tr('stat.bal')+'</span><b class="v nw">'+(b?money(b):tr('stat.paidfull'))+'</b><span class="s">'+
       (b?tr('stat.payby',{d:nw(dmy(U.due)),p:nw(money(U.paid)),t:nw(money(U.tuition))}):tr('stat.paidnote',{t:nw(money(U.tuition))}))+'</span></div>')+
     (U.hold?'<div class="stat alert"><span class="k">'+tr('stat.holdk')+'</span><b class="v">'+tr('hold.'+U.hold)+'</b><span class="s">'+tr('hold.'+U.hold+'.s')+'</span></div>'
-       :'<div class="stat ok"><span class="k">'+tr('stat.holdk')+'</span><b class="v">'+tr('stat.holdnone')+'</b><span class="s">'+tr('stat.holdnones')+'</span></div>')+
+       :'<div class="stat ok"><span class="k">'+tr('stat.holdk')+'</span><b class="v">'+tr('stat.holdnone')+'</b><span class="s">'+tr('stat.holdnones',{d:nw(REG_B)})+'</span></div>')+
     '<div class="stat"><span class="k">'+tr('stat.nextk')+'</span><b class="v small">'+(next?fmt(next.at,ui):tr('stat.none'))+'</b><span class="s">'+esc(tr('stat.adv',{a:U.advisor}))+'</span></div>'+
     '<div class="stat"><span class="k">'+tr('stat.openk')+'</span><b class="v">'+mine.filter(t=>t.status!=='Resolved').length+'</b><button type="button" class="textbtn" data-goto="tickets">'+tr('stat.viewt')+'</button></div>';
-  const dl=[[new Date('2026-11-16T00:00').getTime(),tr('dl.reg'),tr('dl.win')],
+  const dl=[[REG_TO.getTime(),tr('dl.reg'),tr('dl.win')],
             [new Date('2027-01-23T00:00').getTime(),tr('dl.add'),tr('dl.spring')]];
   if(b)dl.push([new Date(U.due+'T00:00').getTime(),tr('dl.pay'),tr('dl.due',{m:money(b)})]);
   if(next)dl.push([new Date(next.at).setHours(0,0,0,0),tr('dl.adv'),fmt(next.at,ui)+' · '+U.advisor]);
@@ -1025,7 +1025,7 @@ function applyUI(){
 const NAV_LAYOUT={
   student:[[null,['nav-home','nav-chat','nav-history']],['grp.req',['nav-tickets','nav-appts','nav-bookings']],['grp.campus',['nav-campus','nav-faq']],[null,['nav-about']]],
   staff:[[null,['nav-staff','nav-live','nav-review','nav-analytics']],['grp.content',['nav-kb','nav-tpl','nav-ann']],
-    ['grp.services',['nav-housing','nav-lf','nav-docs','nav-advcal','nav-att']],[null,['nav-chat','nav-campus','nav-faq','nav-about']]],
+    ['grp.services',['nav-housing','nav-lf','nav-docs','nav-advcal','nav-att']],[null,['nav-chat','nav-history','nav-campus','nav-faq','nav-about']]],
   guest:[[null,['nav-chat','nav-campus','nav-faq','nav-about']]]};
 const NAV_ITEMS=[...$('tabs').querySelectorAll('[data-view]')];
 const navPool=document.createElement('div');navPool.hidden=true;    /* sections the current role does not see */

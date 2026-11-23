@@ -425,9 +425,11 @@ async function run(){
   w.setUI('en');
   /* staff and visitor sidebars, profile menu */
   await logout();await login('staff');
-  add('Sidebar · staff: Ticket board, Live chats, Review queue, Analytics | Content | Services | Test assistant, Campus map, FAQ, About',
-    navTexts().join()==='Ticket board,Live chats,Review queue,Analytics,Knowledge base,Reply templates,Announcements,Housing requests,Lost & Found,Document requests,Advisor calendar,Attendance (demo),Test assistant,Campus map,FAQ,About'&&heads().join()==='Content,Services',navTexts().join());
+  add('Sidebar · staff: Ticket board, Live chats, Review queue, Analytics | Content | Services | Test assistant, History, Campus map, FAQ, About',
+    navTexts().join()==='Ticket board,Live chats,Review queue,Analytics,Knowledge base,Reply templates,Announcements,Housing requests,Lost & Found,Document requests,Advisor calendar,Attendance (demo),Test assistant,History,Campus map,FAQ,About'&&heads().join()==='Content,Services',navTexts().join());
   add('Sidebar · counters are small pills at the right of an item; zero is not shown',vis(d.querySelector('#c-s'))&&d.querySelector('#c-s').getBoundingClientRect().right>$('nav-staff').getBoundingClientRect().right-40&&(+$('c-l').textContent>0||!vis($('c-l'))),'');
+  $('nav-history').click();await sleep(40);
+  add('Sidebar · staff History opens their own Test assistant conversations',!$('v-history').hidden&&$('nav-history').getAttribute('aria-current')==='page'&&!$('hi-q').hidden,'');
   $('user-btn').click();await sleep(30);
   const um=[...$('user-menu').querySelectorAll('button')].filter(vis).map(b=>b.innerText.trim());
   add('Profile · staff: name and role, My data, Large text, High contrast, Reset demo, Log out',/Help Desk Staff/.test($('mn-name').textContent)&&/Staff/.test($('mn-sub').textContent)&&um.join()==='My data,Large text,High contrast,Reset demo,Log out',um.join());
@@ -450,6 +452,17 @@ async function run(){
   const tb=w.getComputedStyle($('ht-req'));
   add('Home · the current tab is text with a black bar under it',tb.borderBottomColor==='rgb(31, 31, 31)'&&tb.backgroundColor==='rgba(0, 0, 0, 0)',tb.borderBottomColor);
   $('ht-ov').click();await sleep(30);
+  const ht=d.querySelector('.htabs'),hs=w.getComputedStyle(ht);
+  add('Home · the tab strip has no scrollbar (no vertical overflow, scrollbar hidden)',hs.overflowY==='hidden'&&hs.scrollbarWidth==='none'&&ht.scrollHeight<=ht.clientHeight&&ht.offsetHeight-ht.clientHeight===0,hs.overflowY+' '+hs.scrollbarWidth+' '+ht.scrollHeight+'/'+ht.clientHeight);
+  /* registration dates are counted from today: open now, closes in 5 days */
+  const dIn=k=>{const x=new Date();x.setDate(x.getDate()+k);return String(x.getDate()).padStart(2,'0')+'.'+String(x.getMonth()+1).padStart(2,'0')+'.'+x.getFullYear()};
+  const close5=dIn(5),open2=dIn(-2);
+  add('Dates · the announcement says registration is open until today + 5 days',$('ban-home').textContent.includes('open until '+close5),$('ban-home').textContent.slice(0,120));
+  add('Dates · "Registration hold: None" says registration is open now, until the same date',$('stats').textContent.includes('Registration is open until '+close5),$('stats').textContent.slice(0,200));
+  add('Dates · deadlines list "Course registration closes" on that day, window from 2 days ago',/Course registration closes/.test($('deadlines').textContent)&&$('deadlines').textContent.includes(open2.slice(0,5)+'–'+close5)&&([...$('deadlines').querySelectorAll('li')].find(li=>/Course registration closes/.test(li.textContent))||{querySelector:()=>({})}).querySelector('.dd b').textContent===String(+close5.slice(0,2)),$('deadlines').textContent.slice(0,160));
+  w.show('faq');$('faq-q').value='Spring 2027';$('faq-q').dispatchEvent(new Event('input'));await sleep(40);
+  add('Dates · the FAQ answer gives the same registration window',$('faq-list').textContent.includes(open2.slice(0,5)+'–'+close5),$('faq-list').textContent.slice(0,160));
+  $('faq-q').value='';$('faq-q').dispatchEvent(new Event('input'));w.show('home');await sleep(30);
   add('Home · Ask Help Desk: a round field with a microphone, a blue send button and suggestion chips',w.getComputedStyle(d.querySelector('#ask-form .pill')).borderRadius.startsWith('999')&&!!$('ask-mic').getAttribute('aria-label')&&d.querySelectorAll('#ask-form .qchip').length===5,'');
   /* colours: blue everywhere, no orange */
   const blue=w.getComputedStyle(d.querySelector('#ask-form .send')).backgroundColor;d.documentElement.dataset.theme='dark';await sleep(40);
@@ -461,6 +474,9 @@ async function run(){
   d.documentElement.dataset.theme='light';
   const bot=d.querySelector('#log .row:not(.me) .bub'),me=d.querySelector('#log .row.me .bub');
   add('Chat · user messages blue on the right, bot messages #F3F4F6 on the left with an "HD" avatar',w.getComputedStyle(me).backgroundColor==='rgb(0, 86, 210)'&&w.getComputedStyle(bot).backgroundColor==='rgb(243, 244, 246)'&&me.getBoundingClientRect().right>bot.getBoundingClientRect().right&&bot.parentElement.querySelector('.av').textContent==='HD','');
+  add('Dates · the chat registration check gives the same window and says registration is open now',(w.ask('Can I register for my courses?'),await sleep(2600),/Registration is open now/.test(lastBot())&&lastBot().includes(open2.slice(0,5)+'–'+close5)),lastBot().slice(0,200));
+  const qs=w.getComputedStyle($('quick')),qb=[...$('quick').children].map(b=>b.getBoundingClientRect().top);
+  add('Chat · the suggestions above the field wrap onto a second line instead of a sideways scrollbar',qs.flexWrap==='wrap'&&$('quick').scrollWidth<=$('quick').clientWidth&&new Set(qb).size>=2&&new Set(qb).size<=2,qs.flexWrap+' rows '+new Set(qb).size);
   add('Chat · the conversation is centred and at most ~860 px wide',d.querySelector('.chatwrap').getBoundingClientRect().width<=860,'');
   /* phone: hidden by default, slides over the page, closes on a click outside, Esc and after choosing a section */
   F.width=390;await sleep(300);await load();await sleep(300);
@@ -479,6 +495,11 @@ async function run(){
   add('Phone · Esc closes the panel and returns focus to ☰',!vis($('side'))&&d.activeElement===$('menu-btn'),'');
   $('menu-btn').click();await sleep(100);$('nav-faq').click();await sleep(60);
   add('Phone · choosing a section opens it and closes the panel',!$('v-faq').hidden&&!vis($('side')),'');
+  w.show('chat');await sleep(60);const qp=w.getComputedStyle($('quick'));
+  add('Phone · suggestions scroll sideways in one row without a visible scrollbar',qp.flexWrap==='nowrap'&&qp.overflowX==='auto'&&qp.scrollbarWidth==='none'&&$('quick').scrollWidth>$('quick').clientWidth,qp.flexWrap+' '+qp.overflowX+' '+qp.scrollbarWidth);
+  await logout();await login('guest');
+  add('Phone · visitor sidebar has no History',!$('tabs').contains($('nav-history')),'');
+  await logout();await login('249900002');
   F.width=1200;await sleep(250);
   add('Back on a wide screen the sidebar is docked again',vis($('side'))&&w.getComputedStyle($('side')).position!=='absolute','');
   restore();show()}

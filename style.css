@@ -256,8 +256,10 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .fb button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .sys{align-self:center;font-size:13px;color:var(--muted)}
 .compose{padding:8px 20px 18px;background:var(--bg)}
-.quick{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+/* suggestions wrap onto the next line; on phones they scroll sideways without a visible scrollbar */
+.quick{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 12px}
 .quick button{flex:none}
+@media (max-width:560px){.quick{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}}
 form.in{display:flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);padding:4px 4px 4px 20px;transition:border-color .15s,box-shadow .15s}
 form.in:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 form.in input{flex:1;min-width:0;border:0;background:transparent;padding:10px 0;font-size:16px;outline:none}
@@ -405,8 +407,10 @@ tr.flash td{animation:flash 2.2s ease-out}
 .blk{margin-bottom:28px}
 
 /* about tabs, sprint board, burndown */
-.tabs2{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:14px 0 8px;overflow-x:auto}
-.tabs2 button{border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;padding:10px 4px;margin-right:16px;font-weight:600;font-size:16px;cursor:pointer;color:var(--muted);white-space:nowrap}
+/* text tabs: the grey base line is an inset shadow, so the strip can scroll sideways on narrow screens without a scrollbar */
+.tabs2{display:flex;gap:8px;box-shadow:inset 0 -1px 0 var(--line);margin:14px 0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tabs2::-webkit-scrollbar{display:none}
+.tabs2 button{flex:none;border:0;border-bottom:3px solid transparent;background:none;padding:10px 4px;margin-right:16px;font-weight:600;font-size:16px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .tabs2 button:hover{color:var(--ink)}
 .tabs2 button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .about .blk h3{display:flex;gap:10px;align-items:center;border-bottom:0;padding:0;margin:28px 0 10px}

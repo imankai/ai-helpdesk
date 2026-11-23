@@ -133,7 +133,7 @@ function seedConvs(){const D=864e5,n=Date.now(),out={};
     conv('249900003','d-3-hours',10*D,[['Когда работает Центр обслуживания студентов?',{text:T.ru.hours,src:S('ru').ssc},'ru']])];
   out['249900004']=[addDrop('249900004','kk',7*D+5*HR),conv('249900004','d-4-food',2*D+2*HR,[['Где столовая?',place('canteen','ru'),'ru']])];
   return out}
-const seedAnn=()=>[{id:1,text:'Registration for Spring 2027 opens on 16.11.2026. Clear all holds before that date.',level:'info',active:true,at:Date.now()-6*HR}];
+const seedAnn=()=>[{id:1,text:'Registration for Spring 2027 is open until '+REG_B+'. Clear any holds before that date.',level:'info',active:true,at:Date.now()-6*HR}];
 /* demo history for Analytics: questions asked and Helpful / Not helpful ratings. Real activity is added on top. */
 const seedEvents=()=>{const n=Date.now(),ev=[];let k=0;
   Object.entries({reg:9,bill:7,pw:6,adv:5,wifi:4,adddrop:3,hours:2}).forEach(([i,c])=>{for(let j=0;j<c;j++)ev.push({k:'q',i,at:n-(k++)*5*HR})});
@@ -380,7 +380,10 @@ const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing|
   /* US23: data saved before conversation history keeps each student's old chat as one earlier conversation */
   if(!s.convs){s.convs=seedConvs();Object.entries(s.chats||{}).forEach(([uid,rows])=>{if(!rows||!rows.length)return;const at=Date.now()-HR;
     convsOf(uid,s).push({id:'old-'+uid,at,upd:at,msgs:rows.map(m=>({c:m.c,h:m.h,t:rowText(m.h),at}))})})}
-  delete s.chats;s.notes=s.notes||[];s.events=s.events||seedEvents();s.ann=s.ann||seedAnn();s.dismiss=s.dismiss||{};s.kb=s.kb||seedKb();
+  delete s.chats;s.notes=s.notes||[];s.events=s.events||seedEvents();s.ann=s.ann||seedAnn();
+  /* the registration window is counted from today: saved demo data gets the current dates (unless staff edited the texts) */
+  s.ann.forEach(x=>{if(x.id===1&&/^Registration for Spring 2027 (opens|is open)/.test(x.text))x.text=seedAnn()[0].text});
+  (s.kb||[]).forEach(e=>{if(e.id==='reg'&&e.vn===1&&e.vers.length===1&&/Spring 2027/.test(e.vers[0].a.en)){const f=seedKb().find(k=>k.id==='reg');if(f)e.vers[0].a=f.vers[0].a}});s.dismiss=s.dismiss||{};s.kb=s.kb||seedKb();
   if(!s.events.some(e=>e.q))s.events=s.events.concat(seedReview());return s};
 let st=fresh();
 try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===5&&s.tickets)st=loadSt(s)}catch(e){}
