@@ -2,16 +2,16 @@
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Demo accounts. Password for all: demo123. Everything here is fictional. */
 const ACCOUNTS={
-  '249900001':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
+  '24010301':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
     tuition:1250000,paid:800000,due:'2026-11-05',hold:'library',sch:'none',
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 415 Information Security",p:"INF 320 Computer Networks",ok:false},{c:"MGT 301 Project Management",p:null,ok:true}]},
-  '249900002':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
+  '24010302':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
     grant:true,tuition:0,paid:0,due:null,hold:null,sch:'none',
     courses:[{c:"INF 330 Information Systems Analysis",p:null,ok:true},{c:"INF 340 Data Mining",p:"MAT 301 Statistics",ok:false},{c:"INF 350 Web Technologies",p:null,ok:true}]},
-  '249900003':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
+  '24010303':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Advisor Aigerim N.',
     tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',schAmt:45000,schDay:25,
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 360 Cloud Computing",p:"INF 320 Computer Networks",ok:true},{c:"INF 370 Enterprise Systems",p:"INF 330 Information Systems Analysis",ok:false}]},
-  '249900004':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
+  '24010304':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Advisor Daniyar T.',
     tuition:1250000,paid:900000,due:'2026-11-12',hold:'finance',sch:'review',
     courses:[{c:"INF 380 Machine Learning",p:"MAT 301 Statistics",ok:false},{c:"INF 390 Mobile Development",p:null,ok:true},{c:"MGT 301 Project Management",p:null,ok:true}]},
   staff:{role:'staff',full:'Help Desk Staff',name:'Help Desk Staff',ini:'HS',color:'#3b4a5f'}
@@ -20,16 +20,16 @@ const ACCOUNTS={
    g: final letter grade, null = not posted yet. Fall 2026 is in progress, so its final grades are not posted. All values are fictional. */
 const GRADE_DL='2026-12-28';      /* official posting deadline for Fall 2026 final grades (academic calendar) */
 const ACAD={
-  '249900001':{gpa:3.12,cr:128,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'INF320',t:'Computer Networks',cr:5,g:null,term:'f26'},
+  '24010301':{gpa:3.12,cr:128,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'INF320',t:'Computer Networks',cr:5,g:null,term:'f26'},
     {c:'INF310',t:'Database Systems',cr:5,g:'B+',term:'s26'},{c:'INF305',t:'Operating Systems',cr:5,g:'B',term:'s26'},{c:'MGT210',t:'Business Communication',cr:3,g:'A-',term:'s26'}]},
-  '249900002':{gpa:3.67,cr:134,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'MAT301',t:'Statistics',cr:5,g:null,term:'f26'},
+  '24010302':{gpa:3.67,cr:134,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'MAT301',t:'Statistics',cr:5,g:null,term:'f26'},
     {c:'INF320',t:'Computer Networks',cr:5,g:'A',term:'s26'},{c:'INF310',t:'Database Systems',cr:5,g:'A-',term:'s26'},{c:'ENG210',t:'Academic English',cr:3,g:'A',term:'s26'}]},
-  '249900003':{gpa:2.85,cr:121,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'INF330',t:'Information Systems Analysis',cr:5,g:null,term:'f26'},
+  '24010303':{gpa:2.85,cr:121,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'INF330',t:'Information Systems Analysis',cr:5,g:null,term:'f26'},
     {c:'INF320',t:'Computer Networks',cr:5,g:'B-',term:'s26'},{c:'INF310',t:'Database Systems',cr:5,g:'C+',term:'s26'},{c:'MGT210',t:'Business Communication',cr:3,g:'B',term:'s26'}]},
-  '249900004':{gpa:3.40,cr:126,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'MAT301',t:'Statistics',cr:5,g:null,term:'f26'},
+  '24010304':{gpa:3.40,cr:126,courses:[{c:'INF451',t:'Team Software Project',cr:6,g:null,term:'f26'},{c:'MAT301',t:'Statistics',cr:5,g:null,term:'f26'},
     {c:'INF310',t:'Database Systems',cr:5,g:'B+',term:'s26'},{c:'INF305',t:'Operating Systems',cr:5,g:'A-',term:'s26'},{c:'HIS101',t:'History of Kazakhstan',cr:3,g:'A',term:'s26'}]}};
-/* on-campus housing (US20): dormitory number and room; 249900002 does not live in a dormitory. Fictional. */
-const DORMS={'249900001':{d:1,r:'312'},'249900003':{d:2,r:'105'},'249900004':{d:2,r:'418'}};
+/* on-campus housing (US20): dormitory number and room; 24010302 does not live in a dormitory. Fictional. */
+const DORMS={'24010301':{d:1,r:'312'},'24010303':{d:2,r:'105'},'24010304':{d:2,r:'418'}};
 /* contact email from the account (fictional): first name @university.demo; the staff account uses the Help Desk address */
 Object.entries(ACCOUNTS).forEach(([k,a])=>{a.login=k;a.id=k;a.first=a.name.split('.')[0];a.mail=k==='staff'?'helpdesk@university.demo':a.name.toLowerCase()+'@university.demo';if(ACAD[k])a.acad=ACAD[k];if(a.role==='student')a.dorm=DORMS[k]||null});
 /* course code -> title, from the students' records and their registration lists ("INF 401 Software Engineering") */
@@ -39,7 +39,7 @@ Object.values(ACCOUNTS).forEach(a=>(a.courses||[]).forEach(x=>{const m=/^([A-Z]+
 /* attendance (US18): absence limit per course of the current term, and the absences at the start of the demo.
    Absences live in st.att, so a teacher's mark (staff "Attendance (demo)") reaches the student's tab. */
 const ATT_LIM={INF451:6,INF320:6,MAT301:5,INF330:6};
-const ATT_SEED={'249900001':{INF451:2,INF320:1},'249900002':{INF451:4,MAT301:1},'249900003':{INF451:1,INF330:3},'249900004':{INF451:0,MAT301:2}};
+const ATT_SEED={'24010301':{INF451:2,INF320:1},'24010302':{INF451:4,MAT301:1},'24010303':{INF451:1,INF330:3},'24010304':{INF451:0,MAT301:2}};
 const seedAtt=()=>JSON.parse(JSON.stringify(ATT_SEED));
 const ATT_WARN=2;             /* warn when this many absences or fewer are left before the limit */
 /* library (US19): demo catalog with fictional copy counts and shelves; "next" is the nearest return date when no copy is available.
@@ -59,9 +59,9 @@ const CATALOG=[
   {id:'sec',t:'Security Engineering',a:'Ross Anderson',c:'INF415',n:2,av:0,sh:'C-11',next:'2026-11-24'},
   {id:'st',t:'Statistics',a:'David Freedman, Robert Pisani, Roger Purves',c:'MAT301',n:4,av:3,sh:'A-09'},
   {id:'al',t:'Introduction to Algorithms',a:'Thomas Cormen, Charles Leiserson, Ronald Rivest, Clifford Stein',c:'INF210',n:3,av:1,sh:'A-04'}];
-/* books on loan; 249900001 has two, one overdue (this is her library hold on registration). Staff can check their own loans too. */
-const LOANS=[{uid:'249900001',b:'cc',due:'2026-11-25'},{uid:'249900001',b:'os',due:'2026-10-30'},
-  {uid:'249900002',b:'cn',due:'2026-11-20'},{uid:'249900004',b:'st',due:'2026-12-01'},{uid:'staff',b:'se',due:'2026-11-27'}];
+/* books on loan; 24010301 has two, one overdue (this is her library hold on registration). Staff can check their own loans too. */
+const LOANS=[{uid:'24010301',b:'cc',due:'2026-11-25'},{uid:'24010301',b:'os',due:'2026-10-30'},
+  {uid:'24010302',b:'cn',due:'2026-11-20'},{uid:'24010304',b:'st',due:'2026-12-01'},{uid:'staff',b:'se',due:'2026-11-27'}];
 /* visitor without an account: general questions only, nothing personal is stored (US14) */
 /* Spring 2027 registration (US5): course title, prerequisites, seats and seats taken. Fictional. Courses a student has passed count as done;
    a course of the current term is "in progress", so it does not meet a prerequisite yet */
@@ -90,14 +90,14 @@ const STATUS=['Open','In progress','Resolved'];
 const HR=3600e3;
 /* tickets from other students, so the staff queue is not empty on first launch */
 const seedTickets=()=>{const n=Date.now();return[
-  {n:10226,uid:'249900004',who:'Zhanibek',office:'Registrar',desc:'I need an enrollment certificate for the military office.',status:'Open',at:n-2*HR,priority:'medium',replies:[]},
-  {n:10227,uid:'249900001',who:'Kamshat',office:'IT Support',desc:'Wi-Fi in dormitory block B drops every few minutes.',status:'In progress',at:n-26*HR,priority:'high',replies:[{text:'We passed this to the network team. Please tell us your room number.',at:n-20*HR}]},
-  {n:10228,uid:'249900003',who:'Kenan',office:'Finance',desc:'My payment of 200 000 ₸ is not shown in the billing account.',status:'Open',at:n-30*HR,priority:'high',replies:[]},
-  {n:10229,uid:'249900002',who:'Imangali',office:'Student Affairs',desc:'How do I apply for a dormitory place for spring 2027?',status:'Resolved',at:n-72*HR,priority:'low',replies:[{text:'Applications open on 01.12.2026 in Student Portal → Dormitory.',at:n-70*HR}]},
-  {n:10230,uid:'249900005',who:'Dana',office:'Registrar',desc:'My name is spelled incorrectly in the transcript.',status:'Open',at:n-19*HR,priority:'medium',replies:[]},
-  {n:10231,uid:'249900006',who:'Timur',office:'IT Support',desc:'Cannot log in to the Student Portal after a password reset.',status:'Open',at:n-HR,priority:'high',replies:[]},
-  {n:10224,uid:'249900005',who:'Dana',office:'Registrar',desc:'I need a copy of my transcript.',status:'Resolved',at:n-120*HR,priority:'low',replies:[{text:'The transcript was sent to your university email.',at:n-118*HR}],rating:{stars:5,comment:'Fast and clear, thank you!',at:n-117*HR}},
-  {n:10225,uid:'249900006',who:'Timur',office:'IT Support',desc:'My portal account was locked.',status:'Resolved',at:n-96*HR,priority:'medium',replies:[{text:'The account is unlocked. Please log in again.',at:n-90*HR}],rating:{stars:4,comment:'Solved, but I waited a day.',at:n-88*HR}}
+  {n:10226,uid:'24010304',who:'Zhanibek',office:'Registrar',desc:'I need an enrollment certificate for the military office.',status:'Open',at:n-2*HR,priority:'medium',replies:[]},
+  {n:10227,uid:'24010301',who:'Kamshat',office:'IT Support',desc:'Wi-Fi in dormitory block B drops every few minutes.',status:'In progress',at:n-26*HR,priority:'high',replies:[{text:'We passed this to the network team. Please tell us your room number.',at:n-20*HR}]},
+  {n:10228,uid:'24010303',who:'Kenan',office:'Finance',desc:'My payment of 200 000 ₸ is not shown in the billing account.',status:'Open',at:n-30*HR,priority:'high',replies:[]},
+  {n:10229,uid:'24010302',who:'Imangali',office:'Student Affairs',desc:'How do I apply for a dormitory place for spring 2027?',status:'Resolved',at:n-72*HR,priority:'low',replies:[{text:'Applications open on 01.12.2026 in Student Portal → Dormitory.',at:n-70*HR}]},
+  {n:10230,uid:'24010305',who:'Dana',office:'Registrar',desc:'My name is spelled incorrectly in the transcript.',status:'Open',at:n-19*HR,priority:'medium',replies:[]},
+  {n:10231,uid:'24010306',who:'Timur',office:'IT Support',desc:'Cannot log in to the Student Portal after a password reset.',status:'Open',at:n-HR,priority:'high',replies:[]},
+  {n:10224,uid:'24010305',who:'Dana',office:'Registrar',desc:'I need a copy of my transcript.',status:'Resolved',at:n-120*HR,priority:'low',replies:[{text:'The transcript was sent to your university email.',at:n-118*HR}],rating:{stars:5,comment:'Fast and clear, thank you!',at:n-117*HR}},
+  {n:10225,uid:'24010306',who:'Timur',office:'IT Support',desc:'My portal account was locked.',status:'Resolved',at:n-96*HR,priority:'medium',replies:[{text:'The account is unlocked. Please log in again.',at:n-90*HR}],rating:{stars:4,comment:'Solved, but I waited a day.',at:n-88*HR}}
 ]};
 /* ---------- conversation history (US23): a conversation is one chat session of a signed-in student or staff member.
    Messages are kept as the rendered rows (text, cards and sources; buttons are not kept, so an old conversation is read-only)
@@ -126,12 +126,12 @@ function seedConvs(){const D=864e5,n=Date.now(),out={};
   const S=L=>T[L].S,reg=FAQ.find(f=>f.id==='reg'),add=L=>['When is the add/drop deadline?','Add/drop мерзімі қашан?','Когда заканчивается add/drop?'][LANGS.indexOf(L)];
   const addDrop=(uid,L,ago)=>conv(uid,'d-'+uid+'-add',ago,[[add(L),{text:T[L].adddrop,src:S(L).cal},L],[reg.q(L),{text:reg.a(L),src:S(L).reg},L]]);
   const place=(id,L)=>({title:trL('sv.'+id,L),text:trL('sv.'+id+'.a',L),src:trL('cm.src',L)});
-  out['249900001']=[addDrop('249900001','en',7*D+2*HR),conv('249900001','d-1-lib',2*D+5*HR,[['Где библиотека?',place('library','ru'),'ru']]),
-    conv('249900001','d-1-hours',12*D,[['What are the Student Service Center hours?',{text:T.en.hours,src:S('en').ssc},'en']])];
-  out['249900002']=[addDrop('249900002','en',7*D+HR),conv('249900002','d-2-wifi',3*D+4*HR,[['Wi-Fi қосылмайды',{ol:T.kk.wifi,src:S('kk').it},'kk']])];
-  out['249900003']=[addDrop('249900003','ru',7*D+3*HR),conv('249900003','d-3-pw',D+6*HR,[['I forgot my password',{ol:T.en.pw,src:S('en').it},'en']]),
-    conv('249900003','d-3-hours',10*D,[['Когда работает Центр обслуживания студентов?',{text:T.ru.hours,src:S('ru').ssc},'ru']])];
-  out['249900004']=[addDrop('249900004','kk',7*D+5*HR),conv('249900004','d-4-food',2*D+2*HR,[['Где столовая?',place('canteen','ru'),'ru']])];
+  out['24010301']=[addDrop('24010301','en',7*D+2*HR),conv('24010301','d-1-lib',2*D+5*HR,[['Где библиотека?',place('library','ru'),'ru']]),
+    conv('24010301','d-1-hours',12*D,[['What are the Student Service Center hours?',{text:T.en.hours,src:S('en').ssc},'en']])];
+  out['24010302']=[addDrop('24010302','en',7*D+HR),conv('24010302','d-2-wifi',3*D+4*HR,[['Wi-Fi қосылмайды',{ol:T.kk.wifi,src:S('kk').it},'kk']])];
+  out['24010303']=[addDrop('24010303','ru',7*D+3*HR),conv('24010303','d-3-pw',D+6*HR,[['I forgot my password',{ol:T.en.pw,src:S('en').it},'en']]),
+    conv('24010303','d-3-hours',10*D,[['Когда работает Центр обслуживания студентов?',{text:T.ru.hours,src:S('ru').ssc},'ru']])];
+  out['24010304']=[addDrop('24010304','kk',7*D+5*HR),conv('24010304','d-4-food',2*D+2*HR,[['Где столовая?',place('canteen','ru'),'ru']])];
   return out}
 const seedAnn=()=>[{id:1,text:'Registration for Spring 2027 is open until '+REG_B+'. Clear any holds before that date.',level:'info',active:true,at:Date.now()-6*HR}];
 /* demo history for Analytics: questions asked and Helpful / Not helpful ratings. Real activity is added on top. */
@@ -146,8 +146,8 @@ const seedEvents=()=>{const n=Date.now(),ev=[];let k=0;
 /* "Not helpful" ratings with question, answer and comment, so the staff Review queue is not empty on first launch */
 const seedReview=()=>{const n=Date.now();return[
   {k:'fb',v:false,at:n-3*HR,role:'guest',uid:null,q:'Where is the library?',a:'The campus map does not include services such as the library, canteen, gym or registrar yet. Please ask at the information desk.',c:'Please add the library to the map.'},
-  {k:'fb',v:false,at:n-15*HR,role:'student',uid:'249900003',q:'Can I pay tuition in installments?',a:"I'm not sure about that, so I won't guess. Contact the Student Service Center.",c:'No answer about installments.'},
-  {k:'fb',v:false,at:n-30*HR,role:'student',uid:'249900001',q:'How do I reset my password?',a:'Open the Student Portal login page and choose “Forgot password”.',c:''},
+  {k:'fb',v:false,at:n-15*HR,role:'student',uid:'24010303',q:'Can I pay tuition in installments?',a:"I'm not sure about that, so I won't guess. Contact the Student Service Center.",c:'No answer about installments.'},
+  {k:'fb',v:false,at:n-30*HR,role:'student',uid:'24010301',q:'How do I reset my password?',a:'Open the Student Portal login page and choose “Forgot password”.',c:''},
   {k:'fb',v:false,at:n-45*HR,role:'guest',uid:null,q:'What are the Student Service Center hours?',a:'Mon–Fri 9:00–18:00.',c:'Is it open on Saturday?',rev:n-40*HR}]};
 /* ---------- knowledge base (US16): FAQ and office entries edited by staff, with versions.
    The bot, chat suggestions and the FAQ page read only the active version of published entries. ---------- */
@@ -314,8 +314,8 @@ function seedKb(){const at=Date.now()-30*24*HR,by='Help Desk team';
       {courses,mail:m+'@university.demo',room,oh:oh.map(([d,a,b])=>({d,a,b}))})))}
 /* housing requests (US20), so the staff list is not empty on first launch. status: submitted -> progress -> done; upd = last update */
 const seedHousing=()=>{const n=Date.now();return[
-  {n:101,uid:'249900003',who:'Kenan',dorm:2,room:'105',type:'repair',desc:'The shower drain in my room is blocked.',status:'progress',at:n-30*HR,upd:n-20*HR},
-  {n:102,uid:'249900004',who:'Zhanibek',dorm:2,room:'418',type:'move',desc:'I would like to move to a quieter room on another floor.',status:'submitted',at:n-6*HR,upd:n-6*HR}]};
+  {n:101,uid:'24010303',who:'Kenan',dorm:2,room:'105',type:'repair',desc:'The shower drain in my room is blocked.',status:'progress',at:n-30*HR,upd:n-20*HR},
+  {n:102,uid:'24010304',who:'Zhanibek',dorm:2,room:'418',type:'move',desc:'I would like to move to a quieter room on another floor.',status:'submitted',at:n-6*HR,upd:n-6*HR}]};
 /* ---------- Lost & Found (US25): found items (staff only) and lost-item requests, so the staff lists are not empty on first launch.
    Dates are days from today. The ID card is a personal document: users never see it, the owner of request LF-1001 only learns that
    "a matching document may have been found". All data is fictional. ---------- */
@@ -324,7 +324,7 @@ const lfSeed=()=>{const n=Date.now(),by='Help Desk team';return{
   items:[{id:2001,what:'Blue umbrella',type:'umbrella',cat:'other',color:'blue',place:'library',date:lfDay(-2),status:'stored',req:null,at:n-40*HR,by},
     {id:2002,what:'Student ID card',type:'idcard',cat:'doc',color:null,place:'library',date:lfDay(-1),status:'stored',req:null,at:n-20*HR,by},
     {id:2003,what:'Grey hoodie',type:'jacket',cat:'clothing',color:'grey',place:'tennis',date:lfDay(-3),status:'stored',req:null,at:n-60*HR,by}],
-  reqs:[{n:1001,uid:'249900004',who:'Zhanibek',mail:'zhanibek@university.demo',type:'idcard',what:null,color:null,place:'library',date:lfDay(-2),
+  reqs:[{n:1001,uid:'24010304',who:'Zhanibek',mail:'zhanibek@university.demo',type:'idcard',what:null,color:null,place:'library',date:lfDay(-2),
     desc:'I lost my student ID card in the library.',status:'open',item:null,at:n-44*HR,lang:'en'}]}};
 /* ---------- reply templates for live chats (US26): title and text in EN / KK / RU; {name} is the student's first name ---------- */
 const seedTpl=()=>{const at=Date.now()-30*24*HR,by='Help Desk team',t=(id,title,text)=>({id,title,text,at,by});return[
@@ -353,9 +353,9 @@ const seedTpl=()=>{const at=Date.now()-30*24*HR,by='Help Desk team',t=(id,title,
    L-204 is always free tomorrow 14:00–16:00 ---------- */
 const STUDY_ROOMS=[{id:'L-101',cap:2,fl:1},{id:'L-102',cap:4,fl:1},{id:'L-204',cap:6,fl:2},{id:'L-205',cap:4,fl:2},{id:'L-301',cap:8,fl:3},{id:'I209',cap:6},{id:'I309',cap:8}];
 const seedRooms=()=>{const n=Date.now(),b=(id,room,k,from,to,uid,who,np)=>({id,room,date:lfDay(k),from,to,n:np,uid,who,status:'active',at:n-48*HR});return[
-  b('rb1','L-102',1,14,16,'249900005','Dana',4),b('rb2','L-205',1,13,17,'249900006','Timur',3),b('rb3','L-101',1,10,12,'249900005','Dana',2),
-  b('rb4','L-301',1,9,11,'249900006','Timur',6),b('rb5','L-204',0,10,12,'249900005','Dana',5),b('rb6','I209',0,15,17,'249900006','Timur',4),
-  b('rb7','L-204',2,14,16,'249900006','Timur',6),b('rb8','I309',2,12,14,'249900005','Dana',7)]};
+  b('rb1','L-102',1,14,16,'24010305','Dana',4),b('rb2','L-205',1,13,17,'24010306','Timur',3),b('rb3','L-101',1,10,12,'24010305','Dana',2),
+  b('rb4','L-301',1,9,11,'24010306','Timur',6),b('rb5','L-204',0,10,12,'24010305','Dana',5),b('rb6','I209',0,15,17,'24010306','Timur',4),
+  b('rb7','L-204',2,14,16,'24010306','Timur',6),b('rb8','I309',2,12,14,'24010305','Dana',7)]};
 /* ---------- advisor calendar (US7): every advisor meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30; the calendar is shared,
    so a slot booked by one student is not offered to another. Two slots are already taken by other (fictional) students; dated from today ---------- */
 const ADV_TIMES=['10:30','14:00','15:30'],ADV_DAYS=14;
@@ -363,13 +363,13 @@ function advSlots(){const out=[],d0=clock();d0.setHours(0,0,0,0);
   for(let k=1;k<=ADV_DAYS;k++){const d=new Date(d0);d.setDate(d0.getDate()+k);if(d.getDay()===2||d.getDay()===4)ADV_TIMES.forEach(t=>{const [h,m]=t.split(':'),x=new Date(d);x.setHours(+h,+m,0,0);out.push(x.getTime())})}
   return out}
 const seedAppts=()=>{const s=advSlots(),tue=s.find(t=>new Date(t).getDay()===2&&new Date(t).getHours()===14),thu=s.find(t=>new Date(t).getDay()===4&&new Date(t).getHours()===10);
-  return[{who:'249900005',name:'Dana',at:thu,with:'Advisor Aigerim N.',seed:1},{who:'249900006',name:'Timur',at:tue,with:'Advisor Daniyar T.',seed:1}]};
-/* document requests (US12): DR-1001 of 249900002 is ready for pickup, DR-1002 of 249900004 is in progress. Fictional */
+  return[{who:'24010305',name:'Dana',at:thu,with:'Advisor Aigerim N.',seed:1},{who:'24010306',name:'Timur',at:tue,with:'Advisor Daniyar T.',seed:1}]};
+/* document requests (US12): DR-1001 of 24010302 is ready for pickup, DR-1002 of 24010304 is in progress. Fictional */
 function workDays(from,k){const d=new Date(from);d.setHours(0,0,0,0);while(k>0){d.setDate(d.getDate()+1);if(d.getDay()%6)k--}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const seedDocs=()=>{const n=Date.now();return[
-  {n:1001,uid:'249900002',who:'Imangali',type:'enroll',lang:'ru',copies:1,desc:'Справка с места учёбы для военкомата',status:'ready',at:n-96*HR,ready:workDays(n-96*HR,3),upd:n-20*HR},
-  {n:1002,uid:'249900004',who:'Zhanibek',type:'transcript',lang:'en',copies:2,desc:'Transcript copy for a visa application',status:'progress',at:n-30*HR,ready:workDays(n-30*HR,3),upd:n-10*HR}]};
-const fresh=()=>({v:5,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
+  {n:1001,uid:'24010302',who:'Imangali',type:'enroll',lang:'ru',copies:1,desc:'Справка с места учёбы для военкомата',status:'ready',at:n-96*HR,ready:workDays(n-96*HR,3),upd:n-20*HR},
+  {n:1002,uid:'24010304',who:'Zhanibek',type:'transcript',lang:'en',copies:2,desc:'Transcript copy for a visa application',status:'progress',at:n-30*HR,ready:workDays(n-30*HR,3),upd:n-10*HR}]};
+const fresh=()=>({v:6,tickets:seedTickets(),appts:seedAppts(),convs:seedConvs(),events:seedEvents(),notes:[],ann:seedAnn(),dismiss:{},kb:seedKb(),prefs:{},att:seedAtt(),housing:seedHousing(),evreg:{},
   lf:lfSeed(),live:[],tpl:seedTpl(),liveDemo:false,rooms:seedRooms(),docs:seedDocs()});
 const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing||seedHousing();s.evreg=s.evreg||{};
   /* data saved before US20–US22 gets the new built-in entries (Housing Office, Dean's Office, events, clubs, teachers) */
@@ -386,7 +386,8 @@ const loadSt=s=>{s.prefs=s.prefs||{};s.att=s.att||seedAtt();s.housing=s.housing|
   (s.kb||[]).forEach(e=>{if(e.id==='reg'&&e.vn===1&&e.vers.length===1&&/Spring 2027/.test(e.vers[0].a.en)){const f=seedKb().find(k=>k.id==='reg');if(f)e.vers[0].a=f.vers[0].a}});s.dismiss=s.dismiss||{};s.kb=s.kb||seedKb();
   if(!s.events.some(e=>e.q))s.events=s.events.concat(seedReview());return s};
 let st=fresh();
-try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===5&&s.tickets)st=loadSt(s)}catch(e){}
+/* data saved by an earlier version (other format, the old 9-digit demo IDs) is replaced by fresh demo data */
+try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===6&&s.tickets)st=loadSt(s);else if(s)localStorage.setItem('hd-state',JSON.stringify(st))}catch(e){}
 function note(uid,type,o){st.notes.push(Object.assign({uid,type,at:Date.now(),read:false},o))}
 /* current time; a function so the test page can check other days and hours */
 function clock(){return new Date()}
@@ -1466,7 +1467,7 @@ function rbAsk(o,L){const r=rbRoomOf(o.room);
   bot({title:trL('rb.confT',L),list:[rbRoomLine(r,L),trL('rb.whenL',L,{d:rbWhen(o,L)}),trL('rb.nL',L,{n:o.n})],src:trL('rb.src',L),
     acts:[[trL('rb.confirm',L),()=>rbConfirm(o,L)],rbStop(L)]},L)}
 /* the newest data of all tabs, so a booking made in another tab a moment ago is seen */
-function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===5&&s.tickets)st=loadSt(s)}catch(_){}}
+function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===6&&s.tickets)st=loadSt(s)}catch(_){}}
 function rbConfirm(o,L){stFresh();rbDraft=null;const src=trL('rb.src',L),r=rbRoomOf(o.room);
   if(rbActive(U.login).length>=RB_MAX)return bot({text:trL('rb.max',L,{n:RB_MAX}),list:rbActive(U.login).map(b=>rbLine(b,L)),src,acts:[rbOpenList(L)]},L);
   if(rbPast(o.date,o.from))return bot({text:trL('rb.past',L),src},L);

@@ -63,10 +63,10 @@ Developed by a student team as part of INF451.
 - Lost & Found: add a found item (what, category including "Personal document", colour, place from the campus map, date); the owners of matching requests are named and notified; lists of lost-item requests (with possible matches) and found items; link a found item to a request and **Mark returned**
 
 **General**
-- Interface in English, Kazakh and Russian (English by default; the choice is remembered)
+- Interface in English, Kazakh and Russian, switched with the globe in the header (English by default; the choice is remembered). The sign-in screen is always in English
 - Light and dark theme (follows the system by default; the choice is remembered)
 - Voice input: a microphone button next to Send (Web Speech API, no libraries). The recognition language follows the interface language (en-US, kk-KZ, ru-RU) and can be changed at the button. While recording there is a visible indicator and a **Stop** button; the recognised text appears in the question field, where it can be corrected before sending. Without speech recognition in the browser or without microphone access the user gets a clear message and the chat keeps working; a site opened by double-click (as a file) may get no microphone access, and the user is told so
-- Accessibility settings in the user menu and on the sign-in screen: **Large text** (the interface at about 125%) and **High contrast** (black and white with strong borders, in the light and in the dark theme); the choice is remembered. Screen reader support: every button, link and field has a readable name, new bot answers are announced (`aria-live`), visible keyboard focus, a "Skip to main content" link, Esc closes menus and stops the microphone, one `h1` per screen. The bot also explains these settings ("крупный шрифт", "voice input", "үлкен мәтін")
+- Accessibility settings in the profile menu (avatar in the header) for students, staff and visitors: **Large text** (the interface at about 125%) and **High contrast** (black and white with strong borders, in the light and in the dark theme); the choice is remembered. Screen reader support: every button, link and field has a readable name, new bot answers are announced (`aria-live`), visible keyboard focus, a "Skip to main content" link, Esc closes menus and stops the microphone, one `h1` per screen. The bot also explains these settings ("крупный шрифт", "voice input", "үлкен мәтін")
 - About page with the project overview and a sprint board with a burndown chart
 
 ## User stories
@@ -114,13 +114,15 @@ Password for every account: `demo123`
 
 | Login | Role | Notes |
 |---|---|---|
-| `249900001` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
-| `249900002` | Student | Enrollment certificate DR-1001 ready for pickup; studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
-| `249900003` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
-| `249900004` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
+| `24010301` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
+| `24010302` | Student | Enrollment certificate DR-1001 ready for pickup; studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
+| `24010303` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
+| `24010304` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
 | `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found |
 
-The login screen also lists these accounts; click one to fill in the login. **Continue as visitor** opens the chat without an account.
+Student IDs have 8 digits. The accounts are listed only here, not on the sign-in screen. **Continue as visitor** opens the chat without an account.
+
+Data saved in the browser by an earlier version (with the old 9-digit IDs) is replaced by the new demo data automatically.
 
 ## How to run
 
@@ -154,6 +156,7 @@ i18n.js      Interface strings (EN / KK / RU), bot replies and the initial FAQ c
 nlu.js       Question understanding: normalisation, topic synonyms, typo tolerance, knowledge base scoring
 app.js       Demo accounts and data, state, chat engine and answer routing
 ui.js        Views, dashboard, staff board, analytics, notifications, tour, login, theme
+images/sdu-campus.jpg  Campus photo behind the sign-in screen (Photo: SDU University)
 docs/SPRINTS.md   Sprint backlog: all user stories with QA scenarios
 tests/nlu-test.html   Test set for question understanding
 tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names, Lost & Found, live chat and reply templates, room booking in two tabs, My data)

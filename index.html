@@ -51,49 +51,34 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12h14M12.5 6l6 6-6 6"/></symbol>
 </svg>
 
+<!-- sign-in screen: always in English; language, Large text and High contrast are in the header after signing in -->
 <div class="login" id="login">
   <div class="login-art">
-    <div class="brand">
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#mark"/></svg>
-      <span class="wm"><b>Help Desk</b><small>for SDU students</small></span>
-    </div>
+    <img class="login-photo" src="images/sdu-campus.jpg" alt="" aria-hidden="true" decoding="async">
+    <div class="login-brand"><b>HelpDesk</b><span class="sep" aria-hidden="true">|</span><span>Chat</span></div>
     <div class="art-body">
       <h1 data-i18n="login.h1">Answers from the university, in your language.</h1>
       <ul class="facts">
         <li><b data-i18n="login.f1">3 languages</b><span data-i18n="login.f1s">English, Қазақша and Русский</span></li>
-        <li><b data-i18n="login.f2">4 offices</b><span data-i18n="login.f2s">Registrar, IT, Finance, Student Affairs</span></li>
-        <li><b data-i18n="login.f3">1 place</b><span data-i18n="login.f3s">for tickets, advisor meetings and staff replies</span></li>
+        <li><b data-i18n="login.f2">One place</b><span data-i18n="login.f2s">for tickets, room bookings and document requests</span></li>
+        <li><b data-i18n="login.f3">Live chat with staff</b><span data-i18n="login.f3s">when the assistant cannot help</span></li>
       </ul>
     </div>
-    <p class="art-note" data-i18n="login.artnote">Student project prototype. Not an official SDU service.</p>
+    <p class="art-note" data-i18n="login.artnote">Student project prototype. Not an official SDU service. Photo: SDU University</p>
   </div>
   <div class="login-side">
-    <div class="langsw" role="group" aria-label="Language">
-      <button type="button" data-lang="en">EN</button><button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="ru">РУС</button>
-    </div>
     <button type="button" class="icon-btn theme-btn" data-i18n-aria="theme" aria-label="Switch theme">
-      <svg class="i i-sun" viewBox="0 0 24 24"><use href="#i-sun"/></svg><svg class="i i-moon" viewBox="0 0 24 24"><use href="#i-moon"/></svg>
+      <svg class="i i-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg>
     </button>
     <form class="login-card" id="login-form">
-      <div class="fld a11yfld login-ax"><span data-i18n="ax.group">Accessibility</span>
-            <div class="a11ysw" role="group" data-i18n-aria="ax.group" aria-label="Accessibility">
-              <button type="button" class="ax" data-ax="large" aria-pressed="false"><span class="axi" aria-hidden="true">A+</span><span data-i18n="ax.large">Large text</span></button>
-              <button type="button" class="ax" data-ax="contrast" aria-pressed="false"><span class="axi" aria-hidden="true">◐</span><span data-i18n="ax.contrast">High contrast</span></button>
-            </div>
-      </div>
       <h2 data-i18n="login.title">Sign in</h2>
-      <label class="fld"><span data-i18n="login.id">Student ID</span><input id="l-name" name="login" autocomplete="username" required data-i18n-ph="login.idph" placeholder="e.g. 249900002"></label>
-      <label class="fld"><span data-i18n="login.pass">Password</span><input id="l-pass" name="password" type="password" autocomplete="current-password" required placeholder="demo123"></label>
+      <label class="fld"><span data-i18n="login.id">Student ID</span><input id="l-name" name="login" autocomplete="username" inputmode="text" required></label>
+      <label class="fld"><span data-i18n="login.pass">Password</span><input id="l-pass" name="password" type="password" autocomplete="current-password" required></label>
       <p class="err" id="login-err" role="alert" hidden></p>
       <button type="submit" class="primary" data-i18n="login.submit">Sign in</button>
       <div class="orline"><span data-i18n="login.or">or</span></div>
       <button type="button" class="ghost2 guestbtn" id="guest-btn" data-i18n="login.guest">Continue as visitor</button>
       <p class="demo-note guest-note" data-i18n="login.guest.s">General questions, FAQ and the campus map without signing in. Your ratings are saved anonymously.</p>
-      <div class="demoacc">
-        <h3 data-i18n="login.demo">Demo accounts</h3>
-        <div class="accs" id="accounts"></div>
-        <p class="demo-note" data-i18n="login.note">Password for all: demo123. Click an ID to fill it in. Staff login: staff. All data is fictional.</p>
-      </div>
     </form>
     <footer class="foot" data-i18n="foot">Help Desk — student project for INF451 · Team: Zhanibek, Kamshat, Imangali, Kenan</footer>
   </div>
@@ -318,7 +303,7 @@
         <h2 data-i18n="pw.title">Reset password (demo)</h2>
         <p class="hint" data-i18n="pw.hint">Self-service password reset.</p>
         <form class="attform" id="pw-form" novalidate>
-          <label class="fld"><span data-i18n="pw.id">Student ID</span><input id="pw-id" inputmode="numeric" autocomplete="username" maxlength="9"></label>
+          <label class="fld"><span data-i18n="pw.id">Student ID</span><input id="pw-id" inputmode="numeric" autocomplete="username" maxlength="8"></label>
           <div class="btns"><button type="submit" class="primary" data-i18n="pw.send">Send reset link</button></div>
           <p class="attmsg" id="pw-msg" role="status" hidden></p>
         </form>

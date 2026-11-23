@@ -319,17 +319,18 @@ body.auth-in .login{display:none}
 body.role-student .only-staff,body.role-staff .only-student{display:none !important}
 
 .login{min-height:100%;display:grid;grid-template-columns:1fr 1fr}
-.login-art{background:var(--accent-soft);color:var(--ink);padding:36px clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
-.login-art .brand{display:flex;align-items:center;gap:10px}
-.mark{width:36px;height:36px;flex:none}
-.wm{display:flex;flex-direction:column;line-height:1.15}
-.wm b{font-weight:700;font-size:22px}
-.wm small{font-size:12.5px;color:var(--muted)}
-.login-art h1{font-size:clamp(30px,4vw,48px);line-height:1.12;letter-spacing:-.02em;max-width:15ch}
+/* left half: campus photo under a dark blue layer, white text */
+.login-art{position:relative;isolation:isolate;overflow:hidden;background:#0A2A66;color:#fff;padding:36px clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.login-photo{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:48% 62%}
+.login-art::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(10,42,102,.7)}
+.login-brand{display:flex;align-items:center;gap:10px;font-size:24px;line-height:1}
+.login-brand b{font-weight:700}
+.login-brand .sep{opacity:.6;font-weight:300}
+.login-art h1{font-size:clamp(30px,4vw,48px);line-height:1.12;letter-spacing:-.02em;max-width:15ch;color:#fff}
 .facts{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:14px;max-width:420px}
-.facts li{color:var(--muted);border-left:3px solid var(--accent);padding-left:12px}
-.facts b{display:block;color:var(--ink);font-size:18px}
-.art-note{margin:0;font-size:13.5px;color:var(--muted)}
+.facts li{color:#fff;border-left:3px solid #fff;padding-left:12px}
+.facts b{display:block;color:#fff;font-size:18px}
+.art-note{margin:0;font-size:13px;color:#fff}
 .login-side{position:relative;display:grid;place-items:center;padding:32px 20px}
 .login-side .icon-btn{position:absolute;top:16px;right:16px;color:var(--ink);border:1px solid var(--line)}
 .login-side .icon-btn:hover{background:var(--surface2)}
@@ -344,19 +345,16 @@ body.role-student .only-staff,body.role-staff .only-student{display:none !import
 .seg input:focus-visible + span{outline:2px solid var(--focus);outline-offset:-4px}
 .demo-note{margin:0;font-size:13.5px;color:var(--muted)}
 .err{margin:0;border-radius:4px;padding:9px 12px;background:var(--alert-soft);color:var(--alert);border-left:4px solid var(--alert);font-size:14.5px}
-.demoacc{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
-.demoacc h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.accs{display:flex;flex-wrap:wrap;gap:6px}
-.acc{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:4px 10px 4px 5px;cursor:pointer;font-family:var(--mono);font-size:13px;transition:border-color .15s,transform .15s}
-.acc em{font-style:normal;font-family:var(--font);font-size:13.5px;color:var(--muted)}
-.acc:hover{border-color:var(--accent)}
 .login-side .foot{position:absolute;left:0;right:0;bottom:0}
 .login-side{padding:76px 20px 56px}
 @media (max-width:820px){
-  .login{grid-template-columns:1fr}
-  .login-art{gap:18px;padding-block:24px}
-  .facts{display:none}
-  .login-art h1{font-size:28px;max-width:none}
+  /* phones: the photo becomes a narrow strip at the top with the name; the form stays first-class */
+  .login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .login-art{gap:6px;padding:16px 20px;min-height:0}
+  .login-art .art-body{display:none}
+  .login-brand{font-size:20px}
+  .art-note{font-size:12px}
+  .login-side{place-items:start center;padding:64px 20px 96px}
 }
 
 @keyframes fade{from{opacity:0}}
@@ -386,8 +384,6 @@ tr.flash td{animation:flash 2.2s ease-out}
 .langsw button+button{border-left:1px solid var(--line2)}
 .langsw button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .langfld{gap:6px}
-.login-side .langsw{position:absolute;top:20px;left:20px}
-.demoacc .acc em{margin-left:2px}
 
 /* FAQ */
 .faqsearch{width:100%;font-size:17px;padding:12px 20px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);margin-bottom:18px}
@@ -726,7 +722,6 @@ main:focus{outline:none}
 .ax{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:14px}
 .ax .axi{font-weight:800;min-width:1.2em;text-align:center}
 .ax[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.login-ax{margin-bottom:-4px}
 /* Large text: the whole interface at about 125% (CSS zoom keeps the layout reflowing to the screen width) */
 html.a11y-large body{zoom:1.25}
 /* High contrast: black / white with strong borders, in the light and in the dark theme */

@@ -20,7 +20,7 @@
 </head>
 <body>
 <h1>Question understanding tests</h1>
-<p>Runs the real chat engine (i18n.js, nlu.js, app.js) on fixed questions, signed in as demo student 249900002 unless the row names another account or “visitor”. Nothing is saved to the demo data.</p>
+<p>Runs the real chat engine (i18n.js, nlu.js, app.js) on fixed questions, signed in as demo student 24010302 unless the row names another account or “visitor”. Nothing is saved to the demo data.</p>
 <div id="out">Running…</div>
 <div id="log"></div><input id="q">
 
@@ -413,7 +413,7 @@ let said=[],lastO=null,outs=[],mapped=null;
 window.bot=o=>{lastO=o;outs.push(o);said.push(plainAnswer(o)||'')};  /* capture replies instead of animating them */
 window.openMap=id=>{mapped=id};
 window.botNow=window.bot;
-function run(t,who){said=[];outs=[];mode=null;U=who==='visitor'?GUEST:ACCOUNTS[who||'249900002'];curQ=t;
+function run(t,who){said=[];outs=[];mode=null;U=who==='visitor'?GUEST:ACCOUNTS[who||'24010302'];curQ=t;
   const r=route(t);respond(r,detect(t),t);return{r,said:said.join(' | ')}}
 /* a new entry, published the way the Knowledge base editor does it */
 st.kb.push({id:'summer',kind:'faq',intent:null,status:'published',vn:1,log:[],vers:[{n:1,act:'create',by:'Test',at:Date.now(),cat:'reg',src:'cal',
@@ -456,12 +456,12 @@ const QA=[
  check('US10 Saturday: opens on Monday',()=>{at(2026,11,7,12);const a=run('What does the Registrar do?').said;return has(a,'Closed now, opens on Monday at 9:00')||a}),
  check('US10 closed office offers a ticket',()=>{at(2026,11,7,12);run('What does the Registrar do?');return lastO.acts.some(x=>x[0]===T.en.mkT)}),
  check('US10 open office does not offer a ticket',()=>{at(2026,11,4,12);run('What does the Registrar do?');return !lastO.acts.some(x=>x[0]===T.en.mkT)}),
- check('US11 payment reminder 7 days before, with date and amount',()=>{st.notes=[];U=ACCOUNTS['249900004'];at(2026,11,5,9);payReminder();const n=st.notes.find(x=>x.type==='pay');return n&&n.due==='2026-11-12'&&n.amt===350000||JSON.stringify(st.notes)}),
- check('US11 no reminder 8 days before',()=>{st.notes=[];U=ACCOUNTS['249900004'];at(2026,11,4,9);payReminder();return st.notes.length===0}),
- check('US11 only one reminder per deadline',()=>{st.notes=[];U=ACCOUNTS['249900004'];at(2026,11,6,9);payReminder();payReminder();return st.notes.length===1}),
- check('US11 no reminder for a grant student',()=>{st.notes=[];U=ACCOUNTS['249900002'];at(2026,11,6,9);payReminder();return st.notes.length===0}),
- check('US11 "Stop sending me reminders" turns them off and none arrive',()=>{st.notes=[];const a=run('Stop sending me reminders');U=ACCOUNTS['249900002'];const off=!remOn();U=ACCOUNTS['249900004'];setRem(false);at(2026,11,6,9);payReminder();const none=st.notes.length===0;setRem(true);U=ACCOUNTS['249900002'];setRem(true);return off&&none&&has(a.said,'turned off')||a.said}),
- check('US11 "включи напоминания" turns them on',()=>{U=ACCOUNTS['249900002'];setRem(false);run('включи напоминания');U=ACCOUNTS['249900002'];return remOn()}),
+ check('US11 payment reminder 7 days before, with date and amount',()=>{st.notes=[];U=ACCOUNTS['24010304'];at(2026,11,5,9);payReminder();const n=st.notes.find(x=>x.type==='pay');return n&&n.due==='2026-11-12'&&n.amt===350000||JSON.stringify(st.notes)}),
+ check('US11 no reminder 8 days before',()=>{st.notes=[];U=ACCOUNTS['24010304'];at(2026,11,4,9);payReminder();return st.notes.length===0}),
+ check('US11 only one reminder per deadline',()=>{st.notes=[];U=ACCOUNTS['24010304'];at(2026,11,6,9);payReminder();payReminder();return st.notes.length===1}),
+ check('US11 no reminder for a grant student',()=>{st.notes=[];U=ACCOUNTS['24010302'];at(2026,11,6,9);payReminder();return st.notes.length===0}),
+ check('US11 "Stop sending me reminders" turns them off and none arrive',()=>{st.notes=[];const a=run('Stop sending me reminders');U=ACCOUNTS['24010302'];const off=!remOn();U=ACCOUNTS['24010304'];setRem(false);at(2026,11,6,9);payReminder();const none=st.notes.length===0;setRem(true);U=ACCOUNTS['24010302'];setRem(true);return off&&none&&has(a.said,'turned off')||a.said}),
+ check('US11 "включи напоминания" turns them on',()=>{U=ACCOUNTS['24010302'];setRem(false);run('включи напоминания');U=ACCOUNTS['24010302'];return remOn()}),
  check('US13 room card shows the nearest entrance and a map button',()=>{const a=run('Where is room F305?').said;return has(a,'Nearest entrance: small entrances between blocks E and F or F and G')&&lastO.acts.length===1||a}),
  check('Map: "where" questions about services and buildings reach the right place (EN / RU / KK, slang, transliteration)',()=>{
    const W=[['Where is the library?','library'],['где библиотека','library'],['кітапхана қайда','library'],['kitaphana kaida','library'],
@@ -497,8 +497,8 @@ const QA=[
  check('Test assistant: staff questions stay out of Analytics',()=>{const n=st.events.length;U=ACCOUNTS.staff;respond(route('I forgot my password'),'en','I forgot my password');return st.events.length===n}),
  check('Test assistant: personal answers explain the student account',()=>{U=ACCOUNTS.staff;said=[];const r=route('хочу к эдвайзеру');respond(r,'ru','');return has(said.join(),'аккаунта сотрудника')||said.join()}),
  check('Test assistant: a rating is stored with role staff',()=>{U=ACCOUNTS.staff;const f={_q:'q',_a:'a'};fbEvent(f,false);const e=st.events[st.events.length-1];return e.role==='staff'&&e.k==='fb'&&e.v===false}),
- check('US17 S1 "What is my GPA and how many credits do I have?" → GPA 3.67 and 134 credits of 249900002',()=>{const a=run('What is my GPA and how many credits do I have?').said;return has(a,'GPA 3.67')&&has(a,'134')||a}),
- check('US17 S1 another student (249900003) gets their own GPA 2.85 and 121 credits',()=>{U=ACCOUNTS['249900003'];said=[];curQ='какой у меня GPA';respond(route(curQ),'ru',curQ);const a=said.join();return has(a,'2.85')&&has(a,'121')&&!has(a,'3.67')||a}),
+ check('US17 S1 "What is my GPA and how many credits do I have?" → GPA 3.67 and 134 credits of 24010302',()=>{const a=run('What is my GPA and how many credits do I have?').said;return has(a,'GPA 3.67')&&has(a,'134')||a}),
+ check('US17 S1 another student (24010303) gets their own GPA 2.85 and 121 credits',()=>{U=ACCOUNTS['24010303'];said=[];curQ='какой у меня GPA';respond(route(curQ),'ru',curQ);const a=said.join();return has(a,'2.85')&&has(a,'121')&&!has(a,'3.67')||a}),
  check('US17 S1 the card lists course, grade and credits',()=>{const a=run('мои оценки').said;return has(a,'INF320 Computer Networks')&&has(a,'A-')&&has(a,'Кредиты')&&has(a,'ещё не выставлена')||a}),
  check('US17 S2 "What is my grade in INF451?" → not posted yet + deadline 28.12.2026',()=>{const a=run('What is my grade in INF451?').said;return has(a,'not posted yet')&&has(a,'28.12.2026')&&has(a,'INF451')&&!has(a,'MAT301')||a}),
  check('US17 S2 Kazakh: "INF451 бойынша қорытынды баға" → әлі қойылмаған + 28.12.2026',()=>{const a=run('INF451 бойынша қорытынды баға').said;return has(a,'әлі қойылмаған')&&has(a,'28.12.2026')||a}),
@@ -509,16 +509,16 @@ const QA=[
  check('US18 S1 "How many classes have I missed in INF451?" → 4 absences, limit 6',()=>{st.att=seedAtt();const a=run('How many classes have I missed in INF451?').said;return has(a,'4 of 6 allowed absences, 2 left')&&!has(a,'MAT301')||a}),
  check('US18 S1 all courses: INF451 and MAT301 with absences and limit',()=>{st.att=seedAtt();const a=run('сколько у меня пропусков').said;return has(a,'INF451')&&has(a,'MAT301')&&has(a,'Лимит')||a}),
  check('US18 Kazakh: "INF451 бойынша қанша сабақ босаттым" → 4 / 6',()=>{st.att=seedAtt();const a=run('INF451 бойынша қанша сабақ босаттым').said;return has(a,'рұқсат етілген 6 босатудың 4-і')||a}),
- check('US18 seeded 4 of 6 → warning "2 left" with course and limit',()=>{st.att=seedAtt();st.notes=[];attCheck('249900002');const n=st.notes.filter(x=>x.type==='att');return n.length===1&&n[0].c==='INF451'&&n[0].left===2&&n[0].lim===6||JSON.stringify(st.notes)}),
- check('US18 S2 limit 6, missed 4, teacher marks one more → "only 1 left", course and limit named',()=>{st.att=seedAtt();st.notes=[];attCheck('249900002');const sent=markAbsence('249900002','INF451');const n=st.notes[st.notes.length-1],t=trL('n.att','en',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left});
-   return sent===1&&n.uid==='249900002'&&n.left===1&&has(t,'INF451 Team Software Project')&&has(t,'5 of 6')&&has(t,'only 1 left')||t}),
+ check('US18 seeded 4 of 6 → warning "2 left" with course and limit',()=>{st.att=seedAtt();st.notes=[];attCheck('24010302');const n=st.notes.filter(x=>x.type==='att');return n.length===1&&n[0].c==='INF451'&&n[0].left===2&&n[0].lim===6||JSON.stringify(st.notes)}),
+ check('US18 S2 limit 6, missed 4, teacher marks one more → "only 1 left", course and limit named',()=>{st.att=seedAtt();st.notes=[];attCheck('24010302');const sent=markAbsence('24010302','INF451');const n=st.notes[st.notes.length-1],t=trL('n.att','en',{c:n.c+' '+n.t,a:n.abs,l:n.lim,n:n.left});
+   return sent===1&&n.uid==='24010302'&&n.left===1&&has(t,'INF451 Team Software Project')&&has(t,'5 of 6')&&has(t,'only 1 left')||t}),
  check('US18 the chat then says 1 left',()=>{const a=run('сколько я пропустил по INF451').said;return has(a,'пропущено 5 из 6')&&has(a,'осталось 1')||a}),
- check('US18 at the limit (6 of 6) → "reached the limit" warning',()=>{markAbsence('249900002','INF451');const n=st.notes[st.notes.length-1];return n.type==='att'&&n.left===0&&n.abs===6||JSON.stringify(n)}),
- check('US18 over the limit (7 of 6) → separate "limit exceeded" warning',()=>{markAbsence('249900002','INF451');const n=st.notes[st.notes.length-1];return n.type==='attover'&&n.abs===7&&n.lim===6&&has(trL('n.attover','ru',{c:n.c,a:n.abs,l:n.lim}),'превышен')||JSON.stringify(n)}),
- check('US18 no repeated warning for the same absence count',()=>{const k=st.notes.length;attCheck('249900002');attCheck('249900002');return st.notes.length===k}),
- check('US18 no warning while more than 2 are left (249900004, MAT301 2 of 5 → 3)',()=>{st.att=seedAtt();st.notes=[];return attCheck('249900004')===0}),
- check('US18 a mark for one student does not change another student',()=>{st.att=seedAtt();st.notes=[];markAbsence('249900002','INF451');return st.att['249900001'].INF451===2&&!st.notes.some(n=>n.uid!=='249900002')}),
- check('US18 a student sees only own absences (249900001: INF451 2 of 6)',()=>{st.att=seedAtt();U=ACCOUNTS['249900001'];said=[];curQ='How many classes have I missed in INF451?';respond(route(curQ),'en',curQ);const a=said.join();return has(a,'2 of 6')&&!has(a,'4 of 6')||a}),
+ check('US18 at the limit (6 of 6) → "reached the limit" warning',()=>{markAbsence('24010302','INF451');const n=st.notes[st.notes.length-1];return n.type==='att'&&n.left===0&&n.abs===6||JSON.stringify(n)}),
+ check('US18 over the limit (7 of 6) → separate "limit exceeded" warning',()=>{markAbsence('24010302','INF451');const n=st.notes[st.notes.length-1];return n.type==='attover'&&n.abs===7&&n.lim===6&&has(trL('n.attover','ru',{c:n.c,a:n.abs,l:n.lim}),'превышен')||JSON.stringify(n)}),
+ check('US18 no repeated warning for the same absence count',()=>{const k=st.notes.length;attCheck('24010302');attCheck('24010302');return st.notes.length===k}),
+ check('US18 no warning while more than 2 are left (24010304, MAT301 2 of 5 → 3)',()=>{st.att=seedAtt();st.notes=[];return attCheck('24010304')===0}),
+ check('US18 a mark for one student does not change another student',()=>{st.att=seedAtt();st.notes=[];markAbsence('24010302','INF451');return st.att['24010301'].INF451===2&&!st.notes.some(n=>n.uid!=='24010302')}),
+ check('US18 a student sees only own absences (24010301: INF451 2 of 6)',()=>{st.att=seedAtt();U=ACCOUNTS['24010301'];said=[];curQ='How many classes have I missed in INF451?';respond(route(curQ),'en',curQ);const a=said.join();return has(a,'2 of 6')&&!has(a,'4 of 6')||a}),
  check('US18 visitor is asked to sign in, no absences shown',()=>{const a=run('How many classes have I missed in INF451?','visitor').said;return has(a,'sign in')&&!has(a,'of 6')||a}),
  check('US18 every student has INF451 with limit 6; one has 4 absences',()=>Object.keys(ATT_SEED).every(k=>attList(k).some(x=>x.c==='INF451'&&x.lim===6))&&Object.values(ATT_SEED).filter(m=>m.INF451===4).length===1),
  check('US19 S1 "Is ‘Clean Code’ available in the library?" → copies available and shelf, as in the catalog',()=>{const b=CATALOG.find(x=>x.t==='Clean Code'),a=run("Is 'Clean Code' available in the library?").said;return has(a,b.av+' of '+b.n+' copies available')&&has(a,'Shelf '+b.sh)&&has(a,'Robert C. Martin')||a}),
@@ -529,28 +529,28 @@ const QA=[
  check('US19 a book not in the catalog',()=>{const a=run('is Harry Potter available in the library').said;return has(a,'couldn’t find “harry potter”')||has(a,"couldn't find “harry potter”")||a}),
  check('US19 "Where is the library?" → the library on the campus map (north of block D) with Show on map',()=>{mapped=null;const a=run('Where is the library?');lastO.acts[0][1]();
    return a.r.k==='campus'&&a.r.c.id==='library'&&has(a.said,'north of block D')&&lastO.acts[0][0]==='Show on map'&&mapped==='library'||a.said}),
- check('US19 S2 "When do I need to return my books?" (249900001) → both books with due dates, overdue marked, hold explained',()=>{at(2026,11,13,10);const a=run('When do I need to return my books?','249900001').said;
+ check('US19 S2 "When do I need to return my books?" (24010301) → both books with due dates, overdue marked, hold explained',()=>{at(2026,11,13,10);const a=run('When do I need to return my books?','24010301').said;
    return has(a,'Clean Code — return by 25.11.2026')&&has(a,'Operating System Concepts — was due 30.10.2026 · Overdue by 14 days')&&has(a,'blocks your course registration')||a}),
- check('US19 S2 Kazakh: overdue marked "мерзімі өтіп кетті"',()=>{at(2026,11,13,10);const a=run('кітапты қашан қайтару керек','249900001').said;return has(a,'өтіп кетті')&&has(a,'25.11.2026')||a}),
- check('US19 each student sees only own books (249900002 → Computer Networking only)',()=>{at(2026,11,13,10);const a=run('my books').said;return has(a,'Computer Networking')&&!has(a,'Clean Code')&&!has(a,'Overdue')||a}),
- check('US19 a student with no loans',()=>{const a=run('my books','249900003').said;return has(a,'no library books')||a}),
+ check('US19 S2 Kazakh: overdue marked "мерзімі өтіп кетті"',()=>{at(2026,11,13,10);const a=run('кітапты қашан қайтару керек','24010301').said;return has(a,'өтіп кетті')&&has(a,'25.11.2026')||a}),
+ check('US19 each student sees only own books (24010302 → Computer Networking only)',()=>{at(2026,11,13,10);const a=run('my books').said;return has(a,'Computer Networking')&&!has(a,'Clean Code')&&!has(a,'Overdue')||a}),
+ check('US19 a student with no loans',()=>{const a=run('my books','24010303').said;return has(a,'no library books')||a}),
  check('US19 visitor can search the catalog but "my books" asks to sign in',()=>{const a=run('Is Clean Code available?','visitor').said,b=run('my books','visitor').said;return has(a,'2 of 4')&&has(b,'sign in')&&!has(b,'return by')||a+' / '+b}),
  check('US19 staff in Test assistant: catalog and own loans',()=>{at(2026,11,13,10);const a=run('my books','staff').said,b=run('Is Clean Code available?','staff').said;return has(a,'Software Engineering — return by 27.11.2026')&&!has(a,'Clean Code')&&has(b,'2 of 4')||a+' / '+b}),
  check('US19 catalog has 12–15 books incl. Clean Code; available never above total',()=>CATALOG.length>=12&&CATALOG.length<=15&&CATALOG.some(b=>b.t==='Clean Code')&&CATALOG.every(b=>b.av<=b.n&&(b.av||b.next))),
- check('US20 S1 "The light in my room does not work" (249900001) → repair, Student House Block 1, room 312, then a request number',()=>{st.housing=seedHousing();st.notes=[];
-   const a=run('The light in my room does not work','249900001').said;if(!(has(a,'Type: Repair')&&has(a,'Dormitory: Student House, Block 1')&&has(a,'Room: 312')&&lastO.acts[0][0]==='Confirm'))return a;
-   said=[];lastO.acts[0][1]();const b=said.join(),h=st.housing[st.housing.length-1];return has(b,'Request H-103 created: Repair · Student House, Block 1, room 312')&&h.uid==='249900001'&&h.status==='submitted'||b}),
- check('US20 Russian: "в общаге не работает свет" → Ремонт, Student House, блок 1, комната 312',()=>{const a=run('в общаге не работает свет','249900001').said;return has(a,'Тип: Ремонт')&&has(a,'Student House, блок 1')&&has(a,'Комната: 312')||a}),
- check('US20 Kazakh: "жатақханада кран сынды" → Жөндеу, Student House, 1-блок',()=>{const a=run('жатақханада кран сынды','249900001').said;return has(a,'Түрі: Жөндеу')&&has(a,'Student House, 1-блок')||a}),
- check('US20 the type is suggested and can be changed (room change)',()=>{const a=run('I want to change my room','249900001').said;return has(a,'Type: Room change')&&lastO.acts.some(x=>x[0]==='Change type: Repair')||a}),
- check('US20 S2 staff sets "in progress" → status and last update; the student is notified',()=>{st.housing=seedHousing();st.notes=[];run('The light in my room does not work','249900001');lastO.acts[0][1]();
-   const ok=setHStatus(103,'progress'),nt=st.notes.find(x=>x.uid==='249900001'&&x.type==='hreq'&&x.s==='progress'),a=run('What is the status of my repair request?','249900001').said;
+ check('US20 S1 "The light in my room does not work" (24010301) → repair, Student House Block 1, room 312, then a request number',()=>{st.housing=seedHousing();st.notes=[];
+   const a=run('The light in my room does not work','24010301').said;if(!(has(a,'Type: Repair')&&has(a,'Dormitory: Student House, Block 1')&&has(a,'Room: 312')&&lastO.acts[0][0]==='Confirm'))return a;
+   said=[];lastO.acts[0][1]();const b=said.join(),h=st.housing[st.housing.length-1];return has(b,'Request H-103 created: Repair · Student House, Block 1, room 312')&&h.uid==='24010301'&&h.status==='submitted'||b}),
+ check('US20 Russian: "в общаге не работает свет" → Ремонт, Student House, блок 1, комната 312',()=>{const a=run('в общаге не работает свет','24010301').said;return has(a,'Тип: Ремонт')&&has(a,'Student House, блок 1')&&has(a,'Комната: 312')||a}),
+ check('US20 Kazakh: "жатақханада кран сынды" → Жөндеу, Student House, 1-блок',()=>{const a=run('жатақханада кран сынды','24010301').said;return has(a,'Түрі: Жөндеу')&&has(a,'Student House, 1-блок')||a}),
+ check('US20 the type is suggested and can be changed (room change)',()=>{const a=run('I want to change my room','24010301').said;return has(a,'Type: Room change')&&lastO.acts.some(x=>x[0]==='Change type: Repair')||a}),
+ check('US20 S2 staff sets "in progress" → status and last update; the student is notified',()=>{st.housing=seedHousing();st.notes=[];run('The light in my room does not work','24010301');lastO.acts[0][1]();
+   const ok=setHStatus(103,'progress'),nt=st.notes.find(x=>x.uid==='24010301'&&x.type==='hreq'&&x.s==='progress'),a=run('What is the status of my repair request?','24010301').said;
    return ok&&!!nt&&has(a,'Request H-103 (Repair): In progress. Last update: ')&&has(a,new Date().getFullYear()+'')||a}),
- check('US20 S2 Russian: "статус моей заявки по ремонту" → В работе',()=>{const a=run('статус моей заявки по ремонту','249900001').said;return has(a,'Заявка H-103 (Ремонт): В работе')&&has(a,'Последнее обновление')||a}),
+ check('US20 S2 Russian: "статус моей заявки по ремонту" → В работе',()=>{const a=run('статус моей заявки по ремонту','24010301').said;return has(a,'Заявка H-103 (Ремонт): В работе')&&has(a,'Последнее обновление')||a}),
  check('US20 statuses go submitted → in progress → done',()=>setHStatus(103,'done')&&st.housing.find(h=>h.n===103).status==='done'&&!setHStatus(103,'done')),
- check('US20 a student without a dormitory (249900002) is refused with the Housing Office contacts',()=>{const k=st.housing.length,a=run('The light in my room does not work').said;
+ check('US20 a student without a dormitory (24010302) is refused with the Housing Office contacts',()=>{const k=st.housing.length,a=run('The light in my room does not work').said;
    return has(a,'do not live in a university dormitory')&&has(a,'G206')&&has(a,'000-00-05')&&has(a,'housing@')&&!lastO.acts.some(x=>x[0]==='Confirm')&&st.housing.length===k||a}),
- check('US20 each student sees only own requests (249900003 → H-101, 249900004 → H-102)',()=>{const a=run('repair request status','249900003').said,b=run('repair request status','249900004').said;
+ check('US20 each student sees only own requests (24010303 → H-101, 24010304 → H-102)',()=>{const a=run('repair request status','24010303').said,b=run('repair request status','24010304').said;
    return has(a,'H-101')&&!has(a,'H-103')&&has(b,'H-102')&&!has(b,'H-101')||a+' / '+b}),
  check('US20 visitor: the Housing Office entry, no personal request; status asks to sign in',()=>{const a=run('The light in my room does not work','visitor').said,b=run('What is the status of my repair request?','visitor').said;
    return has(a,'Housing Office')&&!has(a,'Confirm')&&has(b,'sign in')||a+' / '+b}),
@@ -568,7 +568,7 @@ const QA=[
    return cards.length===1&&cards[0].title==='Пятничный киновечер'&&has(a,'27.11.2026')||a}),
  check('US21 Register marks the registration inside the site and shows a confirmation; a second click says already registered',()=>{at(2026,11,21,10);st.evreg={};run('When is the hackathon?');const card=lastO;said=[];outs=[];
    card.acts[0][1]();const a=said.join();said=[];card.acts[0][1]();const b=said.join();
-   return /You are registered for “Campus Hackathon”: Mon, 23.11.2026, 10:00–18:00, I210/.test(a)&&st.evreg['249900002'].includes('ev-hack')&&has(b,'already registered')||a+' / '+b}),
+   return /You are registered for “Campus Hackathon”: Mon, 23.11.2026, 10:00–18:00, I210/.test(a)&&st.evreg['24010302'].includes('ev-hack')&&has(b,'already registered')||a+' / '+b}),
  check('US21 a registered event is marked on its card',()=>{at(2026,11,21,10);run('When is the hackathon?');return lastO.acts[0][0]==='Registered ✓'&&lastO.list.some(x=>(x.t||'')==='You are registered for this event')}),
  check('US21 a visitor can register (kept only for the visit, nothing saved to the demo data)',()=>{at(2026,11,21,10);st.evreg={};guestReg=[];run('When is the career fair?','visitor');const c=lastO;said=[];c.acts[0][1]();const a=said.join();
    return has(a,'You are registered')&&has(a,'Sign in to keep it')&&guestReg.includes('ev-career')&&!Object.keys(st.evreg).length||a}),
@@ -606,7 +606,7 @@ const QA=[
      has(a,'Prof. Timur Specimenov')&&has(a,'t.specimenov@university.demo')&&!has(a,'Quill')&&!has(a,'Lumen')||a}),
  check('US22 S1 Russian and Kazakh: "мой преподаватель по INF451", "INF451 оқытушым"',()=>{const a=run('мой преподаватель по INF451').said,b=run('INF451 оқытушым').said;
    return has(a,'Ваши преподаватели по INF451')&&has(a,'Кабинет: E206')&&has(a,'Часы консультаций: Пн 14:00–16:00')&&has(b,'Сабақ кестеңіз бойынша INF451')&&has(b,'Айдана Демова')||a.slice(0,250)+' / '+b.slice(0,250)}),
- check('US22 S1 another student (249900003): "my INF330 teacher" → Dr. Nora Quill only',()=>{const a=run('When are office hours for my INF330 teacher?','249900003').said;return has(a,'Your INF330 Information Systems Analysis teacher, from your schedule')&&has(a,'n.quill@')&&!has(a,'Demova')||a}),
+ check('US22 S1 another student (24010303): "my INF330 teacher" → Dr. Nora Quill only',()=>{const a=run('When are office hours for my INF330 teacher?','24010303').said;return has(a,'Your INF330 Information Systems Analysis teacher, from your schedule')&&has(a,'n.quill@')&&!has(a,'Demova')||a}),
  check('US22 "email of my teacher" → the teachers of the student\'s own courses (INF451, MAT301)',()=>{run('email of my teacher');const n=outs.slice(1).map(o=>o.title).join(', ');return n==='Dr. Aidana Demova, Prof. Timur Specimenov, Dr. Marat Primerbekov, Dr. Iris Lumen'||n}),
  check('US22 search by name, with a Russian ending: "почта Демовой"',()=>{const a=run('почта Демовой').said;return has(a,'Айдана Демова')&&has(a,'a.demova@')&&outs.length===1||a}),
  check('US22 Show on map opens the teacher\'s office',()=>{mapped=null;run('Dr. Quill email');lastO.acts[0][1]();return mapped==='F207'||mapped}),
@@ -626,12 +626,12 @@ const QA=[
  check('US22 "консультация" alone stays an advisor question',()=>run('консультация').r.i==='adv'),
  check('QA 7: no phone number in any events, clubs or teacher answer (all roles)',()=>{at(2026,11,23,11);const qs=['What events are on campus this week?','upcoming events','When is the hackathon?','Is there a programming club?','what student clubs are there',
      'When are office hours for my INF451 teacher?','email of my teacher','What is the email of professor Ivanov?','who teaches CS999','почта преподавателя Иванова','консультация қашан','осы аптадағы іс-шаралар','Is Dr. Lumen the INF451 teacher?'];
-   for(const who of ['249900002','249900001','visitor','staff'])for(const q of qs){const a=run(q,who).said;if(/\+?\d[\d ()-]{6,}\d/.test(a)||/phone|телефон/i.test(a))return who+': '+q+' → '+a.slice(0,200)}
+   for(const who of ['24010302','24010301','visitor','staff'])for(const q of qs){const a=run(q,who).said;if(/\+?\d[\d ()-]{6,}\d/.test(a)||/phone|телефон/i.test(a))return who+': '+q+' → '+a.slice(0,200)}
    return !OFFICE_INFO.deans.tel&&kbKind('teacher').concat(kbKind('event'),kbKind('club')).every(e=>{const d=kbData(e);return !/\+?\d[\d ()-]{6,}\d/.test(JSON.stringify([d.q,d.a,d.x]))})}),
  /* US23 conversation history */
- check('US23 S1 the add/drop conversation of a week ago is found by "add/drop" and opens with all its messages',()=>{curConv=null;const r=convSearch('249900002','add/drop'),c=r[0],days=c&&(Date.now()-c.at)/864e5;
+ check('US23 S1 the add/drop conversation of a week ago is found by "add/drop" and opens with all its messages',()=>{curConv=null;const r=convSearch('24010302','add/drop'),c=r[0],days=c&&(Date.now()-c.at)/864e5;
    return r.length===1&&days>6.9&&days<7.2&&c.msgs.length===4&&convTitle(c)==='When is the add/drop deadline?'&&has(c.msgs[1].t,'23.01.2027')&&has(c.msgs[1].h,'class="src"')&&has(c.msgs[1].t,'Academic calendar')||JSON.stringify(r.map(x=>[x.id,x.msgs.length]))}),
- check('US23 S1 "add drop" (no slash) and "ADD/DROP" find it too',()=>convSearch('249900002','add drop').length===1&&convSearch('249900002','ADD/DROP').length===1),
+ check('US23 S1 "add drop" (no slash) and "ADD/DROP" find it too',()=>convSearch('24010302','add drop').length===1&&convSearch('24010302','ADD/DROP').length===1),
  check('US23 S1 the bot: "what did I ask about add/drop" → that conversation with its date and an Open button',()=>{curConv=null;const a=run('what did I ask about add/drop').said;
    return has(a,'Earlier conversations about “add/drop”: 1')&&has(a,'When is the add/drop deadline?')&&lastO.acts.some(x=>x[0]==='Open History')||a}),
  check('US23 the bot in Russian and Kazakh: "что я спрашивал про add/drop", "менің сұрақтарым"',()=>{curConv=null;const a=run('что я спрашивал про add/drop').said,b=run('менің сұрақтарым').said;
@@ -639,21 +639,21 @@ const QA=[
  check('US23 every demo student has 2–3 earlier conversations, newest first, incl. add/drop a week ago',()=>Object.keys(ACAD).every(uid=>{const l=convList(uid);
    return l.length>=2&&l.length<=3&&l.every((c,i)=>!i||l[i-1].upd>=c.upd)&&l.some(c=>/add\/drop/i.test(convTitle(c))&&Math.round((Date.now()-c.at)/864e5)===7)})),
  check('US23 S2 visitor: History needs a sign-in, nothing is saved',()=>{const a=run('show my history','visitor').said;U=GUEST;curConv=null;const k=JSON.stringify(st.convs);
-   rec('row me','<div class="bub">test</div>');rec('row','<div class="bub">answer</div>');U=ACCOUNTS['249900002'];
+   rec('row me','<div class="bub">test</div>');rec('row','<div class="bub">answer</div>');U=ACCOUNTS['24010302'];
    return has(a,'available only after signing in')&&lastO.acts[0][0]==='Sign in'&&JSON.stringify(st.convs)===k&&!st.convs.guest||a}),
- check('US23 S3 a student sees only own conversations (249900003 cannot find the Wi-Fi chat of 249900002)',()=>{curConv=null;const a=run('what did I ask about Wi-Fi','249900003').said;
-   return convSearch('249900002','Wi-Fi қосылмайды').length===1&&convSearch('249900003','Wi-Fi қосылмайды').length===0&&!has(a,'Wi-Fi қосылмайды')&&convList('249900003').every(c=>!convsOf('249900002').includes(c))||a}),
- check('US23 a conversation starts with the first question (not the greeting), collects the answers, and is listed first',()=>{U=ACCOUNTS['249900001'];curConv=null;const n=convsOf('249900001').length;
-   rec('row','<div class="av">HD</div><div class="bub">Hi!</div>');const none=convsOf('249900001').length===n;
+ check('US23 S3 a student sees only own conversations (24010303 cannot find the Wi-Fi chat of 24010302)',()=>{curConv=null;const a=run('what did I ask about Wi-Fi','24010303').said;
+   return convSearch('24010302','Wi-Fi қосылмайды').length===1&&convSearch('24010303','Wi-Fi қосылмайды').length===0&&!has(a,'Wi-Fi қосылмайды')&&convList('24010303').every(c=>!convsOf('24010302').includes(c))||a}),
+ check('US23 a conversation starts with the first question (not the greeting), collects the answers, and is listed first',()=>{U=ACCOUNTS['24010301'];curConv=null;const n=convsOf('24010301').length;
+   rec('row','<div class="av">HD</div><div class="bub">Hi!</div>');const none=convsOf('24010301').length===n;
    rec('row me',userRowHtml(U,'Where is room F305?'));rec('row','<div class="av">HD</div><div class="bub"><b class="t">F305</b>Building: F<span class="src" data-l="Source">Campus map</span></div>');
-   const c=convList('249900001')[0];U=ACCOUNTS['249900002'];return none&&convsOf('249900001').length===n+1&&c.msgs.length===2&&convTitle(c)==='Where is room F305?'&&has(c.msgs[1].t,'Campus map')&&curConv===c.id}),
- check('US23 "Continue this chat" appends to the old conversation; a staff member has own history too',()=>{U=ACCOUNTS['249900001'];const old=convList('249900001').find(c=>c.id==='d-249900001-add'),k=old.msgs.length;
+   const c=convList('24010301')[0];U=ACCOUNTS['24010302'];return none&&convsOf('24010301').length===n+1&&c.msgs.length===2&&convTitle(c)==='Where is room F305?'&&has(c.msgs[1].t,'Campus map')&&curConv===c.id}),
+ check('US23 "Continue this chat" appends to the old conversation; a staff member has own history too',()=>{U=ACCOUNTS['24010301'];const old=convList('24010301').find(c=>c.id==='d-24010301-add'),k=old.msgs.length;
    continueConv(old.id);rec('row me',userRowHtml(U,'And for summer?'));const ok=old.msgs.length===k+1&&curConv===old.id;
-   U=ACCOUNTS.staff;curConv=null;rec('row me',userRowHtml(U,'Test question'));const sf=convList('staff').length===1;U=ACCOUNTS['249900002'];curConv=null;return ok&&sf}),
- check('US23 deleting a conversation removes it (and the current conversation pointer)',()=>{U=ACCOUNTS['249900001'];const c=convList('249900001')[0];curConv=c.id;const ok=convDelete('249900001',c.id);
-   const gone=!convGet('249900001',c.id)&&curConv===null;U=ACCOUNTS['249900002'];return ok&&gone&&!convDelete('249900001','nope')}),
- check('US23 data saved before history: the old chat becomes one earlier conversation',()=>{const s=fresh();delete s.convs;s.chats={'249900004':[{c:'row me',h:userRowHtml(ACCOUNTS['249900004'],'Old question')}]};
-   const r=loadSt(s);return !r.chats&&r.convs['249900004'].some(c=>c.id==='old-249900004'&&convTitle(c)==='Old question')&&r.convs['249900004'].length===3}),
+   U=ACCOUNTS.staff;curConv=null;rec('row me',userRowHtml(U,'Test question'));const sf=convList('staff').length===1;U=ACCOUNTS['24010302'];curConv=null;return ok&&sf}),
+ check('US23 deleting a conversation removes it (and the current conversation pointer)',()=>{U=ACCOUNTS['24010301'];const c=convList('24010301')[0];curConv=c.id;const ok=convDelete('24010301',c.id);
+   const gone=!convGet('24010301',c.id)&&curConv===null;U=ACCOUNTS['24010302'];return ok&&gone&&!convDelete('24010301','nope')}),
+ check('US23 data saved before history: the old chat becomes one earlier conversation',()=>{const s=fresh();delete s.convs;s.chats={'24010304':[{c:'row me',h:userRowHtml(ACCOUNTS['24010304'],'Old question')}]};
+   const r=loadSt(s);return !r.chats&&r.convs['24010304'].some(c=>c.id==='old-24010304'&&convTitle(c)==='Old question')&&r.convs['24010304'].length===3}),
  /* US24 */
  check('US24 S4 voice: "Где библиотека?" is put into the field, sent, and answered in Russian with the library location',()=>{const t=voiceFill('Где библиотека?'),a=run(t);
    return t==='Где библиотека?'&&detect(t)==='ru'&&a.r.c&&a.r.c.id==='library'&&has(a.said,'Библиотека')&&has(a.said,'севернее корпуса D')&&lastO.acts[0][0]==='Показать на карте'||a.said}),
@@ -662,25 +662,25 @@ const QA=[
    return has(a,'Голосовой ввод')&&has(a,'Крупный текст и высокий контраст')&&lastO.acts.map(x=>x[0]).join()==='Крупный текст,Высокий контраст'||a}),
  /* US25 Lost & Found */
  check('US25 S1 "I lost a black backpack in the canteen yesterday" → request LF-… with item, place and date (from the student account)',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('I lost a black backpack in the canteen yesterday').said,r=st.lf.reqs[st.lf.reqs.length-1];
-   return st.lf.reqs.length===n0+1&&r.uid==='249900002'&&r.type==='backpack'&&r.color==='black'&&r.place==='canteen'&&r.date==='2026-11-24'&&r.mail==='imangali@university.demo'&&
+   return st.lf.reqs.length===n0+1&&r.uid==='24010302'&&r.type==='backpack'&&r.color==='black'&&r.place==='canteen'&&r.date==='2026-11-24'&&r.mail==='imangali@university.demo'&&
      /LF-\d{4}/.test(a)&&has(a,'LF-'+r.n)&&has(a,'black backpack')&&has(a,'Canteen')&&has(a,'24.11.2026')&&has(a,'from your account')&&mode===null||a}),
- check('US25 S1 RU "потерял рюкзак в столовой": no date → the bot asks, no request yet; "вчера" → request in Russian',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('потерял рюкзак в столовой','249900003').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Когда вы его потеряли');
+ check('US25 S1 RU "потерял рюкзак в столовой": no date → the bot asks, no request yet; "вчера" → request in Russian',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('потерял рюкзак в столовой','24010303').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Когда вы его потеряли');
    said=[];lfReply('вчера','ru');const r=st.lf.reqs[st.lf.reqs.length-1],b=said.join(' | ');
-   return asked&&st.lf.reqs.length===n0+1&&r.uid==='249900003'&&r.type==='backpack'&&r.place==='canteen'&&r.date==='2026-11-24'&&has(b,'Заявка о потере LF-'+r.n+' создана')&&has(b,'Столовая')||a+' || '+b}),
- check('US25 S1 KK "асханада сөмкемді жоғалттым": asks when in Kazakh; "кеше" → request',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('асханада сөмкемді жоғалттым','249900004').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Қашан жоғалттыңыз');
+   return asked&&st.lf.reqs.length===n0+1&&r.uid==='24010303'&&r.type==='backpack'&&r.place==='canteen'&&r.date==='2026-11-24'&&has(b,'Заявка о потере LF-'+r.n+' создана')&&has(b,'Столовая')||a+' || '+b}),
+ check('US25 S1 KK "асханада сөмкемді жоғалттым": asks when in Kazakh; "кеше" → request',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('асханада сөмкемді жоғалттым','24010304').said,asked=mode==='lf:date'&&st.lf.reqs.length===n0&&has(a,'Қашан жоғалттыңыз');
    said=[];lfReply('кеше','kk');const r=st.lf.reqs[st.lf.reqs.length-1],b=said.join(' | ');
    return asked&&st.lf.reqs.length===n0+1&&r.type==='bag'&&r.place==='canteen'&&r.date==='2026-11-24'&&has(b,'өтінімі жасалды')||a+' || '+b}),
- check('QA2 no place → no request: the bot asks where, "somewhere" is not on the map (asked again), "in the library" creates it',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('I lost my phone yesterday','249900001').said;
+ check('QA2 no place → no request: the bot asks where, "somewhere" is not on the map (asked again), "in the library" creates it',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length,a=run('I lost my phone yesterday','24010301').said;
    const ok1=mode==='lf:place'&&st.lf.reqs.length===n0&&has(a,'Where did you lose it')&&lastO.acts.some(x=>x[0]==='Canteen');
    said=[];lfReply('somewhere near the stairs','en');const ok2=mode==='lf:place'&&st.lf.reqs.length===n0&&has(said.join(),'can\'t find “somewhere near the stairs” on the campus map');
    said=[];lfReply('in the library','en');const r=st.lf.reqs[st.lf.reqs.length-1];
    return ok1&&ok2&&st.lf.reqs.length===n0+1&&r.place==='library'&&r.type==='phone'&&r.date==='2026-11-24'||a}),
- check('QA2 no date → no request: "today" in a weekday or date form is understood; a future date is asked again',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length;run('I lost my keys in block F','249900001');const ok1=mode==='lf:date'&&st.lf.reqs.length===n0;
+ check('QA2 no date → no request: "today" in a weekday or date form is understood; a future date is asked again',()=>{at(2026,11,25,12);const n0=st.lf.reqs.length;run('I lost my keys in block F','24010301');const ok1=mode==='lf:date'&&st.lf.reqs.length===n0;
    said=[];lfReply('28.11','en');const ok2=mode==='lf:date'&&st.lf.reqs.length===n0&&has(said.join(),'has not come yet');
    said=[];lfReply('on Friday','en');const r=st.lf.reqs[st.lf.reqs.length-1];
    return ok1&&ok2&&r.place==='blk:F'&&r.date==='2026-11-20'&&lfDate('позавчера').d==='2026-11-23'&&lfDate('бүгін').d==='2026-11-25'&&lfDate('21.11.2026').d==='2026-11-21'&&lfDate('14.30')===null}),
- check('QA2 the request can be cancelled: nothing is created',()=>{const n0=st.lf.reqs.length;run('I lost my wallet','249900001');said=[];lfReply('cancel','en');return st.lf.reqs.length===n0&&mode===null&&lfDraft===null&&has(said.join(),'not created')}),
- check('US25 another question while the bot waits for the date ("Где библиотека?") is answered and the draft dropped',()=>{const n0=st.lf.reqs.length;run('потерял рюкзак в столовой','249900003');
+ check('QA2 the request can be cancelled: nothing is created',()=>{const n0=st.lf.reqs.length;run('I lost my wallet','24010301');said=[];lfReply('cancel','en');return st.lf.reqs.length===n0&&mode===null&&lfDraft===null&&has(said.join(),'not created')}),
+ check('US25 another question while the bot waits for the date ("Где библиотека?") is answered and the draft dropped',()=>{const n0=st.lf.reqs.length;run('потерял рюкзак в столовой','24010303');
    said=[];lfReply('Где библиотека?','ru');return lfDraft===null&&mode===null&&st.lf.reqs.length===n0&&has(said.join(),'севернее корпуса D')||said.join()}),
  check('US25 a visitor gives an email (checked); the request is shown again only in this visit or with that email',()=>{at(2026,11,25,12);guestLf=[];const n0=st.lf.reqs.length,a=run('I lost my phone in the library today','visitor').said;
    const ok1=mode==='lf:mail'&&has(a,'Your email');said=[];lfReply('not an email','en');const ok2=mode==='lf:mail'&&st.lf.reqs.length===n0;
@@ -689,48 +689,48 @@ const QA=[
    said=[];lfReply('other@example.com','en');const bad=has(said.join(),'does not match');run('status of LF-'+r.n,'visitor');said=[];lfReply('guest.visitor@example.com','en');
    return ok1&&ok2&&ok3&&has(s1,'not found yet')&&ask&&has(s2,'write the email')&&bad&&has(said.join(),'not found yet')||[a,s1,s2].join(' || ')}),
  check('QA3 staff add a black backpack found in the canteen → the owner is notified; "status of my request" → found, office, room, hours, what to bring',()=>{at(2026,11,25,12);
-   const r=st.lf.reqs.find(x=>x.uid==='249900002'&&x.type==='backpack'),n0=st.notes.length;U=ACCOUNTS.staff;const {i,own}=lfAddItem({what:'Black backpack',cat:'',color:'',place:'canteen',date:'2026-11-25'});
-   const nt=st.notes.slice(n0).find(x=>x.uid==='249900002'&&x.type==='lf'&&x.n===r.n&&!x.doc);
-   const a=run('What is the status of my request LF-'+r.n+'?','249900002').said;
+   const r=st.lf.reqs.find(x=>x.uid==='24010302'&&x.type==='backpack'),n0=st.notes.length;U=ACCOUNTS.staff;const {i,own}=lfAddItem({what:'Black backpack',cat:'',color:'',place:'canteen',date:'2026-11-25'});
+   const nt=st.notes.slice(n0).find(x=>x.uid==='24010302'&&x.type==='lf'&&x.n===r.n&&!x.doc);
+   const a=run('What is the status of my request LF-'+r.n+'?','24010302').said;
    return i.type==='backpack'&&i.color==='black'&&i.cat==='bag'&&own.includes(r)&&!!nt&&has(a,'similar item has been found')&&has(a,'Security Office')&&has(a,'Room: Security Office · Lost & Found, next to the exit to the street opposite block G')&&
      has(a,'Hours: Mon–Fri 8:00–20:00')&&has(a,'security@university.demo')&&has(a,'Bring your student ID')&&!/000-00/.test(a)&&lastO.acts[0][0]==='Show on map'||a}),
- check('QA3 the Russian owner gets the same in Russian; the student whose backpack is from another day is told too (same place, same type)',()=>{const r=st.lf.reqs.find(x=>x.uid==='249900003'&&x.type==='backpack'),a=run('нашли мой рюкзак?','249900003').said;
+ check('QA3 the Russian owner gets the same in Russian; the student whose backpack is from another day is told too (same place, same type)',()=>{const r=st.lf.reqs.find(x=>x.uid==='24010303'&&x.type==='backpack'),a=run('нашли мой рюкзак?','24010303').said;
    return has(a,'найдена похожая вещь')&&has(a,'Кабинет: Служба безопасности')&&has(a,'Часы работы: пн–пт 8:00–20:00')&&has(a,'студенческий билет')&&r.status==='open'||a}),
  check('US25 matching: a different colour, an item found before the loss or another type does not match',()=>{const r={n:1,type:'backpack',color:'black',place:'canteen',date:'2026-11-24',status:'open'};
    const it=o=>Object.assign({id:9,type:'backpack',color:'black',place:'canteen',date:'2026-11-25',status:'stored',req:null},o);
    return lfScore(r,it({}))>=LF_MIN&&lfScore(r,it({color:'red'}))===0&&lfScore(r,it({date:'2026-11-22'}))===0&&lfScore(r,it({type:'phone'}))===0&&lfScore(r,it({type:'bag'}))>=LF_MIN&&lfScore(r,it({color:null,place:'library'}))<LF_MIN}),
- check('US25 staff link an item to a request and mark it returned: the status says returned',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;const r=st.lf.reqs.find(x=>x.uid==='249900001'&&x.type==='phone'),{i}=lfAddItem({what:'Phone in a grey case',cat:'elec',color:'',place:'library',date:'2026-11-25'});
+ check('US25 staff link an item to a request and mark it returned: the status says returned',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;const r=st.lf.reqs.find(x=>x.uid==='24010301'&&x.type==='phone'),{i}=lfAddItem({what:'Phone in a grey case',cat:'elec',color:'',place:'library',date:'2026-11-25'});
    const ok=lfLink(r.n,i.id)&&r.status==='found'&&i.status==='linked'&&i.req===r.n&&lfReturn(r.n)&&r.status==='returned'&&i.status==='returned';
-   const a=run('status LF-'+r.n,'249900001').said;return ok&&has(a,'returned to you on 25.11.2026')||a}),
+   const a=run('status LF-'+r.n,'24010301').said;return ok&&has(a,'returned to you on 25.11.2026')||a}),
  check('QA4 a found ID card is never shown: other users get nothing about it; its owner only "a matching document may have been found"',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;
-   const {i,own}=lfAddItem({what:'Student ID card — Aruzhan Demo, ID 249900777',cat:'doc',color:'',place:'library',date:'2026-11-25'});
-   const z=st.lf.reqs.find(x=>x.n===1001),nt=st.notes.filter(x=>x.uid==='249900004'&&x.type==='lf'&&x.n===1001);
+   const {i,own}=lfAddItem({what:'Student ID card — Aruzhan Demo, ID 24010377',cat:'doc',color:'',place:'library',date:'2026-11-25'});
+   const z=st.lf.reqs.find(x=>x.n===1001),nt=st.notes.filter(x=>x.uid==='24010304'&&x.type==='lf'&&x.n===1001);
    const outs2=[],ask=(q,w)=>{const a=run(q,w).said;outs2.push(a);return a};
-   const others=[ask('show found items','249900001'),ask('покажи найденные вещи','249900003'),ask('what was found in the library?','249900002'),ask('status of LF-1001','249900001'),ask('status of LF-1001','visitor'),ask('жоғалған заттар бюросы қайда?','249900002')];
-   const own1=ask('status of my request LF-1001','249900004'),lost2=ask('I lost my student ID in the library today','249900002');
+   const others=[ask('show found items','24010301'),ask('покажи найденные вещи','24010303'),ask('what was found in the library?','24010302'),ask('status of LF-1001','24010301'),ask('status of LF-1001','visitor'),ask('жоғалған заттар бюросы қайда?','24010302')];
+   const own1=ask('status of my request LF-1001','24010304'),lost2=ask('I lost my student ID in the library today','24010302');
    const all=outs2.join(' ')+' '+JSON.stringify(st.notes.map(n=>(n.type==='lf'?trL(n.doc?'n.lfdoc':'n.lf','en',{n:'LF-'+n.n}):'')));
-   return i.cat==='doc'&&own.includes(z)&&nt.length===1&&nt[0].doc&&!/Aruzhan|249900777|Student ID card —|Blue umbrella|Grey hoodie|Black backpack/.test(all)&&
+   return i.cat==='doc'&&own.includes(z)&&nt.length===1&&nt[0].doc&&!/Aruzhan|24010377|Student ID card —|Blue umbrella|Grey hoodie|Black backpack/.test(all)&&
      has(others[3],'not among your')&&has(own1,'A matching document may have been found — come to the Security Office with your ID')&&has(lost2,'matching document may have been found')&&!has(own1,'similar item')||all.slice(0,600)}),
- check('US25 "Я нашёл чужой телефон" → bring it to the Security Office (place, hours), in Russian',()=>{const a=run('Я нашёл чужой телефон','249900002').said;
+ check('US25 "Я нашёл чужой телефон" → bring it to the Security Office (place, hours), in Russian',()=>{const a=run('Я нашёл чужой телефон','24010302').said;
    return has(a,'принесите вещь в службу безопасности')&&has(a,'у выхода на улицу напротив корпуса G')&&has(a,'8:00–20:00')&&has(a,'не публикуйте его фото')&&lastO.acts[0][0]==='Показать на карте'||a}),
  check('US25 the Security Office: in the office directory and on the campus map opposite block G, hours and security@university.demo, no phone',()=>{const of=OFFICE_INFO.security,a=run('Where is the Security Office?').said,b=run('What does the Security Office do?').said;
    return of.mail==='security@university.demo'&&!of.tel&&PLACES.includes('security')&&NEAR.G.includes('security')&&placeOf('где бюро находок')==='security'&&has(a,'next to the exit to the street opposite block G')&&has(a,'Mon–Fri 8:00–20:00')&&
      has(b,'Lost & Found')&&has(b,'security@university.demo')&&!/\d \(727\)/.test(a+b)||a+' || '+b}),
  /* US26 live chat and reply templates, US4 working hours */
- check('US4 S2 outside the live chat hours (Sunday) "Talk to staff" says staff are unavailable and starts a ticket instead',()=>{at(2026,11,22,12);st.liveDemo=false;const n0=st.live.length,a=run('Talk to a person','249900001').said;
+ check('US4 S2 outside the live chat hours (Sunday) "Talk to staff" says staff are unavailable and starts a ticket instead',()=>{at(2026,11,22,12);st.liveDemo=false;const n0=st.live.length,a=run('Talk to a person','24010301').said;
    return has(a,'not available now')&&mode==='desc'&&st.live.length===n0||a}),
  check('QA5 a Russian-speaking student → Live chats queue with the language and the conversation; "password" → the template inserted in Russian, edited, sent → the student sees it',()=>{
    at(2026,11,25,11);st.liveDemo=false;document.getElementById('log').innerHTML='<div class="row me"><div class="av">K</div><div class="bub">Не могу войти в портал</div></div>';
-   const a=run('Позовите оператора','249900003').said,c=st.live.find(x=>x.uid==='249900003'&&x.status==='wait');
+   const a=run('Позовите оператора','24010303').said,c=st.live.find(x=>x.uid==='24010303'&&x.status==='wait');
    const ok1=!!c&&c.lang==='ru'&&mode==='live'&&c.hist.some(x=>x.me&&x.t==='Не могу войти в портал')&&has(a,'Вы в очереди к сотруднику');
    const sent=liveSend('Я забыл пароль','ru');
    U=ACCOUNTS.staff;const t=tplSearch('password')[0],ins=tplText(t,c.lang,'Kenan'),edited=ins+' Kenan, если не получится — напишите.';
    const ok2=t.id==='t-pw'&&ins.startsWith('Чтобы сбросить пароль')&&liveReply(c.id,edited)&&c.status==='active'&&c.msgs.some(m=>m.by==='j');
-   U=ACCOUNTS['249900003'];outs=[];said=[];const sysN=document.getElementById('log').querySelectorAll('.sys').length;liveSync();
+   U=ACCOUNTS['24010303'];outs=[];said=[];const sysN=document.getElementById('log').querySelectorAll('.sys').length;liveSync();
    const got=outs.find(o=>o.staff);
    return ok1&&sent&&ok2&&!!got&&got.text===edited&&document.getElementById('log').querySelectorAll('.sys').length===sysN+1&&c.seen===c.msgs.length||a}),
- check('US26 staff close the chat → the student is told and asks the bot again; templates need all three languages',()=>{const c=st.live.find(x=>x.uid==='249900003'&&x.status!=='closed');U=ACCOUNTS.staff;liveClose(c.id);
-   U=ACCOUNTS['249900003'];mode='live';liveSync();return c.status==='closed'&&mode===null&&!liveMine()&&tplMissing({title:{en:'a',kk:'',ru:'c'},text:{en:'a',kk:'b',ru:''}}).join()==='kk,ru'}),
+ check('US26 staff close the chat → the student is told and asks the bot again; templates need all three languages',()=>{const c=st.live.find(x=>x.uid==='24010303'&&x.status!=='closed');U=ACCOUNTS.staff;liveClose(c.id);
+   U=ACCOUNTS['24010303'];mode='live';liveSync();return c.status==='closed'&&mode===null&&!liveMine()&&tplMissing({title:{en:'a',kk:'',ru:'c'},text:{en:'a',kk:'b',ru:''}}).join()==='kk,ru'}),
  check('QA6 a new template in EN / KK / RU is saved, listed and found in the live chat search right away; one without Kazakh is not saved',()=>{U=ACCOUNTS.staff;const n0=st.tpl.length;
    const bad=tplSave(null,{title:{en:'Exam re-take',kk:'',ru:'Пересдача'},text:{en:'Re-takes are in January.',kk:'',ru:'Пересдачи в январе.'}});
    const ok=tplSave(null,{title:{en:'Exam re-take',kk:'Емтиханды қайта тапсыру',ru:'Пересдача экзамена'},text:{en:'Re-takes are in January.',kk:'Қайта тапсыру қаңтарда.',ru:'Пересдачи проходят в январе.'}});
@@ -739,44 +739,44 @@ const QA=[
    return ['t-greet','t-pw','t-wifi','t-pay','t-cert','t-bye'].every(id=>ids.includes(id))&&st.tpl.every(t=>tplMissing(t).length===0)&&tplText(st.tpl.find(t=>t.id==='t-greet'),'ru','Kenan').startsWith('Здравствуйте, Kenan!')}),
  /* US27 study room booking (real time: the demo bookings are dated from today) */
  check('QA1 "book a room for 4 people tomorrow at 14:00" → L-204 is offered (L-102 and L-205 are taken) → confirm → booking with room, time and map',()=>{window.clock=()=>new Date();
-   const a=run('Book a room for 4 people tomorrow at 14:00','249900001').said,offer=lastO.acts.map(x=>x[0]);
+   const a=run('Book a room for 4 people tomorrow at 14:00','24010301').said,offer=lastO.acts.map(x=>x[0]);
    const ok1=has(a,'Free rooms for 4 people')&&offer[0]==='L-204 (6 seats)'&&!offer.some(x=>/L-102|L-205|L-101/.test(x));
    said=[];lastO.acts[0][1]();const card=said.join(),ok2=has(card,'Book this room?')&&has(card,'14:00–16:00')&&lastO.acts[0][0]==='Confirm';
    said=[];lastO.acts[0][1]();const b=st.rooms[st.rooms.length-1],c=said.join();mapped=null;lastO.acts[0][1]();
-   return ok1&&ok2&&b.uid==='249900001'&&b.room==='L-204'&&b.date===lfDay(1)&&b.from===14&&b.to===16&&b.n===4&&b.status==='active'&&has(c,'Room booked')&&has(c,'L-204 — up to 6 people · Library, floor 2')&&has(c,'14:00–16:00')&&mapped==='library'||a+' || '+card+' || '+c}),
- check('QA1 RU and KK: the free rooms in the language of the question (L-204 is now taken, so it is not offered)',()=>{const a=run('забронируй комнату на завтра в 14:00 на 4 человека','249900002').said,o1=lastO.acts.map(x=>x[0]);
-   const b=run('ертең 14:00-ге 4 адамға бөлме','249900003').said;
+   return ok1&&ok2&&b.uid==='24010301'&&b.room==='L-204'&&b.date===lfDay(1)&&b.from===14&&b.to===16&&b.n===4&&b.status==='active'&&has(c,'Room booked')&&has(c,'L-204 — up to 6 people · Library, floor 2')&&has(c,'14:00–16:00')&&mapped==='library'||a+' || '+card+' || '+c}),
+ check('QA1 RU and KK: the free rooms in the language of the question (L-204 is now taken, so it is not offered)',()=>{const a=run('забронируй комнату на завтра в 14:00 на 4 человека','24010302').said,o1=lastO.acts.map(x=>x[0]);
+   const b=run('ертең 14:00-ге 4 адамға бөлме','24010303').said;
    return has(a,'Свободные комнаты на 4 человек')&&o1[0]==='I209 (6 мест)'&&!o1.some(x=>/L-204/.test(x))&&has(b,'4 адамға бос бөлмелер')||a+' || '+b}),
  check('QA2 two students choose the same room and time; the second one gets "no longer free" and another free room',()=>{const t='book L-301 tomorrow at 15:00 for 5 people';
-   run(t,'249900003');const fa=lastO.acts[0][1],ca=lastO.acts[0][0];run(t,'249900004');const fb=lastO.acts[0][1];
-   U=ACCOUNTS['249900003'];said=[];fa();U=ACCOUNTS['249900004'];said=[];fb();const b=said.join(),alt=lastO.acts.map(x=>x[0]);
+   run(t,'24010303');const fa=lastO.acts[0][1],ca=lastO.acts[0][0];run(t,'24010304');const fb=lastO.acts[0][1];
+   U=ACCOUNTS['24010303'];said=[];fa();U=ACCOUNTS['24010304'];said=[];fb();const b=said.join(),alt=lastO.acts.map(x=>x[0]);
    const n=st.rooms.filter(x=>x.room==='L-301'&&x.date===lfDay(1)&&x.status==='active'&&x.from<17&&15<x.to).length;
-   return ca==='Confirm'&&n===1&&st.rooms.some(x=>x.room==='L-301'&&x.uid==='249900003'&&x.from===15)&&has(b,'L-301 is no longer free')&&has(b,'Another free room at the same time')&&alt.length>0&&!alt.some(x=>/L-301/.test(x))||b}),
- check('US27 a room already taken → "already taken" and another free room; without any free room → the nearest free time',()=>{const a=run('book L-102 tomorrow at 14:00','249900004').said,alt=lastO.acts.map(x=>x[0]);
+   return ca==='Confirm'&&n===1&&st.rooms.some(x=>x.room==='L-301'&&x.uid==='24010303'&&x.from===15)&&has(b,'L-301 is no longer free')&&has(b,'Another free room at the same time')&&alt.length>0&&!alt.some(x=>/L-301/.test(x))||b}),
+ check('US27 a room already taken → "already taken" and another free room; without any free room → the nearest free time',()=>{const a=run('book L-102 tomorrow at 14:00','24010304').said,alt=lastO.acts.map(x=>x[0]);
    const keep=st.rooms;st.rooms=STUDY_ROOMS.map((r,i)=>({id:'x'+i,room:r.id,date:lfDay(1),from:9,to:15,n:2,uid:'x',status:'active'}));
-   const b=run('book a room for 2 people tomorrow at 10:00','249900004').said,near=lastO.acts[0][0];st.rooms=keep;
+   const b=run('book a room for 2 people tomorrow at 10:00','24010304').said,near=lastO.acts[0][0];st.rooms=keep;
    return has(a,'L-102 is already taken')&&alt.length>0&&has(b,'No room for 2 people is free')&&has(b,'The nearest free time: L-101')&&/15:00–17:00/.test(near)||a+' || '+b}),
- check('QA3 a third active booking is not made: the bot explains the limit of 2 (also at the confirmation)',()=>{run('book a room for 2 people tomorrow at 18:00','249900001');const stale=lastO.acts[0][1];
-   run('book a room for 2 people tomorrow at 11:00','249900001');lastO.acts[0][1]();lastO.acts[0][1]();
-   const n0=st.rooms.length,two=rbActive('249900001').length;said=[];stale();lastO.acts[0][1]();const c=said.join();
-   const a=run('book a room for 2 people the day after tomorrow at 10:00','249900001').said;
+ check('QA3 a third active booking is not made: the bot explains the limit of 2 (also at the confirmation)',()=>{run('book a room for 2 people tomorrow at 18:00','24010301');const stale=lastO.acts[0][1];
+   run('book a room for 2 people tomorrow at 11:00','24010301');lastO.acts[0][1]();lastO.acts[0][1]();
+   const n0=st.rooms.length,two=rbActive('24010301').length;said=[];stale();lastO.acts[0][1]();const c=said.join();
+   const a=run('book a room for 2 people the day after tomorrow at 10:00','24010301').said;
    return two===2&&st.rooms.length===n0&&has(c,'already have 2 active bookings')&&has(a,'already have 2 active bookings')&&lastO.acts[0][0]==='My bookings'||c+' || '+a}),
- check('US27 the day and time are asked when missing; past and closed hours are refused; a booking can be cancelled by its owner only',()=>{const a=run('book a study room for 3 people','249900002').said,ask=mode==='rb:when';
+ check('US27 the day and time are asked when missing; past and closed hours are refused; a booking can be cancelled by its owner only',()=>{const a=run('book a study room for 3 people','24010302').said,ask=mode==='rb:when';
    said=[];rbReply('tomorrow at 22:00','en');const late=has(said.join(),'from 09:00 to 20:00');said=[];rbReply('tomorrow at 9:00','en');const ok=has(said.join(),'Free rooms for 3 people');
-   const b=rbActive('249900001')[0];U=ACCOUNTS['249900002'];const other=rbCancel(b.id);U=ACCOUNTS['249900001'];const own=rbCancel(b.id);
+   const b=rbActive('24010301')[0];U=ACCOUNTS['24010302'];const other=rbCancel(b.id);U=ACCOUNTS['24010301'];const own=rbCancel(b.id);
    const p=rbParse('Friday 10:00–12:00'),q=rbParse('at 2 pm for 3 hours'),r=rbParse('на 2 часа в 15:00 на 5 человек'),k=rbParse('ертең 14:00-ге 4 адамға');
    return has(a,'When do you need the room')&&ask&&late&&ok&&!other&&own&&b.status==='cancelled'&&p.from===10&&p.to===12&&q.from===14&&q.dur===3&&r.from===15&&r.dur===2&&r.n===5&&k.n===4&&k.from===14&&k.date===lfDay(1)||a}),
  check('US27 only signed-in students: a visitor is asked to sign in, staff get "needs a student account"',()=>{const a=run('Book a room for 4 people tomorrow at 14:00','visitor').said,b=run('Book a room for 4 people tomorrow at 14:00','staff').said;
    return has(a,'Please sign in')&&has(b,'student account')||a+' || '+b}),
  /* US28 personal data */
- check('QA4 Delete history removes all conversations and answer ratings of the user; tickets, requests and bookings stay; other users are not touched',()=>{U=ACCOUNTS['249900002'];
-   st.events.push({k:'fb',v:false,uid:'249900002',role:'student',q:'x',a:'y',c:'',at:Date.now()});const c0=myData('249900002'),o0=convsOf('249900003').length;
-   const n=deleteHistory('249900002'),c=myData('249900002');
-   return c0.convs>=2&&c0.ratings>=1&&n===c0.convs&&c.convs===0&&convList('249900002').length===0&&c.ratings===0&&c.questions===0&&c.tickets===c0.tickets&&c.rooms===c0.rooms&&c.lf===c0.lf&&c.housing===c0.housing&&
-     convsOf('249900003').length===o0&&st.events.some(e=>e.k==='q'&&e.uid===null)||JSON.stringify([c0,c])}),
- check('US28 "delete my data" / "удали мою историю" / "менің деректерім" → the bot opens My data and deletes nothing; a visitor is told nothing is saved',()=>{const n0=convsOf('249900003').length;
-   const a=run('delete my data','249900003').said,btn=lastO.acts[0][0],b=run('удали мою историю','249900003').said,k=run('менің деректерім','249900003').said,g=run('delete my data','visitor').said;
-   return has(a,'I do not delete anything myself')&&btn==='Open My data'&&has(b,'Сам я ничего не удаляю')&&has(k,'Мен өзім ештеңе жоймаймын')&&has(g,'nothing is saved')&&convsOf('249900003').length===n0||[a,b,k,g].join(' || ')}),
+ check('QA4 Delete history removes all conversations and answer ratings of the user; tickets, requests and bookings stay; other users are not touched',()=>{U=ACCOUNTS['24010302'];
+   st.events.push({k:'fb',v:false,uid:'24010302',role:'student',q:'x',a:'y',c:'',at:Date.now()});const c0=myData('24010302'),o0=convsOf('24010303').length;
+   const n=deleteHistory('24010302'),c=myData('24010302');
+   return c0.convs>=2&&c0.ratings>=1&&n===c0.convs&&c.convs===0&&convList('24010302').length===0&&c.ratings===0&&c.questions===0&&c.tickets===c0.tickets&&c.rooms===c0.rooms&&c.lf===c0.lf&&c.housing===c0.housing&&
+     convsOf('24010303').length===o0&&st.events.some(e=>e.k==='q'&&e.uid===null)||JSON.stringify([c0,c])}),
+ check('US28 "delete my data" / "удали мою историю" / "менің деректерім" → the bot opens My data and deletes nothing; a visitor is told nothing is saved',()=>{const n0=convsOf('24010303').length;
+   const a=run('delete my data','24010303').said,btn=lastO.acts[0][0],b=run('удали мою историю','24010303').said,k=run('менің деректерім','24010303').said,g=run('delete my data','visitor').said;
+   return has(a,'I do not delete anything myself')&&btn==='Open My data'&&has(b,'Сам я ничего не удаляю')&&has(k,'Мен өзім ештеңе жоймаймын')&&has(g,'nothing is saved')&&convsOf('24010303').length===n0||[a,b,k,g].join(' || ')}),
  check('Dates: weekday and month names come from i18n.js (Дс…Жс, Пн…Вс), never from the browser locale; no English names in KK / RU dates',()=>{
    const d=new Date(2026,10,23,14,5),sat=()=>new Date(2026,10,21,12,0),of=OFFICE_INFO.registrar;window.clock=sat;
    const kk=[fmt(d,'kk'),dayText(d,'kk'),wdName(1,'kk',true),officeState(of,'kk').text,dtL(d,'kk')].join(' | '),ru=[fmt(d,'ru'),dayText(d,'ru'),officeState(of,'ru').text].join(' | ');window.clock=()=>new Date();
@@ -788,74 +788,74 @@ const QA=[
    return has(a,'Forgot password')&&has(a,'Never type your password in the chat')&&o.acts[0][0]==='Reset password'&&!/(type|send|tell me|write) (me )?your (current |old )?password(?! in the chat)/i.test(a)||a}),
  check('US2 S1 RU / KK: the same in the language of the question',()=>{const a=run('забыл пароль от портала').said,b=run('құпиясөзімді ұмыттым').said;
    return has(a,'Никогда не пишите пароль в чат')&&outs.length&&has(b,'Құпиясөзіңізді чатқа ешқашан жазбаңыз')||a+' || '+b}),
- check('US2 S2 Wi-Fi steps did not help → the IT Support ticket contains the steps already tried',()=>{U=ACCOUNTS['249900002'];said=[];startTicket('en','IT Support',{t:'Wi-Fi',l:T.en.wifi});const asked=mode==='desc';
+ check('US2 S2 Wi-Fi steps did not help → the IT Support ticket contains the steps already tried',()=>{U=ACCOUNTS['24010302'];said=[];startTicket('en','IT Support',{t:'Wi-Fi',l:T.en.wifi});const asked=mode==='desc';
    mode=null;pendingDesc='Wi-Fi in F305 still drops.';said=[];askOffice('en');const t=st.tickets[0];
-   return asked&&t.office==='IT Support'&&t.uid==='249900002'&&t.steps&&t.steps.t==='Wi-Fi'&&t.steps.l.join()===T.en.wifi.join()&&has(said.join(),'self-help steps you already tried (Wi-Fi) are attached')&&presetSteps===null||said.join()}),
- check('US2 a ticket started without self-help has no steps',()=>{U=ACCOUNTS['249900002'];startTicket('en');mode=null;pendingDesc='Other problem';makeTicket('Registrar','en');return !st.tickets[0].steps||'has steps'}),
+   return asked&&t.office==='IT Support'&&t.uid==='24010302'&&t.steps&&t.steps.t==='Wi-Fi'&&t.steps.l.join()===T.en.wifi.join()&&has(said.join(),'self-help steps you already tried (Wi-Fi) are attached')&&presetSteps===null||said.join()}),
+ check('US2 a ticket started without self-help has no steps',()=>{U=ACCOUNTS['24010302'];startTicket('en');mode=null;pendingDesc='Other problem';makeTicket('Registrar','en');return !st.tickets[0].steps||'has steps'}),
  /* US5 course registration */
- check('US5 S1 no holds, prerequisites done: "Can I register for CS201 next semester?" → eligible, with the seat availability',()=>{const a=run('Can I register for CS201 next semester?','249900002').said;
+ check('US5 S1 no holds, prerequisites done: "Can I register for CS201 next semester?" → eligible, with the seat availability',()=>{const a=run('Can I register for CS201 next semester?','24010302').said;
    return has(a,'Yes, you can register for CS201')&&has(a,'Prerequisite CS101: done')&&has(a,'Holds: none')&&has(a,'Seats: 12 free of 40')||a}),
- check('US5 "can I register for INF340?" → the prerequisite MAT301 is in progress and the course is full: the bot says there are no free seats',()=>{const a=run('can I register for INF340?','249900002').said;
+ check('US5 "can I register for INF340?" → the prerequisite MAT301 is in progress and the course is full: the bot says there are no free seats',()=>{const a=run('can I register for INF340?','24010302').said;
    return has(a,'You cannot register for INF340 now')&&has(a,'Prerequisite MAT301 Statistics: in progress')&&has(a,'all 25 are taken, no free seats')&&has(a,'There are no free seats')||a}),
- check('US5 S2 an active financial hold (249900004) → cannot register, and the Finance office with room, hours, phone and email',()=>{at(2026,11,25,12);const a=run('Can I register for INF390?','249900004').said;
+ check('US5 S2 an active financial hold (24010304) → cannot register, and the Finance office with room, hours, phone and email',()=>{at(2026,11,25,12);const a=run('Can I register for INF390?','24010304').said;
    return has(a,'You cannot register for INF390 now')&&has(a,'An active hold blocks registration')&&has(a,'Hold: Finance')&&has(a,'To clear the hold, contact Finance')&&has(a,'F205')&&has(a,'000-00-03')&&has(a,'finance@university.demo')&&lastO.acts[0][0]==='Show on map'||a}),
- check('US5 the general registration check of a student with a hold also names the office; a library hold points to the Library',()=>{const a=run('Can I register for my courses?','249900004').said,b=run('can I register for INF350?','249900001').said;
+ check('US5 the general registration check of a student with a hold also names the office; a library hold points to the Library',()=>{const a=run('Can I register for my courses?','24010304').said,b=run('can I register for INF350?','24010301').said;
    return has(a,'Finance, unpaid tuition')&&has(a,'Seats:')&&has(a,'To clear the hold, contact Finance')&&has(b,'Hold: Library')&&has(b,'To clear the hold, contact Library')&&has(b,'north of block D')||a+' || '+b}),
- check('US5 RU / KK, a course not offered, a course taken now or completed',()=>{const a=run('могу ли я зарегистрироваться на INF340','249900002').said,b=run('CS201 курсына тіркеле аламын ба','249900002').said;
-   const c=run('can I register for INF999?','249900002').said,d=run('can I register for INF451?','249900002').said,e=run('can I register for INF310?','249900002').said;
+ check('US5 RU / KK, a course not offered, a course taken now or completed',()=>{const a=run('могу ли я зарегистрироваться на INF340','24010302').said,b=run('CS201 курсына тіркеле аламын ба','24010302').said;
+   const c=run('can I register for INF999?','24010302').said,d=run('can I register for INF451?','24010302').said,e=run('can I register for INF310?','24010302').said;
    return has(a,'Сейчас вы не можете зарегистрироваться на INF340')&&has(a,'все 25 заняты')&&has(b,'Иә, CS201 курсына тіркеле аласыз')&&has(c,'INF999 is not offered')&&has(d,'You are taking INF451')&&has(e,'already completed INF310')||[a,b,c,d,e].map(x=>x.slice(0,90)).join(' || ')}),
  /* US6 financial aid and billing */
- check('US6 S1 "What is my financial aid status?" (249900003, active scholarship) → the award amount and the next disbursement date from the record',()=>{at(2026,11,25,12);const a=run('What is my financial aid status?','249900003').said;
-   at(2026,11,20,12);const b=run('What is my financial aid status?','249900003').said;
-   return has(a,'Merit scholarship: active · 45 000 ₸ per month · next payment on 25.11.2026')&&has(b,'next payment on 25.11.2026')&&ACCOUNTS['249900003'].schAmt===45000&&run('стипендия','249900003').said.includes('следующая выплата')||a}),
- check('US6 the next payment moves to next month after the payment day; a scholarship under review says when the decision comes',()=>{at(2026,11,26,12);const a=run('my scholarship','249900003').said,b=run('my scholarship','249900004').said;
+ check('US6 S1 "What is my financial aid status?" (24010303, active scholarship) → the award amount and the next disbursement date from the record',()=>{at(2026,11,25,12);const a=run('What is my financial aid status?','24010303').said;
+   at(2026,11,20,12);const b=run('What is my financial aid status?','24010303').said;
+   return has(a,'Merit scholarship: active · 45 000 ₸ per month · next payment on 25.11.2026')&&has(b,'next payment on 25.11.2026')&&ACCOUNTS['24010303'].schAmt===45000&&run('стипендия','24010303').said.includes('следующая выплата')||a}),
+ check('US6 the next payment moves to next month after the payment day; a scholarship under review says when the decision comes',()=>{at(2026,11,26,12);const a=run('my scholarship','24010303').said,b=run('my scholarship','24010304').said;
    return has(a,'next payment on 25.12.2026')&&has(b,'under review, the decision is expected by 30.11.2026')||a+' || '+b}),
- check('US6 S2 "How much do I still owe and when is it due?" → balance, deadline and the accepted payment methods',()=>{const a=run('How much do I still owe and when is it due?','249900001').said;
+ check('US6 S2 "How much do I still owe and when is it due?" → balance, deadline and the accepted payment methods',()=>{const a=run('How much do I still owe and when is it due?','24010301').said;
    return has(a,'450 000 ₸')&&has(a,'05.11.2026')&&has(a,'How to pay tuition')&&has(a,'Student Portal → Billing → Pay')&&has(a,'Bank transfer by the invoice')&&has(a,'room F205')&&has(a,'No bank details are given')&&!/IBAN|KZ\d{2}|BIK|БИК/.test(a)||a}),
- check('US6 "how can I pay" / "как оплатить" / "қалай төлеуге болады": the methods (with the balance for a student), also for a visitor',()=>{const a=run('how can I pay','249900004').said,b=run('как оплатить обучение','249900002').said,c=run('қалай төлеуге болады','visitor').said;
+ check('US6 "how can I pay" / "как оплатить" / "қалай төлеуге болады": the methods (with the balance for a student), also for a visitor',()=>{const a=run('how can I pay','24010304').said,b=run('как оплатить обучение','24010302').said,c=run('қалай төлеуге болады','visitor').said;
    return has(a,'350 000 ₸')&&has(a,'Bank transfer')&&has(b,'Онлайн картой')&&!has(b,'₸')&&has(c,'Finance бөліміндегі терминалда')||[a,b,c].join(' || ')}),
  /* US7 advisor calendar (Wednesday 25.11.2026: the slots are Thu 26.11, Tue 01.12, Thu 03.12, Tue 08.12) */
  check('US7 S1 the advisor has an open slot on Thursday at 2 PM → "book it" → booked, on the advisor\'s calendar, with a confirmation',()=>{at(2026,11,25,12);const n0=st.appts.length;
-   const a=run('Book a meeting with my advisor on Thursday at 2 PM','249900003').said,ts=new Date(2026,10,26,14,0).getTime(),ap=st.appts.find(x=>x.who==='249900003');
+   const a=run('Book a meeting with my advisor on Thursday at 2 PM','24010303').said,ts=new Date(2026,10,26,14,0).getTime(),ap=st.appts.find(x=>x.who==='24010303');
    return st.appts.length===n0+1&&ap.at===ts&&ap.with==='Advisor Aigerim N.'&&!advFree('Advisor Aigerim N.',ts)&&!advOpen('Advisor Aigerim N.').includes(ts)&&has(a,'Booked: Thu, 26.11, 14:00 with Advisor Aigerim N.')||a}),
- check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);const dana=st.appts.find(x=>x.who==='249900005'),off=run('Book an advisor meeting','249900002').said,acts=lastO.acts.map(x=>x[0]);
-   const a=run('book my advisor on '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(dana.at).getDay()]+' at 10:30','249900002').said;
+ check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);const dana=st.appts.find(x=>x.who==='24010305'),off=run('Book an advisor meeting','24010302').said,acts=lastO.acts.map(x=>x[0]);
+   const a=run('book my advisor on '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(dana.at).getDay()]+' at 10:30','24010302').said;
    return dana.with==='Advisor Aigerim N.'&&!acts.includes(fmt(dana.at,'en'))&&!acts.includes(fmt(new Date(2026,10,26,14,0),'en'))&&(advSlots().includes(dana.at)?has(a,'is already taken by another student')&&has(a,'The next open slot'):true)||off+' || '+a}),
  check('US7 S2 two students choose the same advisor slot at nearly the same time: the second gets "no longer available" and the next open slot',()=>{at(2026,11,25,12);
-   run('Book an advisor meeting','249900001');const fa=lastO.acts[0][1],sa=lastO.acts[0][0];run('Book an advisor meeting','249900004');const fb=lastO.acts[0][1],sb=lastO.acts[0][0];
-   U=ACCOUNTS['249900001'];fa();U=ACCOUNTS['249900004'];said=[];fb();const b=said.join(),nx=lastO.acts[0][0];
+   run('Book an advisor meeting','24010301');const fa=lastO.acts[0][1],sa=lastO.acts[0][0];run('Book an advisor meeting','24010304');const fb=lastO.acts[0][1],sb=lastO.acts[0][0];
+   U=ACCOUNTS['24010301'];fa();U=ACCOUNTS['24010304'];said=[];fb();const b=said.join(),nx=lastO.acts[0][0];
    const n=st.appts.filter(x=>x.with==='Advisor Daniyar T.'&&fmt(x.at,'en')===sa).length;
-   return sa===sb&&n===1&&st.appts.some(x=>x.who==='249900001'&&fmt(x.at,'en')===sa)&&!st.appts.some(x=>x.who==='249900004')&&has(b,'is no longer available: another student booked it')&&has(b,'The next open slot')&&nx!==sa||b}),
- check('US7 a time that is not a slot lists the open slots; booking in Russian by weekday and time',()=>{at(2026,11,25,12);const a=run('advisor meeting on Friday at 12:00','249900004').said;const na=lastO.acts.length;
-   st.appts=st.appts.filter(x=>x.who!=='249900002');const b=run('запишите меня к эдвайзеру в четверг в 15:30','249900002').said;
+   return sa===sb&&n===1&&st.appts.some(x=>x.who==='24010301'&&fmt(x.at,'en')===sa)&&!st.appts.some(x=>x.who==='24010304')&&has(b,'is no longer available: another student booked it')&&has(b,'The next open slot')&&nx!==sa||b}),
+ check('US7 a time that is not a slot lists the open slots; booking in Russian by weekday and time',()=>{at(2026,11,25,12);const a=run('advisor meeting on Friday at 12:00','24010304').said;const na=lastO.acts.length;
+   st.appts=st.appts.filter(x=>x.who!=='24010302');const b=run('запишите меня к эдвайзеру в четверг в 15:30','24010302').said;
    return has(a,'meets students on Tuesday and Thursday at 10:30, 14:00 and 15:30')&&na>0&&has(b,'Записал: Чт, 26.11, 15:30')||a+' || '+b}),
  /* US9 class and exam schedule (Wednesday 25.11.2026, 12:00) */
- check('US9 S1 "What classes do I have tomorrow?" → classes with time, room of the map and teacher from the directory, Show on map',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','249900001').said,acts=lastO.acts.map(x=>x[0]);
+ check('US9 S1 "What classes do I have tomorrow?" → classes with time, room of the map and teacher from the directory, Show on map',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','24010301').said,acts=lastO.acts.map(x=>x[0]);
    return has(a,'Your classes · Thu, 26.11.2026')&&has(a,'09:00–10:50 · INF320 Computer Networks · E104 (classroom, building E, floor 1) · Dr. Selena Brightwater')&&acts[0]==='Show E104 on map'&&!has(a,'INF451')||a}),
- check('US9 the schedule matches the student: another student gets own classes; the week lists every class',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','249900003').said,w=run('my schedule this week','249900001').said;
+ check('US9 the schedule matches the student: another student gets own classes; the week lists every class',()=>{at(2026,11,25,12);const a=run('What classes do I have tomorrow?','24010303').said,w=run('my schedule this week','24010301').said;
    return has(a,'14:00–15:50 · INF330')&&has(a,'G303')&&has(a,'Dr. Nora Quill')&&!has(a,'INF320')&&(w.match(/ · INF\d{3}/g)||[]).length===4&&has(w,'Your classes this week')||a+' || '+w}),
- check('US9 "где у меня пара" → the next class today with room and teacher; "ертеңгі сабақтарым" with no classes tomorrow → the next class day',()=>{at(2026,11,25,12);const a=run('где у меня пара','249900002').said,b=run('ертеңгі сабақтарым','249900004').said;
+ check('US9 "где у меня пара" → the next class today with room and teacher; "ертеңгі сабақтарым" with no classes tomorrow → the next class day',()=>{at(2026,11,25,12);const a=run('где у меня пара','24010302').said,b=run('ертеңгі сабақтарым','24010304').said;
    return has(a,'Ваше следующее занятие')&&has(a,'14:00–15:50 · INF451')&&has(a,'F104')&&has(a,'Тимур Спесименов')&&has(b,'сабағыңыз жоқ')&&has(b,'Келесі сабақ')&&has(b,'MAT301')&&has(b,'D102')||a+' || '+b}),
- check('US9 S2 "When is my final exam in INF451?" → not published yet, where (Student Portal → Exams, Registrar) and by when',()=>{const a=run('When is my final exam in INF451?','249900002').said,b=run('когда экзамен по INF451','249900002').said;
+ check('US9 S2 "When is my final exam in INF451?" → not published yet, where (Student Portal → Exams, Registrar) and by when',()=>{const a=run('When is my final exam in INF451?','24010302').said,b=run('когда экзамен по INF451','24010302').said;
    return has(a,'The exam schedule for INF451 Team Software Project is not published yet')&&has(a,'Student Portal → Exams by 04.12.2026')&&has(b,'ещё не опубликовано')&&has(b,'04.12.2026')||a+' || '+b}),
- check('US9 a published exam has date, time and room; "my exams" lists all, marking the unpublished ones; a course not taken is refused',()=>{const a=run('когда экзамен по MAT301','249900002').said,o=lastO.acts[0][0],b=run('my exams','249900003').said,c=run('when is the exam in INF320?','249900002').said;
+ check('US9 a published exam has date, time and room; "my exams" lists all, marking the unpublished ones; a course not taken is refused',()=>{const a=run('когда экзамен по MAT301','24010302').said,o=lastO.acts[0][0],b=run('my exams','24010303').said,c=run('when is the exam in INF320?','24010302').said;
    return has(a,'18.12.2026')&&has(a,'09:00–11:00')&&has(a,'H01')&&o==='H01 на карте'&&has(b,'INF330 Information Systems Analysis: Mon, 21.12.2026, 14:00–16:00')&&has(b,'INF451 Team Software Project: not published yet')&&has(b,'by 04.12.2026')&&has(c,'INF320 is not in your schedule')||[a,b,c].join(' || ')}),
  check('US9 a visitor gets the general answer (Student Portal); every class room is a room of the campus map and every teacher teaches the course',()=>{const a=run('расписание пар','visitor').said;
    return has(a,'Student Portal')&&Object.entries(CLASS_SCHED).every(([c,l])=>l.every(x=>CAMPUS.has(x.room)&&['classroom','lecture'].includes(CAMPUS.get(x.room).t)&&kbData(kbKind('teacher').find(e=>e.id===x.t)).x.courses.includes(c)))&&Object.values(EXAMS).every(e=>CAMPUS.has(e.room))||a}),
  /* US12 document requests (Wednesday 25.11.2026: 3 working days → Monday 30.11.2026) */
- check('US12 S1 "I need an enrollment certificate for the military office" → confirmation card → request number and the expected ready date',()=>{at(2026,11,25,12);const n0=st.docs.length,a=run('I need an enrollment certificate for the military office','249900003').said;
+ check('US12 S1 "I need an enrollment certificate for the military office" → confirmation card → request number and the expected ready date',()=>{at(2026,11,25,12);const n0=st.docs.length,a=run('I need an enrollment certificate for the military office','24010303').said;
    const card=has(a,'Document: Enrollment certificate')&&has(a,'Language: English')&&has(a,'Copies: 1')&&has(a,'Ready on: Mon, 30.11.2026')&&lastO.acts[0][0]==='Confirm';
    said=[];lastO.acts[0][1]();const d=st.docs[st.docs.length-1],b=said.join();
-   return card&&st.docs.length===n0+1&&d.uid==='249900003'&&d.type==='enroll'&&d.status==='submitted'&&d.ready==='2026-11-30'&&has(d.desc,'military office')&&has(b,'Request DR-'+d.n+' sent to the Registrar')&&has(b,'Ready on: Mon, 30.11.2026')&&has(b,'room D205')||a+' || '+b}),
- check('US12 language and copies from the question (RU, Kazakh, 2 copies) and changed on the card; a question without a type asks which document',()=>{at(2026,11,25,12);const a=run('нужна справка с места учебы на казахском, 2 экземпляра','249900004').said;
-   const ru=lastO.acts.find(x=>x[0]==='На языке: русский');said=[];ru[1]();const b=said.join(),c=run('I need a document from the Registrar','249900004').said,acts=lastO.acts.map(x=>x[0]);
+   return card&&st.docs.length===n0+1&&d.uid==='24010303'&&d.type==='enroll'&&d.status==='submitted'&&d.ready==='2026-11-30'&&has(d.desc,'military office')&&has(b,'Request DR-'+d.n+' sent to the Registrar')&&has(b,'Ready on: Mon, 30.11.2026')&&has(b,'room D205')||a+' || '+b}),
+ check('US12 language and copies from the question (RU, Kazakh, 2 copies) and changed on the card; a question without a type asks which document',()=>{at(2026,11,25,12);const a=run('нужна справка с места учебы на казахском, 2 экземпляра','24010304').said;
+   const ru=lastO.acts.find(x=>x[0]==='На языке: русский');said=[];ru[1]();const b=said.join(),c=run('I need a document from the Registrar','24010304').said,acts=lastO.acts.map(x=>x[0]);
    return has(a,'Язык: казахский')&&has(a,'Экземпляров: 2')&&has(b,'Язык: русский')&&has(b,'Экземпляров: 2')&&has(c,'Which document do you need?')&&acts.join()==='Enrollment certificate,Transcript copy,Student status letter'||[a,b,c].join(' || ')}),
- check('US12 S2 "Is my certificate ready?" (ready) → it is ready, with the Registrar room and hours for pickup',()=>{at(2026,11,25,12);const a=run('Is my certificate ready?','249900002').said,b=run('готова ли моя справка','249900002').said;
+ check('US12 S2 "Is my certificate ready?" (ready) → it is ready, with the Registrar room and hours for pickup',()=>{at(2026,11,25,12);const a=run('Is my certificate ready?','24010302').said,b=run('готова ли моя справка','24010302').said;
    return has(a,'Your Enrollment certificate is ready for pickup at the Registrar')&&has(a,'D205')&&has(a,'Hours: Mon–Fri 9:00–17:00')&&has(a,'Bring your student ID')&&lastO.acts[0][0]==='Показать на карте'&&has(b,'готов, его можно забрать в Registrar')||a+' || '+b}),
- check('US12 a request in progress shows status and ready date; another student\'s number is "not found"; staff set ready → the student is notified',()=>{const a=run('status of DR-1002','249900004').said,b=run('status of DR-1001','249900003').said;
-   const d=st.docs.find(x=>x.uid==='249900003'),n0=st.notes.length,ok1=setDocStatus(d.n,'progress'),ok2=setDocStatus(d.n,'ready'),nt=st.notes.slice(n0);
-   const c=run('Is my certificate ready?','249900003').said;
-   return has(a,'DR-1002 · Transcript copy: In progress, ready on')&&has(b,'DR-1001 is not among your document requests')&&ok1&&ok2&&!setDocStatus(d.n,'ready')&&nt.length===2&&nt[1].type==='doc'&&nt[1].s==='ready'&&nt[1].uid==='249900003'&&has(c,'is ready for pickup')||[a,b,c].join(' || ')}),
+ check('US12 a request in progress shows status and ready date; another student\'s number is "not found"; staff set ready → the student is notified',()=>{const a=run('status of DR-1002','24010304').said,b=run('status of DR-1001','24010303').said;
+   const d=st.docs.find(x=>x.uid==='24010303'),n0=st.notes.length,ok1=setDocStatus(d.n,'progress'),ok2=setDocStatus(d.n,'ready'),nt=st.notes.slice(n0);
+   const c=run('Is my certificate ready?','24010303').said;
+   return has(a,'DR-1002 · Transcript copy: In progress, ready on')&&has(b,'DR-1001 is not among your document requests')&&ok1&&ok2&&!setDocStatus(d.n,'ready')&&nt.length===2&&nt[1].type==='doc'&&nt[1].s==='ready'&&nt[1].uid==='24010303'&&has(c,'is ready for pickup')||[a,b,c].join(' || ')}),
  check('US12 ready date skips the weekend: from Friday 27.11 → Wednesday 02.12',()=>workDays(new Date(2026,10,27,12),3)==='2026-12-02'&&workDays(new Date(2026,10,25,12),3)==='2026-11-30'),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
 ];

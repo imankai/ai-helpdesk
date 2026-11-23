@@ -230,7 +230,7 @@ $('new-chat').onclick=()=>{newChat();$('q').focus()};
 const stepsBlock=t=>t.steps?'<div class="steps"><b>'+esc(tr('tk.steps',{t:t.steps.t}))+'</b><ol>'+t.steps.l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></div>':'';
 /* US2: demo self-service password reset; only the student ID is asked, never a password, and the answer does not reveal whether the ID exists */
 $('pw-form').onsubmit=e=>{e.preventDefault();const v=$('pw-id').value.trim(),m=$('pw-msg');
-  m.textContent=tr(/^\d{9}$/.test(v)?'pw.sent':'pw.err');m.hidden=false;m.classList.toggle('bad',!/^\d{9}$/.test(v));if(/^\d{9}$/.test(v))$('pw-id').value=''};
+  m.textContent=tr(/^\d{8}$/.test(v)?'pw.sent':'pw.err');m.hidden=false;m.classList.toggle('bad',!/^\d{8}$/.test(v));if(/^\d{8}$/.test(v))$('pw-id').value=''};
 /* ---------- rating of resolved tickets ---------- */
 function rateBlock(t){
   if(t.status!=='Resolved')return '';
@@ -531,7 +531,7 @@ $('kb-detail').onsubmit=ev=>{ev.preventDefault();kbPublish(ev.target)};
 $('kb-detail').oninput=ev=>{const fs=ev.target.closest('.kbl');if(fs&&fs.classList.contains('bad')){const d=kbForm($('kb-form'));fs.classList.toggle('bad',kbMissing(d).includes(fs.dataset.l))}};
 
 /* ---------- staff: Attendance (demo) — simulates a teacher marking an absence (US18) ---------- */
-let attSel={uid:'249900002',c:'INF451'},attMsg='';
+let attSel={uid:'24010302',c:'INF451'},attMsg='';
 const STUDENTS=()=>Object.values(ACCOUNTS).filter(a=>a.role==='student');
 function renderAtt(){
   if(!isStaff()){$('att').innerHTML='';attMsg='';return}
@@ -913,7 +913,7 @@ const STORIES=[
   {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Done'},
   {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Done'},
   {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Done'}];
-const TEAM=[['249900004','role.po'],['249900001','role.sm'],['249900002','role.dev'],['249900003','role.dev']];
+const TEAM=[['24010304','role.po'],['24010301','role.sm'],['24010302','role.dev'],['24010303','role.dev']];
 let aboutTab='overview';
 const inSprint=n=>STORIES.filter(s=>s.s===n);
 const pts=n=>inSprint(n).reduce((a,s)=>a+s.p,0);
@@ -1065,8 +1065,11 @@ function setUI(l){ui=l;try{localStorage.setItem('hd-ui',l)}catch(_){}applyUI()}
 /* ---------- login ---------- */
 let sess=null;
 try{sess=JSON.parse(sessionStorage.getItem('hd-session')||'null')}catch(e){}
+/* the sign-in screen is always in English; after signing in the interface uses the language chosen earlier (English by default) */
+const savedUI=()=>{try{const l=localStorage.getItem('hd-ui');return LANGS.includes(l)?l:'en'}catch(_){return 'en'}};
 function applyAuth(){
   U=sess&&(sess.login==='guest'?GUEST:ACCOUNTS[sess.login])||null;
+  const want=U?savedUI():'en';if(ui!==want){ui=want;applyUI()}
   if(!U){sess=null;document.body.className='auth-out';sync();return}
   document.body.className='auth-in role-'+U.role;setSide(isPhone()?false:sidePref(),true);
   const ini=U.role==='guest'?tr('guest.name').charAt(0):(U.first||U.name).charAt(0).toUpperCase();
@@ -1090,9 +1093,6 @@ $('login-form').onsubmit=e=>{e.preventDefault();
   try{sessionStorage.setItem('hd-session',JSON.stringify(sess))}catch(_){}
   f.password.value='';applyAuth()};
 $('login-form').oninput=()=>loginErr('');
-$('accounts').innerHTML=Object.values(ACCOUNTS).map(a=>'<button type="button" class="acc" data-login="'+a.login+'"><span class="av sm" style="background:'+a.color+';color:#fff">'+a.ini+'</span>'+a.login+'<em>'+esc(a.name)+'</em></button>').join('');
-$('accounts').onclick=e=>{const b=e.target.closest('[data-login]');if(!b)return;
-  $('l-name').value=b.dataset.login;loginErr('');$('l-pass').focus()};
 /* log out; for a visitor this is "Sign in" and returns to the login screen */
 function toLogin(){closeUserMenu();closeBell();if(tourI>=0)tourEnd();chatEpoch++;sess=null;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}try{sessionStorage.removeItem('hd-session');sessionStorage.removeItem('hd-conv')}catch(_){}applyAuth()}
