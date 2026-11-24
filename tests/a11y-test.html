@@ -571,12 +571,12 @@ async function run(){
     const pills=['A','B','C','D'].map(b=>d.querySelector('#cm-svg [data-br="'+b+'"]'));
     if(pills.some(p=>!p))return add('Map · '+label+': four barrel pills',false,'missing');
     const R=pills.map(p=>p.querySelector('rect').getBBox()),T=pills.map(p=>p.querySelector('text'));
-    const zig=R[0].x===R[2].x&&R[1].x===R[3].x&&R[1].x-R[0].x>40&&R[1].y-R[0].y===R[2].y-R[1].y&&R[2].y-R[1].y===R[3].y-R[2].y&&R[1].y>R[0].y;
+    const round=R.every(r=>r.width===r.height&&+pills[0].querySelector('rect').getAttribute('rx')===r.width/2),zig=round&&R[0].x===R[2].x&&R[1].x===R[3].x&&R[1].x-R[0].x>40&&R[1].y-R[0].y===R[2].y-R[1].y&&R[2].y-R[1].y===R[3].y-R[2].y&&R[1].y>R[0].y;
     const labels=T.map(t=>t.textContent).join()==='A1/A2,B1/B2,C1/C2,D1/D2';
     const fits=T.every((t,i)=>{const b=t.getBBox();return b.x>=R[i].x+4&&b.x+b.width<=R[i].x+R[i].width-4});   /* the label is not cut off */
     const others=[...d.querySelectorAll('#cm-svg .plc,#cm-svg .bld,#cm-svg .orm,#cm-svg .wing')].map(g=>g.getBBox());
     const clear=R.every(r=>others.every(o=>r.x+r.width<=o.x||o.x+o.width<=r.x||r.y+r.height<=o.y||o.y+o.height<=r.y));
-    add('Map · '+label+': 4 barrel pills "A1/A2" … "D1/D2" in a zigzag (A, C left; B, D right; equal steps), labels not cut off, nothing overlapped',labels&&zig&&fits&&clear&&!d.querySelector('#cm-svg [data-r="A1"]'),
+    add('Map · '+label+': 4 round barrels "A1/A2" … "D1/D2" in a zigzag (A, C left; B, D right; equal steps), labels not cut off, nothing overlapped',labels&&zig&&fits&&clear&&!d.querySelector('#cm-svg [data-r="A1"]'),
       'labels '+labels+' zig '+zig+' fits '+fits+' clear '+clear);
     const tip=pills[0].querySelector('title').textContent;return tip};
   const tipEn=await barrelChecks('light');

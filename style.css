@@ -546,7 +546,7 @@ svg.campus{width:100%;height:auto;display:block}
 .campus .frame{fill:var(--surface);stroke:var(--line);stroke-width:2}
 .campus .bl-t{fill:var(--ink);font-weight:700;font-size:18px}
 .campus .fl-n{fill:var(--muted);font-size:12px;font-weight:700}
-.campus .bt{fill:var(--on-accent);font-weight:800;font-size:15px}
+.campus .bt{fill:var(--on-accent);font-weight:800;font-size:14px}
 .campus .tab-t{fill:var(--on-accent);font-size:11px;font-weight:700}
 .campus .fb{fill:none;stroke:transparent;stroke-width:3}
 .campus .bld,.campus .brl{cursor:pointer}

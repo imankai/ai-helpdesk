@@ -96,7 +96,7 @@ function campusSvg(){
   const place=(id,x,y,w,h,cls,max)=>'<g class="plc '+cls+(campus.svc===id?' sel':'')+'" data-s="'+id+'" tabindex="0" role="button" aria-label="'+esc(tr('sv.'+id))+'">'+
     '<rect class="pf" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5"/>'+svgLabel(x+w/2,y+h/2+5,tr(PLACE_SHORT.includes(id)?'sv.'+id+'.s':'sv.'+id),'pt',max||Math.floor(w/7.5))+'</g>';
   const barrel=(b,x,y)=>{const tip=brTip(b,ui);return '<g class="brl'+(campus.brl===b?' sel':'')+'" data-br="'+b+'" tabindex="0" role="button" aria-label="'+esc(tip)+'"><title>'+esc(tip)+'</title>'+
-    '<rect class="seg lecture" x="'+x+'" y="'+y+'" width="90" height="50" rx="25"/><text class="bt" x="'+(x+45)+'" y="'+(y+31)+'" text-anchor="middle">'+b+'1/'+b+'2</text></g>'};
+    '<rect class="seg lecture" x="'+(x+14)+'" y="'+(y-6)+'" width="62" height="62" rx="31"/><text class="bt" x="'+(x+45)+'" y="'+(y+30)+'" text-anchor="middle">'+b+'1/'+b+'2</text></g>'};   /* a round barrel, centred where the old pill was */
   let s='<svg viewBox="0 0 '+g.W+' '+g.H+'" class="campus" role="img" aria-label="'+esc(tr('cm.title'))+'">';
   /* north arrow and the corridor */
   s+='<g class="na"><path d="M60 300 l-9 22 l9 -6 l9 6 z"/><text x="60" y="340" text-anchor="middle">'+esc(tr('cm.N'))+'</text></g>';
