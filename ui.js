@@ -25,6 +25,13 @@ function slaLabel(t){
   if(left<=0)return '<span class="sla over">'+tr('sla.over')+'</span>';
   return '<span class="sla'+(left<4*3600e3?' soon':'')+'">'+(left<3600e3?tr('sla.m',{n:Math.max(1,Math.floor(left/60000))}):tr('sla.h',{n:Math.floor(left/3600e3)}))+'</span>';
 }
+/* tab title: "<page> · HelpDesk" in the interface language; the sign-in screen is always "HelpDesk | Chat" */
+const VIEW_TITLE={home:'nav.home',chat:'nav.chat',history:'nav.history',tickets:'nav.tickets',appts:'nav.appts',bookings:'nav.bookings',mydata:'md.title',campus:'nav.campus',faq:'nav.faq',
+  staff:'nav.board',review:'nav.review',analytics:'nav.analytics',kb:'nav.kb',ann:'nav.ann',att:'nav.att',housing:'nav.housing',livechat:'nav.live',templates:'nav.tpl',lostfound:'nav.lf',
+  docs:'nav.docs',advcal:'nav.advcal',about:'nav.about',pwreset:'pw.title',denied:'den.title'};
+let curView=null;
+function setTitle(){const k=U&&curView&&VIEW_TITLE[curView];
+  document.title=k?tr(curView==='chat'&&U.role==='staff'?'nav.test':k).replace(/\s*\((demo|демо)\)/i,'')+' · HelpDesk':'HelpDesk | Chat'}
 function show(v){
   if(U&&!ROLE_VIEWS[U.role].includes(v))v=STAFF_VIEWS.includes(v)?'denied':homeView();
   if(U&&v!=='denied')try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(_){}
@@ -34,6 +41,7 @@ function show(v){
   const inChat=v==='chat';
   [[$('brand'),!inChat],[$('brand-chat'),inChat]].forEach(([a,on])=>{a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(isPhone())setSide(false);         /* on a phone the panel closes after a section is chosen */
+  curView=v;setTitle();
   if(v==='chat')$('q').focus();
 }
 function ask(t){show('chat');userMsg(t);answer(t)}
@@ -1019,7 +1027,7 @@ function applyUI(){
   document.querySelectorAll('[data-i18n-aria]').forEach(e=>{const s=tr(e.dataset.i18nAria);e.setAttribute('aria-label',s);e.title=s});
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===ui)));
   $('mic-lang').value=micL();if(!voice)micUI(false);applyA11y();
-  buildQuick();renderAbout();fillMenu();placeNav();sync();
+  buildQuick();renderAbout();fillMenu();placeNav();sync();setTitle();
 }
 /* sidebar: the sections of each role, in groups with small headings (null = no heading) */
 const NAV_LAYOUT={
@@ -1070,7 +1078,7 @@ const savedUI=()=>{try{const l=localStorage.getItem('hd-ui');return LANGS.includ
 function applyAuth(){
   U=sess&&(sess.login==='guest'?GUEST:ACCOUNTS[sess.login])||null;
   const want=U?savedUI():'en';if(ui!==want){ui=want;applyUI()}
-  if(!U){sess=null;document.body.className='auth-out';sync();return}
+  if(!U){sess=null;curView=null;document.body.className='auth-out';setTitle();sync();return}
   document.body.className='auth-in role-'+U.role;setSide(isPhone()?false:sidePref(),true);
   const ini=U.role==='guest'?tr('guest.name').charAt(0):(U.first||U.name).charAt(0).toUpperCase();
   $('who-av').textContent=$('mn-av').textContent=ini;$('brand').href='#'+homeView();homeTab('ov');

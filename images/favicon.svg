@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- HelpDesk: blue rounded square with a white chat bubble and three dots -->
+  <rect width="32" height="32" rx="7" fill="#0056D2"/>
+  <path d="M9.5 6.5h13a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-7.5l-5.5 4.5v-4.5h0a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z" fill="#fff"/>
+  <circle cx="11" cy="14" r="2" fill="#0056D2"/>
+  <circle cx="16" cy="14" r="2" fill="#0056D2"/>
+  <circle cx="21" cy="14" r="2" fill="#0056D2"/>
+</svg>
