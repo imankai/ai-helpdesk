@@ -523,6 +523,7 @@ function fbMore(f,up,L){
 const later=(fn,ms=380)=>setTimeout(fn,ms);
 
 /* ---------- Campus map: the only source of places the bot may name (US13). Nothing outside this list exists. ---------- */
+const BARRELS=['A','B','C','D'];
 const CAMPUS=(()=>{
   const m=new Map(),add=(id,b,f,t,barrel)=>m.set(id,{id,b,f,t,barrel:!!barrel});
   const rng=(b,f,a,z,t)=>{for(let n=a;n<=z;n++)add(b+n,b,f,t)};
@@ -537,7 +538,8 @@ const CAMPUS=(()=>{
   rng('I',1,101,103,'classroom');add('I109','I',1,'study');add('I110','I',1,'lecture');add('I111','I',1,'lecture');
   rng('I',2,201,203,'classroom');rng('I',2,204,208,'office');add('I209','I',2,'study');add('I210','I',2,'lecture');add('I211','I',2,'lecture');
   rng('I',3,301,303,'classroom');rng('I',3,304,308,'office');add('I309','I',3,'study');add('I310','I',3,'lecture');add('I311','I',3,'lecture');
-  ['A1','A2','B1','B2','C1','C2'].forEach(id=>add(id,null,null,'lecture',true));   /* "barrels": separate lecture halls */
+  /* "barrels": separate two-storey lecture halls A–D; A1 is the 1st floor of barrel A, A2 its 2nd floor (not block D: D1, D2 are barrel rooms, D205 is a room of block D) */
+  BARRELS.forEach(b=>[1,2].forEach(f=>{add(b+f,null,f,'lecture',true);m.get(b+f).br=b}));
   /* these rooms belong to their block but are across the main corridor from it (opp: true) */
   ['H01','H02','H03','I109','I110','I111','I209','I210','I211','I309','I310','I311'].forEach(id=>{m.get(id).opp=true});
   return m})();
@@ -548,7 +550,7 @@ const CAMPUS_BLDS=['D','E','F','G','H','I'];
    (opposite G), and the lecture halls of blocks H and I (opposite their blocks); the Medical point stands between blocks G and H.
    The Main exit is at the north end of the corridor, the South exit at its south end.
    Between every two neighbouring blocks (D–E, E–F, F–G, G–H, H–I) there is a small entrance. Student House is west of the main
-   building, SDU Life south of it, barrels A1, A2 at the north end. Names and "where" texts: sv.<id> and sv.<id>.w in i18n.js; descriptions are
+   building, SDU Life south of it, barrels A–D (A1/A2 … D1/D2) in a zigzag west of the corridor. Names and "where" texts: sv.<id> and sv.<id>.w in i18n.js; descriptions are
    knowledge base entries p-<id>. No opening hours are shown: the map has none. */
 /* what a question asks for; the first match wins (exit before entrance words, tennis before the chess club is decided in route) */
 const PLACE_RE=[
@@ -566,8 +568,8 @@ const PLACE_RE=[
   ['studenthouse',/student house|\bdorm|dormitor|hostel|общежити|общаг|жатақхана|жатакхана|zhatakhana|obshag/i],
   ['sdulife',/sdu ?life/i]];
 const placeOf=t=>{const m=PLACE_RE.find(([,re])=>re.test(t||''));return m?m[0]:null};
-/* what is next to each block (for room cards and the block panel); "br:B" = barrels B1, B2 */
-const NEAR={D:['library','mainexit','br:B'],E:['br:C'],F:['canteen','market'],G:['print','tennis','gexit','security','medical'],H:['medical'],I:['southexit','sdulife']};
+/* what is next to each block (for room cards and the block panel); "br:B" = barrel B (B1/B2) */
+const NEAR={D:['library','mainexit','br:B','br:C'],E:['br:C','br:D'],F:['canteen','market'],G:['print','tennis','gexit','security','medical'],H:['medical'],I:['southexit','sdulife']};
 const nearText=(b,L)=>(NEAR[b]||[]).map(k=>k.startsWith('br:')?trL('cm.brs',L,{a:k[3]+'1',b:k[3]+'2',w:trL('cm.br.'+k[3],L)}):trL('sv.'+k,L)+' ('+trL('sv.'+k+'.w',L)+')').join('; ');
 /* description of a place: its knowledge base entry (staff can edit it), else the "where" text */
 function placeDesc(id,L){const e=(st.kb||[]).find(x=>x.id==='p-'+id&&x.status==='published');return e?kbData(e).a[L]:trL('sv.'+id,L)+': '+trL('sv.'+id+'.w',L)}
@@ -598,8 +600,7 @@ function typeSummary(type,L){
         +f?trL('cm.fl',L,{n:f})+': '+runs(per[b0][f].map(i=>i.slice(1))).join(', '):runs(per[b0][f]).join(', '));
       lines.push(bs.join(', ')+' · '+parts.join('; '))}}
   if(type==='barrel'||type==='lecture'){
-    const ids=[...CAMPUS.values()].filter(r=>r.barrel).map(r=>r.id);
-    lines.push(ids.join(', ')+' ('+trL('cm.p.barrel',L)+')')}
+      lines.push(BARRELS.map(b=>b+'1/'+b+'2').join(', ')+' ('+trL('cm.p.barrel',L)+': '+trL('cm.brfl',L)+')')}
   return lines}
 /* recognise room numbers: F305, f305, F 305, F-305, H01, A1 (letters A–I; Cyrillic look-alikes accepted) */
 const HOMO={'А':'A','В':'B','С':'C','Е':'E','Н':'H','І':'I'};
@@ -625,9 +626,13 @@ function bareNum(text){const m=new RegExp(RW+'\\s*(?:№|no\\.?|#)?\\s*(\\d{2,3}
 function similarRooms(id){const b=id[0],n=id.slice(1),same=[...CAMPUS.keys()].filter(k=>k[0]===b&&k!==id);
   const pad=same.filter(k=>+k.slice(1)===+n);if(pad.length)return pad;
   const pre=same.filter(k=>k.slice(1).startsWith(n));return pre.length<=3?pre:[]}
+/* a block of the main building: "корпус D", "block E", "D корпусы" (Cyrillic look-alikes Е, Н, І accepted). Not a barrel: D1/D2 is barrel D */
+const BLOCKQ=/(?:^|[^\p{L}])(?:block|building|корпус\p{L}*)\s+([D-IЕНІ])(?![\p{L}\d])|(?:^|[^\p{L}\d])([D-IЕНІ])\s+(?:block|building|корпус\p{L}*)/iu;
+function blockOf(t){const m=BLOCKQ.exec(t);if(!m)return null;const b=(m[1]||m[2]).toUpperCase().replace(/[ЕНІ]/,c=>HOMO[c]);return CAMPUS_BLDS.includes(b)?b:null}
 function campusIntent(t){
   const loc=LOC.test(t),ids=roomTokens(t,loc);
   if(ids.length)return{k:'rooms',ids:[...new Set(ids)].slice(0,3)};
+  const blk=blockOf(t);if(blk&&!placeOf(t))return{k:'block',b:blk};   /* "выход напротив корпуса G" is the exit, not the block */
   if(EXITQ.test(t))return{k:'svc',id:placeOf(t)==='southexit'?'southexit':'mainexit'};
   if(!loc)return null;
   const n=bareNum(t);if(n)return{k:'bare',n};
@@ -940,6 +945,9 @@ const H={
    if(c.k==='type'){const t=c.type;
      return bot({title:trL('cm.listh',L,{t:cap(trL('cm.p.'+t,L))}),list:typeSummary(t,L),after:t==='barrel'?'':trL('cm.numnote',L),src,
        acts:[[trL('cm.map',L),()=>openMap()]],fb:true},L)}
+   if(c.k==='block'){const b=c.b;   /* a block: entrance, floors, what is nearby and Show on map */
+     return bot({title:trL('cm.bld',L,{b}),list:[trL('cm.ent',L)+': '+trL('cm.ent.'+b,L)].concat([3,2,1].filter(f=>[...CAMPUS.values()].some(r=>r.b===b&&r.f===f&&!r.opp)).map(f=>trL('cm.fl',L,{n:f})+': '+floorSummary(b,f,L))),
+       after:NEAR[b]?trL('cm.near',L,{l:nearText(b,L)}):'',src,acts:[[trL('cm.map',L),()=>openMap(b)]],fb:true},L)}
    if(c.k==='bare'){const n=c.n,bs=CAMPUS_BLDS.filter(b=>CAMPUS.has(b+n));   /* buildings come from the map only */
      if(!bs.length)return bot({text:trL('cm.nf',L,{r:n}),src,fb:true},L);
      if(bs.length===1)return roomCard(bs[0]+n,L);
@@ -1032,7 +1040,7 @@ function evRangeText(r,L,head){const a=dmText(r.from),b=dmText(addDays(r.to,-1))
 /* a place of the campus map with its type and building */
 function placeText(id,L){if(PLACES.includes(id))return trL('sv.'+id,L)+' ('+trL('sv.'+id+'.w',L)+')';const r=CAMPUS.get(id);if(!r)return id;const t=trL('cm.t.'+r.t,L).toLowerCase();
   if(r.opp)return r.f?trL('pl.of',L,{r:id,t,b:r.b,f:r.f}):trL('pl.ob',L,{r:id,t,b:r.b});
-  return r.barrel?trL('pl.br',L,{r:id,t}):r.f?trL('pl.f',L,{r:id,t,b:r.b,f:r.f}):trL('pl.b',L,{r:id,t,b:r.b})}
+  return r.barrel?trL('pl.br',L,{r:id,t,b:r.br,f:r.f}):r.f?trL('pl.f',L,{r:id,t,b:r.b,f:r.f}):trL('pl.b',L,{r:id,t,b:r.b})}
 /* registrations stay inside the site: per account in the demo data, for a visitor only until the page is closed */
 let guestReg=[];
 const evRegs=()=>U.role==='guest'?guestReg:((st.evreg=st.evreg||{})[U.login]=st.evreg[U.login]||[]);
@@ -1123,6 +1131,10 @@ const libQuery=t=>nluAnalyze(t).words.filter(w=>!KK_LAT.has(w)).join(' ');
 function bookRows(b,L){return[trL('lib.author',L)+': '+b.a,trL('gr.course',L)+': '+b.c,
   b.av?{t:trL('lib.av',L,{n:b.av,m:b.n}),cls:'yes'}:{t:trL('lib.nav',L,{m:b.n,d:dmy(b.next)}),cls:'no'},trL('lib.shelf',L,{s:b.sh})]}
 const bookLine=(b,L)=>b.t+' — '+b.a+' ('+b.c+'): '+(b.av?trL('lib.av',L,{n:b.av,m:b.n}):trL('lib.nav',L,{m:b.n,d:dmy(b.next)}))+' · '+trL('lib.shelf',L,{s:b.sh});
+/* barrel rooms: "Barrel C, 1st floor", the hint with where the barrel is, the tooltip of a barrel on the map */
+const brFloor=(r,L)=>trL('cm.brf',L,{b:r.br,f:r.f,o:r.f===1?'1st':'2nd'});
+const brHint=(r,L)=>trL('cm.hint.barrel',L,{id:r.id,b:r.br,f:r.f,w:trL('cm.br.'+r.br,L)});
+const brTip=(b,L)=>trL('cm.brtip',L,{b});
 /* a room across the corridor from its block */
 const roomOppHint=(r,L)=>r.f?trL('cm.hint.opp',L,{id:r.id,b:r.b,f:r.f}):trL('cm.hint.opp0',L,{id:r.id,b:r.b});
 /* a service or separate building: description and Show on map */
@@ -1135,8 +1147,8 @@ function roomCard(id,L){const r=CAMPUS.get(id),rows=[];
   if(r.b)rows.push(trL('cm.ent',L)+': '+trL('cm.ent.'+r.b,L));
   if(r.opp)rows.push(trL('cm.opp',L,{b:r.b}));
   if(r.b&&NEAR[r.b])rows.push(trL('cm.near',L,{l:nearText(r.b,L)}));
-  const hint=r.barrel?trL('cm.hint.barrel',L,{id,w:trL('cm.br.'+id[0],L)}):r.opp?roomOppHint(r,L):r.f?trL('cm.hint.floor',L,{b:r.b,f:r.f,r:floorSummary(r.b,r.f,L)}):trL('cm.hint.nofloor',L,{id,b:r.b});
-  bot({title:id,list:rows,after:hint,src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
+  const hint=r.barrel?brHint(r,L):r.opp?roomOppHint(r,L):r.f?trL('cm.hint.floor',L,{b:r.b,f:r.f,r:floorSummary(r.b,r.f,L)}):trL('cm.hint.nofloor',L,{id,b:r.b});
+  bot({title:r.barrel?id+' — '+brFloor(r,L):id,list:rows,after:hint,src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
 let presetOffice=null;
 /* personal features: a visitor is asked to sign in; staff in Test assistant are told it needs a student account */
 const guestOnly=L=>U.role==='staff'?bot({text:trL('test.only',L)},L):bot({text:trL('g.only',L),acts:[[trL('guest.exit',L),toLogin]]},L);

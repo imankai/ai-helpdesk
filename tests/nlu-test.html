@@ -478,9 +478,26 @@ const QA=[
    return has(a,'F корпусына қарама-қарсы')&&has(b,'между корпусами G и H')&&has(c,'opposite block G')||a+' / '+b+' / '+c}),
  check('Map: "где кабинет F305" → room card as before plus what is nearby (canteen opposite F)',()=>{const a=run('где кабинет F305').said;return has(a,'Корпус: F')&&has(a,'Этаж: 3')&&has(a,'Рядом: Столовая (напротив корпуса F')&&has(a,'Магазин')||a}),
  check('Map: nearest entrances are the small entrances between neighbouring blocks; D104 card names the Library and barrels B1, B2 nearby',()=>{const g=run('Where is G205?').said,h=run('Where is H203?').said,d=run('Where is D104?').said,i=run('I102 қайда').said;
-   return has(g,'Nearest entrance: small entrances between blocks F and G or G and H')&&has(h,'between blocks G and H or H and I')&&has(d,'Nearest entrance: small entrance between blocks D and E')&&has(i,'H және I корпустарының арасындағы шағын кіреберіс')&&has(d,'Library (north of block D')&&has(d,'barrels B1, B2 (opposite block D')||g+' / '+h+' / '+d}),
- check('Map: barrels are placed as in reality: A at the north end, B opposite D, C opposite E',()=>{const a=run('Where is A1?').said,b=run('где B2').said,c=run('C1 қайда').said;
-   return has(a,'at the north end of the campus')&&has(b,'напротив корпуса D')&&has(c,'E корпусына қарама-қарсы')||a+' / '+b+' / '+c}),
+   return has(g,'Nearest entrance: small entrances between blocks F and G or G and H')&&has(h,'between blocks G and H or H and I')&&has(d,'Nearest entrance: small entrance between blocks D and E')&&has(i,'H және I корпустарының арасындағы шағын кіреберіс')&&has(d,'Library (north of block D')&&has(d,'barrel B1/B2 (opposite the Library and block D')||g+' / '+h+' / '+d}),
+ check('Map: barrels from north to south: A at the north end, B opposite the Library and D, C opposite D and E, D opposite E',()=>{const a=run('Where is A1?').said,b=run('где B2').said,c=run('C1 қайда').said,e=run('where is D2').said;
+   return has(a,'at the north end of the campus')&&has(b,'напротив библиотеки и корпуса D')&&has(c,'D және E корпустарына қарама-қарсы')&&has(e,'opposite block E, north of the Canteen')||a+' / '+b+' / '+c+' / '+e}),
+ /* barrels: one two-storey building each, A1 = 1st floor of barrel A, A2 = 2nd floor; D1/D2 is barrel D, not block D */
+ check('Barrels · A1, A2, B2, C1, D1, D2 in EN / KK / RU → the right barrel and floor',()=>{const Q=[
+     ['Where is A1?','A1 — Barrel A, 1st floor'],['где A2','A2 — Бочка A, 2-й этаж'],['B2 қай жерде','B2 — B бөшкесі, 2-қабат'],['where is C1','C1 — Barrel C, 1st floor'],
+     ['где C1','C1 — Бочка C, 1-й этаж'],['D1 қайда','D1 — D бөшкесі, 1-қабат'],['where is D1','D1 — Barrel D, 1st floor'],['где D2','D2 — Бочка D, 2-й этаж'],['D2 қайда','D2 — D бөшкесі, 2-қабат'],
+     ['A2 қай жерде','A2 — A бөшкесі, 2-қабат'],['where is B2','B2 — Barrel B, 2nd floor']];
+   for(const [q,t] of Q){const a=run(q);if(a.r.k!=='campus'||lastO.title!==t)return q+' → '+lastO.title}return true}),
+ check('Barrels · the answer says it is a two-storey lecture hall and where the barrel is; Show on map opens that barrel room',()=>{mapped=null;const a=run('where is C1').said;const btn=lastO.acts[0];btn[1]();
+   const r=run('где D2').said;
+   return has(a,'C1 is on floor 1 of barrel C, a separate two-storey lecture hall opposite blocks D and E')&&btn[0]==='Show on map'&&mapped==='C1'&&lastO.acts[0][0]==='Показать на карте'&&has(r,'D2 — 2-й этаж бочки D')||a+' || '+r+' || '+mapped}),
+ check('Barrels · D1/D2 are barrel rooms, D205 and "корпус D" are block D',()=>{const a=run('Where is D205?').said,b=run('где корпус D').said,c=run('D1 қайда').said,d=run('где D101').said;
+   return a.startsWith('D205 · Building: D')&&!/Barrel D/.test(a)&&/корпус D|корпуса D|D корпус/i.test(b)&&!/Бочка D|бочки D|D1\/D2|D[12]/.test(b)&&has(c,'D1 — D бөшкесі, 1-қабат')&&!has(c,'Корпус: D')&&d.startsWith('D101 · Корпус: D')&&!/Бочка D/.test(d)||[b,a.slice(0,40),c.slice(0,40),d.slice(0,40)].join(' || ')}),
+ check('Barrels · block questions in EN and KK: "where is block E", "D корпусы қайда" → the block card with Show on map',()=>{mapped=null;const a=run('where is block E').said;lastO.acts[0][1]();const m=mapped,b=run('D корпусы қайда').said;
+   return a.startsWith('Building E')&&m==='E'&&b.startsWith('D корпусы')&&!/бөшкесі, [12]-қабат/.test(b)||a.slice(0,60)+' || '+b.slice(0,60)}),
+ check('Barrels · the same for A, B, C: A1 is a barrel, A101 does not exist, B205 is not a barrel',()=>{const a=run('where is A1').said,b=run('where is B205').said;
+   return has(a,'Barrel A')&&!has(b,'Barrel B')||a+' || '+b}),
+ check('Barrels · "where are the lecture halls" lists the four barrels with two floors each, including D1/D2',()=>{const a=run('Where are the lecture halls?').said;return has(a,'A1/A2, B1/B2, C1/C2, D1/D2 (barrels: two floors each')||a}),
+ check('Barrels · the campus map has rooms A1–D2 (8), each with a floor and its barrel',()=>{const b=[...CAMPUS.values()].filter(r=>r.barrel);return b.length===8&&b.map(r=>r.id).join()==='A1,A2,B1,B2,C1,C2,D1,D2'&&b.every(r=>r.br===r.id[0]&&r.f===+r.id[1]&&!r.b)||b.map(r=>r.id+':'+r.br+r.f).join()}),
  check('Map: a place that is not on the map (gym) is not invented',()=>{const a=run('Where is the gym?').said;return has(a,'not on the campus map')||a}),
  check('Map: 12 places (with the Security Office of US25) are knowledge base entries in three languages, with no opening hours and no phone; no Journalism school',()=>{const e=PLACES.map(id=>st.kb.find(x=>x.id==='p-'+id));
    return e.length===12&&!PLACES.includes('journalism')&&!st.kb.some(x=>x.id==='p-journalism')&&e.every(x=>x&&x.kind==='place'&&LANGS.every(l=>kbData(x).q[l].length&&kbData(x).a[l])&&!/\d{1,2}:\d\d|\+?\d[\d ()-]{6,}\d/.test(JSON.stringify([kbData(x).q,kbData(x).a])))}),

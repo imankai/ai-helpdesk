@@ -69,18 +69,19 @@ function sync(){
 
 /* ---------- campus map page: our own simplified drawing of the real layout (north at the top, not to scale).
    The main corridor runs south to north with blocks I → D and the Library on its east side; small entrances lead out between
-   neighbouring blocks. Across the corridor (west) are the barrels B, C, the services opposite F and G with the Exit to the street,
+   neighbouring blocks. Across the corridor (west) are the two-storey barrels A–D in a zigzag, the services opposite F and G with the Exit to the street,
    and the lecture halls of H and I opposite their blocks; the Medical point stands between blocks G and H; Student House and
-   SDU Life are separate buildings, barrels A1, A2 are at the north end. A click on a block, room, barrel or place opens its card. ---------- */
-let campus={b:null,room:null,f:null,nf:null,svc:null};
+   SDU Life are separate buildings, barrel A (A1/A2) is at the north end. A click on a block, room, barrel or place opens its card. ---------- */
+let campus={b:null,room:null,f:null,nf:null,svc:null,brl:null};
 function campusSelect(id){
-  if(PLACES.includes(id)){campus={b:null,room:null,f:null,nf:null,svc:id};return}
+  if(PLACES.includes(id)){campus={b:null,room:null,f:null,nf:null,svc:id,brl:null};return}
+  if(CAMPUS_BLDS.includes(id)){campus={b:id,room:null,f:null,nf:null,svc:null,brl:null};return}   /* a whole block, e.g. "корпус D" */
   const r=CAMPUS.get(id);
-  campus=r?{b:r.b,room:id,f:r.f,nf:null,svc:null}:{b:null,room:null,f:null,nf:id,svc:null};
+  campus=r?{b:r.b,room:id,f:r.f,nf:null,svc:null,brl:r.br||null}:{b:null,room:null,f:null,nf:id,svc:null,brl:null};
 }
 function openMap(id){
   if(id)campusSelect(id);
-  $('cm-q').value=id?(PLACES.includes(id)?tr('sv.'+id):id):'';
+  $('cm-q').value=id?(PLACES.includes(id)?tr('sv.'+id):CAMPUS_BLDS.includes(id)?tr('cm.bld',{b:id}):id):'';
   renderCampus();show('campus');
 }
 /* centred label, wrapped to two lines when it is long (Kazakh and Russian names) */
@@ -88,13 +89,14 @@ function svgLabel(x,y,text,cls,max){const w=String(text).split(' ');let a=text,b
   if(text.length>max&&w.length>1){let i=1;while(i<w.length&&w.slice(0,i+1).join(' ').length<=max)i++;a=w.slice(0,i).join(' ');b=w.slice(i).join(' ')}
   return '<text class="'+cls+'" x="'+x+'" y="'+(b?y-7:y)+'" text-anchor="middle">'+esc(a)+(b?'<tspan x="'+x+'" dy="15">'+esc(b)+'</tspan>':'')+'</text>'}
 /* geometry: west column (separate buildings), west side (barrels and services), corridor, blocks */
-const CMG={W:800,H:960,ox:10,ow:140,wx:168,ww:194,cx:370,cw:70,bx:448,bw:324,bh:100,
+const CMG={W:800,H:960,ox:10,ow:140,wx:168,ww:194,cx:370,cw:70,bx:448,bw:324,bh:100,brs:106,
   by:{D:178,E:288,F:398,G:508,H:648,I:758}};
 function campusSvg(){
   const g=CMG,roomsOf=(b,f)=>[...CAMPUS.values()].filter(r=>r.b===b&&r.f===f&&!r.opp);
   const place=(id,x,y,w,h,cls,max)=>'<g class="plc '+cls+(campus.svc===id?' sel':'')+'" data-s="'+id+'" tabindex="0" role="button" aria-label="'+esc(tr('sv.'+id))+'">'+
     '<rect class="pf" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5"/>'+svgLabel(x+w/2,y+h/2+5,tr(PLACE_SHORT.includes(id)?'sv.'+id+'.s':'sv.'+id),'pt',max||Math.floor(w/7.5))+'</g>';
-  const barrel=(id,x,y)=>'<g class="brl'+(campus.room===id?' sel':'')+'" data-r="'+id+'" tabindex="0" role="button" aria-label="'+id+'"><rect class="seg lecture" x="'+x+'" y="'+y+'" width="90" height="50" rx="25"/><text class="bt" x="'+(x+45)+'" y="'+(y+31)+'" text-anchor="middle">'+id+'</text></g>';
+  const barrel=(b,x,y)=>{const tip=brTip(b,ui);return '<g class="brl'+(campus.brl===b?' sel':'')+'" data-br="'+b+'" tabindex="0" role="button" aria-label="'+esc(tip)+'"><title>'+esc(tip)+'</title>'+
+    '<rect class="seg lecture" x="'+x+'" y="'+y+'" width="90" height="50" rx="25"/><text class="bt" x="'+(x+45)+'" y="'+(y+31)+'" text-anchor="middle">'+b+'1/'+b+'2</text></g>'};
   let s='<svg viewBox="0 0 '+g.W+' '+g.H+'" class="campus" role="img" aria-label="'+esc(tr('cm.title'))+'">';
   /* north arrow and the corridor */
   s+='<g class="na"><path d="M60 300 l-9 22 l9 -6 l9 6 z"/><text x="60" y="340" text-anchor="middle">'+esc(tr('cm.N'))+'</text></g>';
@@ -106,8 +108,8 @@ function campusSvg(){
       '<rect class="pf" x="'+(g.cx+4)+'" y="'+y+'" width="'+(g.cw-8)+'" height="30" rx="5"/><path class="exh" d="M'+ax+' '+(up?ay-10:ay+10)+' l-8 '+(up?10:-10)+' h16 z"/>'+
       '<text class="et" x="'+(g.bx+6)+'" y="'+(y+20)+'">'+esc(tr('sv.'+id))+'</text></g>'};
   s+=endExit('mainexit',16,true)+endExit('southexit',g.by.I+g.bh+6,false);
-  /* north end: barrels A1, A2 */
-  s+=barrel('A1',g.wx+2,24)+barrel('A2',g.wx+g.ww-92,24);
+  /* barrels A–D, north to south in a zigzag: A and C in the left column, B and D shifted right; equal steps (CMG.brs) */
+  BARRELS.forEach((b,i)=>{s+=barrel(b,i%2?g.wx+g.ww-92:g.wx+2,24+i*g.brs)});
   /* Library: a separate three-storey building north of block D */
   s+=place('library',g.bx,96,g.bw,70,'svc lib');
   /* blocks D–I, three floors each; a floor band is split into segments by room type */
@@ -122,9 +124,6 @@ function campusSvg(){
         const w=inner*n/rooms.length;s+='<rect class="seg '+t+'" x="'+cx.toFixed(1)+'" y="'+fy+'" width="'+Math.max(w-2,2).toFixed(1)+'" height="21" rx="3"/>';cx+=w});
       s+='<rect class="fb" x="'+(x+4)+'" y="'+(fy-2)+'" width="'+(bw-8)+'" height="25" rx="4"/></g>'});
     s+='</g>'});
-  /* across the corridor: barrels B (opposite D) and C (opposite E) */
-  s+=barrel('B1',g.wx+2,g.by.D+25)+barrel('B2',g.wx+g.ww-92,g.by.D+25);
-  s+=barrel('C1',g.wx+2,g.by.E+25)+barrel('C2',g.wx+g.ww-92,g.by.E+25);
   /* opposite F: Canteen and Market; opposite G: Print center, Table tennis & chess, an exit to the street */
   s+=place('canteen',g.wx,g.by.F+10,118,80,'svc')+place('market',g.wx+124,g.by.F+10,g.ww-124,80,'svc',9);
   s+=place('print',g.wx,g.by.G+6,95,48,'svc',12)+place('tennis',g.wx+99,g.by.G+6,g.ww-99,48,'svc',12);
@@ -162,10 +161,13 @@ function renderCampus(){
     const of=Object.values(OFFICE_INFO).find(o=>o.place===id);     /* an office on the map (Security Office): hours and email too */
     p.innerHTML='<div class="cmcard svc"><h3>'+esc(tr('sv.'+id))+'</h3><dl><dt>'+tr('cm.where')+'</dt><dd>'+esc(tr('sv.'+id+'.w'))+'</dd></dl><p>'+esc(placeDesc(id,ui))+'</p>'+
       (of?'<ul>'+officeRows(of,ui).slice(1).concat(officeState(of,ui).text).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>';return}
+  if(campus.brl&&!campus.room){const b=campus.brl;
+    p.innerHTML='<div class="cmcard"><h3>'+esc(tr('cm.brn',{b}))+'</h3><p>'+esc(brTip(b,ui))+'</p><p>'+esc(tr('cm.br.'+b))+'</p>'+
+      '<div class="cmfl"><div class="chips">'+[1,2].map(f=>chip(CAMPUS.get(b+f))).join('')+'</div></div></div>';return}
   if(campus.nf){p.innerHTML='<div class="cmcard nf"><p>'+esc(tr('cm.nf',{r:campus.nf}))+'</p></div>';return}
   if(campus.room){const r=CAMPUS.get(campus.room);
-    const hint=r.barrel?tr('cm.hint.barrel',{id:r.id,w:tr('cm.br.'+r.id[0])}):r.opp?roomOppHint(r,ui):r.f?tr('cm.hint.floor',{b:r.b,f:r.f,r:floorSummary(r.b,r.f,ui)}):tr('cm.hint.nofloor',{id:r.id,b:r.b});
-    p.innerHTML='<div class="cmcard"><h3>'+esc(r.id)+'</h3><dl>'+
+    const hint=r.barrel?brHint(r,ui):r.opp?roomOppHint(r,ui):r.f?tr('cm.hint.floor',{b:r.b,f:r.f,r:floorSummary(r.b,r.f,ui)}):tr('cm.hint.nofloor',{id:r.id,b:r.b});
+    p.innerHTML='<div class="cmcard"><h3>'+esc(r.barrel?r.id+' — '+brFloor(r,ui):r.id)+'</h3><dl>'+
       (r.b?'<dt>'+tr('cm.building')+'</dt><dd>'+r.b+'</dd>':'')+(r.f?'<dt>'+tr('cm.floor')+'</dt><dd>'+r.f+'</dd>':'')+(r.b?'<dt>'+tr('cm.ent')+'</dt><dd>'+tr('cm.ent.'+r.b)+'</dd>':'')+
       '<dt>'+tr('cm.type')+'</dt><dd><i class="sw '+r.t+'"></i> '+esc(typeName(r))+'</dd></dl><p>'+esc(hint)+'</p>'+(r.b&&NEAR[r.b]?'<p>'+esc(tr('cm.near',{l:nearText(r.b,ui)}))+'</p>':'')+'</div>';return}
   if(campus.b){const rooms=[...CAMPUS.values()].filter(r=>r.b===campus.b);
@@ -174,16 +176,17 @@ function renderCampus(){
       (rooms.some(r=>r.opp)?'<div class="cmfl"><b>'+esc(tr('cm.oppw',{b:campus.b}))+'</b><div class="chips">'+rooms.filter(r=>r.opp).map(chip).join('')+'</div></div>':'')+'</div>';return}
   p.innerHTML='<div class="cmcard"><p>'+esc(tr('cm.pick'))+'</p></div>';
 }
-$('cm-svg').onclick=e=>{const g=e.target.closest('[data-r],[data-b],[data-s]');if(!g)return;
+$('cm-svg').onclick=e=>{const g=e.target.closest('[data-r],[data-b],[data-s],[data-br]');if(!g)return;
+  if(g.dataset.br){campus={b:null,room:null,f:null,nf:null,svc:null,brl:g.dataset.br};$('cm-q').value='';return renderCampus()}
   if(g.dataset.s)campusSelect(g.dataset.s);
   else if(g.dataset.r)campusSelect(g.dataset.r);else campus={b:g.dataset.b,room:null,f:null,nf:null,svc:null};
   $('cm-q').value=g.dataset.s?tr('sv.'+g.dataset.s):g.dataset.r||'';renderCampus()};
-$('cm-svg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest&&e.target.closest('[data-r],[data-b],[data-s]');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}};
+$('cm-svg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest&&e.target.closest('[data-r],[data-b],[data-s],[data-br]');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}};
 $('cm-panel').onclick=e=>{const b=e.target.closest('[data-r]');if(b){campusSelect(b.dataset.r);$('cm-q').value=b.dataset.r;renderCampus()}};
 /* the search field takes a room number or a place name in any language ("F305", "library", "асхана") */
 $('cm-form').onsubmit=e=>{e.preventDefault();
   const v=$('cm-q').value.trim();
-  if(!v){campus={b:null,room:null,f:null,nf:null,svc:null};renderCampus();return}
+  if(!v){campus={b:null,room:null,f:null,nf:null,svc:null,brl:null};renderCampus();return}
   const t=roomTokens(v,true),pl=PLACES.find(id=>LANGS.some(l=>trL('sv.'+id,l).toLowerCase()===v.toLowerCase()))||placeOf(v);
   campusSelect(t[0]||pl||v.toUpperCase());renderCampus()};
 

@@ -565,6 +565,34 @@ async function run(){
   await logout();await login('24010302');
   F.width=1200;await sleep(250);
   add('Back on a wide screen the sidebar is docked again',vis($('side'))&&w.getComputedStyle($('side')).position!=='absolute','');
+  /* ---------- campus map: four two-storey barrels A1/A2 … D1/D2 in a zigzag ---------- */
+  await logout();await login('24010302');
+  const barrelChecks=async label=>{w.show('campus');w.openMap();await sleep(80);
+    const pills=['A','B','C','D'].map(b=>d.querySelector('#cm-svg [data-br="'+b+'"]'));
+    if(pills.some(p=>!p))return add('Map · '+label+': four barrel pills',false,'missing');
+    const R=pills.map(p=>p.querySelector('rect').getBBox()),T=pills.map(p=>p.querySelector('text'));
+    const zig=R[0].x===R[2].x&&R[1].x===R[3].x&&R[1].x-R[0].x>40&&R[1].y-R[0].y===R[2].y-R[1].y&&R[2].y-R[1].y===R[3].y-R[2].y&&R[1].y>R[0].y;
+    const labels=T.map(t=>t.textContent).join()==='A1/A2,B1/B2,C1/C2,D1/D2';
+    const fits=T.every((t,i)=>{const b=t.getBBox();return b.x>=R[i].x+4&&b.x+b.width<=R[i].x+R[i].width-4});   /* the label is not cut off */
+    const others=[...d.querySelectorAll('#cm-svg .plc,#cm-svg .bld,#cm-svg .orm,#cm-svg .wing')].map(g=>g.getBBox());
+    const clear=R.every(r=>others.every(o=>r.x+r.width<=o.x||o.x+o.width<=r.x||r.y+r.height<=o.y||o.y+o.height<=r.y));
+    add('Map · '+label+': 4 barrel pills "A1/A2" … "D1/D2" in a zigzag (A, C left; B, D right; equal steps), labels not cut off, nothing overlapped',labels&&zig&&fits&&clear&&!d.querySelector('#cm-svg [data-r="A1"]'),
+      'labels '+labels+' zig '+zig+' fits '+fits+' clear '+clear);
+    const tip=pills[0].querySelector('title').textContent;return tip};
+  const tipEn=await barrelChecks('light');
+  add('Map · hover and screen reader text: "Barrel A · A1 — 1st floor, A2 — 2nd floor"',tipEn==='Barrel A · A1 — 1st floor, A2 — 2nd floor'&&d.querySelector('#cm-svg [data-br="A"]').getAttribute('aria-label')===tipEn,tipEn);
+  w.setUI('kk');await sleep(30);const tipKk=d.querySelector('#cm-svg [data-br="B"] title').textContent;w.setUI('ru');await sleep(30);const tipRu=d.querySelector('#cm-svg [data-br="D"] title').textContent;w.setUI('en');
+  add('Map · the barrel tooltip in Kazakh and Russian',tipKk==='B бөшкесі · B1 — 1-қабат, B2 — 2-қабат'&&tipRu==='Бочка D · D1 — 1-й этаж, D2 — 2-й этаж',tipKk+' | '+tipRu);
+  d.querySelector('#cm-svg [data-br="C"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await sleep(40);
+  add('Map · a click on a barrel opens its card with both floors',/Barrel C/.test($('cm-panel').textContent)&&/C1 — 1st floor, C2 — 2nd floor/.test($('cm-panel').textContent)&&$('cm-panel').querySelectorAll('[data-r="C1"],[data-r="C2"]').length===2&&d.querySelector('#cm-svg [data-br="C"]').classList.contains('sel'),$('cm-panel').textContent.slice(0,80));
+  w.show('chat');w.ask('где D2');await sleep(2400);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Показать на карте').click();await sleep(80);
+  add('Map · bot "где D2" → "Бочка D, 2-й этаж"; Show on map highlights barrel D',/D2 — Бочка D, 2-й этаж/.test(lastBot())&&!$('v-campus').hidden&&d.querySelector('#cm-svg [data-br="D"]').classList.contains('sel')&&/D2/.test($('cm-panel').textContent),lastBot().slice(0,80));
+  d.documentElement.dataset.theme='dark';await barrelChecks('dark');
+  const bt=d.querySelector('#cm-svg [data-br="A"] text'),bf=d.querySelector('#cm-svg [data-br="A"] rect');
+  add('Map · dark theme: barrel label contrast at least 4.5:1',ratio(w.getComputedStyle(bt).fill,w.getComputedStyle(bf).fill)>=4.5,ratio(w.getComputedStyle(bt).fill,w.getComputedStyle(bf).fill).toFixed(1));
+  d.documentElement.dataset.theme='light';
+  F.width=390;await sleep(300);await barrelChecks('phone (390 px)');F.width=1200;await sleep(200);
   restore();show()}
 function show(){const n=rows.filter(r=>r.ok).length;
   document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';
