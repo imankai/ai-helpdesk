@@ -931,7 +931,25 @@ const QA=[
  check('Student card · "Report a lost item" creates the Lost & Found request from the question ("in the library today"); a passport or phone is a request at once',()=>{at(2026,11,25,12);
    const n0=st.lf.reqs.length;run('I lost my student ID in the library today','24010303');said=[];lastO.acts[0][1]();const r=st.lf.reqs[st.lf.reqs.length-1];
    const p=run('I lost my passport','24010303').r,ph=run('lost my phone in the canteen','24010303').r;
-   return st.lf.reqs.length===n0+1&&r.type==='idcard'&&r.place==='library'&&p.i==='lost'&&ph.i==='lost'||said.join()+' '+p.i+' '+ph.i})
+   return st.lf.reqs.length===n0+1&&r.type==='idcard'&&r.place==='library'&&p.i==='lost'&&ph.i==='lost'||said.join()+' '+p.i+' '+ph.i}),
+ /* room numbers without a building letter */
+ check('Rooms · a number without the letter (EN / RU / KK, with or without a room word) → "which building?" with buttons only for rooms of the map; a button opens the room card',()=>{
+   const want=CAMPUS_BLDS.map(b=>b+'104').filter(id=>CAMPUS.has(id));
+   for(const [q,L] of [['where is 104?','en'],['room 104','en'],['104 где','ru'],['аудитория 104','ru'],['104 қайда','kk'],['104 бөлме қайда','kk']]){const a=run(q);
+     if(a.r.k!=='campus'||a.r.c.k!=='bare'||lastO.acts.map(x=>x[0]).join()!==want.join()||!has(a.said,want.join(' · '))||!has(a.said,trL('cm.which',L,{r:104,b:''}).split(':')[0].split('104')[0].trim()))return q+' → '+label(a.r)+' '+a.said}
+   said=[];lastO.acts[1][1]();return want.join()==='D104,E104,F104,G104'&&lastO.title==='E104'||lastO.title}),
+ check('Rooms · a number of one building only ("where is 110" → I110) still asks, with that one button',()=>{const a=run('where is 110');return lastO.acts.map(x=>x[0]).join()==='I110'||a.said}),
+ check('Rooms · no such number (233 in EN / RU / KK): "no room 233, floor 2 has 201–…, write it with the letter, e.g. F205"; 999: floors 1–3 only; never sent to the AI',()=>{
+   const f2=[...CAMPUS.values()].filter(r=>r.b&&r.f===2&&/^[A-I]\d{3}$/.test(r.id)).map(r=>roomNum(r.id)),rng=Math.min(...f2)+'–'+Math.max(...f2);
+   const R=[['where is 233?','There is no room 233. Floor 2 has rooms '+rng+'. Write the number with the building letter, for example F205.'],
+     ['233 где','Аудитории 233 нет. На 2-м этаже номера '+rng+'. Напишите номер с буквой корпуса, например F205.'],['233 қайда','233 бөлмесі жоқ. 2-қабатта '+rng+' нөмірлері бар.'],
+     ['where is 999','the buildings have floors 1–3 only'],['где аудитория 999','в корпусах только 1–3 этажи'],['999 қайда','корпустарда тек 1–3 қабат бар'],['room 305 where','Which building?']];
+   for(const [q,w] of R){const a=run(q);if(a.r.k!=='campus'||!has(a.said,w))return q+' → '+label(a.r)+' '+a.said}return true}),
+ check('Rooms · letters, barrels and lecture halls work as before (F305, G205, D1, A2, H01, I110); no false numbers ("L-204", INF451, "450 000", 14:00)',()=>{
+   for(const [q,t] of [['Where is F305?','F305'],['G205 қайда','G205'],['где I110','I110'],['Where is H01?','H01']]){run(q);if(lastO.title!==t)return q+' → '+lastO.title}
+   for(const q of ['где D1','Where is A2?']){const a=run(q);if(a.r.c.k!=='rooms'||!/^[AD][12] /.test(lastO.title||''))return q+' → '+lastO.title}
+   for(const q of ['where is L-204','where is INF451','где оплатить 450 000','где пара в 14:00'])if(campusIntent(q)&&campusIntent(q).k==='bare')return q+' → bare';
+   return true})
 ];
 window.clock=()=>new Date();
 function table(rows){return '<table><thead><tr><th>#</th><th>Question</th><th>Expected</th><th>Bot routed to</th><th>Bot answered</th><th>Result</th></tr></thead><tbody>'+

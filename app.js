@@ -624,6 +624,10 @@ const SVC=/gym\b|sport|registrar|pool|parking|спортзал|регистра�
 const RW='(?:rooms?|lecture halls?|halls?|offices?|кабинет[а-яё]*|комнат[а-яё]*|аудитори[а-яё]*|ауд\\.?|бөлме[а-яәіңғүұқөһ]*|№)';
 function bareNum(text){const m=new RegExp(RW+'\\s*(?:№|no\\.?|#)?\\s*(\\d{2,3})(?!\\d|[:.,]\\d)|(?:^|[^\\w.,:])(\\d{2,3})\\s*-?\\s*'+RW,'i').exec(text);
   return m?m[1]||m[2]:null}
+/* "where is 233", "233 где", "233 қайда": a 3-digit number alone with a where-word and no building letter. Not part of "L-204" (study rooms),
+   a course code (INF451), a time (14:00) or a sum ("450 000") */
+const BARE3=/(?:^|(?<!\d)[\s(#№])(\d{3})(?![\d:.,]|\s\d)/,WHERE3=/where|find|locat|где|находится|қайда|kaida|qaida|gde/i;
+const bareWhere=t=>{const m=BARE3.exec(t);return m&&WHERE3.test(t)?m[1]:null};
 /* map rooms similar to an unknown id: the same number zero-padded (H1 -> H01), else up to 3 rooms that start with it (I11 -> I110, I111) */
 function similarRooms(id){const b=id[0],n=id.slice(1),same=[...CAMPUS.keys()].filter(k=>k[0]===b&&k!==id);
   const pad=same.filter(k=>+k.slice(1)===+n);if(pad.length)return pad;
@@ -637,7 +641,7 @@ function campusIntent(t){
   const blk=blockOf(t);if(blk&&!placeOf(t))return{k:'block',b:blk};   /* "выход напротив корпуса G" is the exit, not the block */
   if(EXITQ.test(t))return{k:'svc',id:placeOf(t)==='southexit'?'southexit':'mainexit'};
   if(!loc)return null;
-  const n=bareNum(t);if(n)return{k:'bare',n};
+  const n=bareNum(t)||bareWhere(t);if(n)return{k:'bare',n};
   const pl=placeOf(t);if(pl&&(WHERE.test(t)||/где|қайда|kaida|qaida|gde/i.test(t)))return{k:'svc',id:pl};
   const ty=TYPEQ.find(([,re])=>re.test(t));
   if(ty)return{k:'type',type:ty[0]};
@@ -962,10 +966,14 @@ const H={
    if(c.k==='block'){const b=c.b;   /* a block: entrance, floors, what is nearby and Show on map */
      return bot({title:trL('cm.bld',L,{b}),list:[trL('cm.ent',L)+': '+trL('cm.ent.'+b,L)].concat([3,2,1].filter(f=>[...CAMPUS.values()].some(r=>r.b===b&&r.f===f&&!r.opp)).map(f=>trL('cm.fl',L,{n:f})+': '+floorSummary(b,f,L))),
        after:NEAR[b]?trL('cm.near',L,{l:nearText(b,L)}):'',src,acts:[[trL('cm.map',L),()=>openMap(b)]],fb:true},L)}
-   if(c.k==='bare'){const n=c.n,bs=CAMPUS_BLDS.filter(b=>CAMPUS.has(b+n));   /* buildings come from the map only */
-     if(!bs.length)return bot({text:trL('cm.nf',L,{r:n}),src,fb:true},L);
-     if(bs.length===1)return roomCard(bs[0]+n,L);
-     return bot({text:trL('cm.which',L,{r:n,b:bs.join(', ')}),src,acts:bs.map(b=>[trL('cm.bld',L,{b}),()=>roomCard(b+n,L)])},L)}
+   /* a number without the building letter: ask which building, with buttons only for rooms of the map ("D104 · E104 · F104 · G104");
+      a number that no building has: the numbers of that floor, or that there are floors 1–3 only */
+   if(c.k==='bare'){const n=c.n,ids=CAMPUS_BLDS.map(b=>b+n).filter(id=>CAMPUS.has(id));   /* buildings come from the map only */
+     if(ids.length)return bot({text:trL('cm.which',L,{r:n,b:ids.join(' · ')}),src,acts:ids.map(id=>[id,()=>roomCard(id,L)])},L);
+     if(n.length!==3)return bot({text:trL('cm.nf',L,{r:n}),src,fb:true},L);
+     const f=+n[0],nums=[...CAMPUS.values()].filter(r=>r.b&&r.f===f&&/^[A-I]\d{3}$/.test(r.id)).map(r=>roomNum(r.id));
+     if(!nums.length)return bot({text:trL('cm.nofl',L,{r:n}),src,fb:true},L);
+     return bot({text:trL('cm.nobare',L,{r:n,f,a:Math.min(...nums),b:Math.max(...nums),ex:'F'+f+'05'}),src,fb:true},L)}
    c.ids.forEach(id=>{
      if(CAMPUS.has(id))return roomCard(id,L);
      const sim=similarRooms(id);
