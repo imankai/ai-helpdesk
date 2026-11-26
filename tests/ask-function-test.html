@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help Desk · AI function tests</title>
+<style>
+  body{font:15px/1.45 "Segoe UI",Arial,sans-serif;margin:24px;color:#14213a;background:#f3f5f9}
+  h1{font-size:22px;margin:0 0 4px}p{margin:4px 0 12px;color:#566279}
+  .sum{font-size:17px;font-weight:700}
+  table{border-collapse:collapse;width:100%;background:#fff}
+  th,td{border:1px solid #d5dce8;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#e4ebf5}td.ok{color:#1a6b3a;font-weight:700}td.bad{color:#b3341f;font-weight:700}tr.fail{background:#fdeceb}
+</style>
+</head>
+<body>
+<h1>AI function tests (netlify/functions/ask.mjs)</h1>
+<p>Runs the real Netlify Function in the browser with a mocked <code>process.env</code> and a mocked <code>fetch</code> to Google: no Node, no real key, nothing is sent anywhere.
+The retry and the 8-second budget use real time, so the whole page takes about 15 seconds. Open it from the online site or any web server (modules do not load from a file).</p>
+<div id="out" class="sum">Running…</div>
+<script type="module">
+const out=document.getElementById('out'),rows=[];
+window.process={env:{}};
+let calls=[],replies=[];
+/* the mocked Google API: each call takes the next reply (a function returning a Response or a Promise) */
+window.fetch=async(url,opt)=>{calls.push({url,opt});const f=replies.shift();if(!f)throw new Error('unexpected call');return f(url,opt)};
+const {default:handler}=await import('../netlify/functions/ask.mjs');
+const SITE='https://ai-university-helpdesk.netlify.app';
+/* Origin and Referer cannot be set on a browser Request, so the handler gets an object with the same three members */
+const req=(o={})=>{const h=new Headers();
+  if(o.ct!==null)h.set('content-type',o.ct||'application/json');if(o.origin!==null)h.set('origin',o.origin||SITE);if(o.referer)h.set('referer',o.referer);
+  return{method:o.method||'POST',headers:h,text:async()=>o.body!=null?o.body:GOOD}};
+const GOOD=JSON.stringify({question:'Can I study abroad?',lang:'en',records:[{id:'grant',title:'Grant',text:'Keep GPA 2.33',source:'Billing',extra:'drop me'},{id:'deans',title:"Dean's Office",text:'Room H205',source:'SSC'}],name:'Student Name'});
+const gem=(t,status=200)=>()=>new Response(JSON.stringify(status===200?{candidates:[{content:{parts:[{text:t}]}}]}:{error:{code:status,status:status===503?'UNAVAILABLE':status===429?'RESOURCE_EXHAUSTED':'NOT_FOUND',message:'details from Google'}}),{status});
+const OK=gem(JSON.stringify({answer:'Ask the Dean.',sourceIds:['deans'],unknown:false}));
+const err=s=>gem('',s);
+const hang=(u,o)=>new Promise((_,rej)=>o.signal.addEventListener('abort',()=>rej(new DOMException('The operation was aborted','TimeoutError'))));
+const env=(e)=>{process.env=Object.assign({GEMINI_API_KEY:'test-key-123'},e)};
+const model=c=>decodeURIComponent(c.url.split('/models/')[1].split(':')[0]);
+let logs=[];const ce=console.error;console.error=(...a)=>{logs.push(a.join(' '))};
+async function t(name,fn){calls=[];replies=[];logs=[];let got;try{got=await fn()}catch(e){got='ERROR '+e.message}
+  rows.push({name,ok:got===true,got:got===true?'':String(got)});out.textContent='Running… '+rows.length}
+
+await t('GET → 405 with Allow: POST',async()=>{env();const r=await handler(req({method:'GET'}));return r.status===405&&r.headers.get('Allow')==='POST'||r.status});
+await t('Origin of another site → 403, Google not called',async()=>{env();replies=[OK];const r=await handler(req({origin:'https://evil.example'}));return r.status===403&&!calls.length||r.status});
+await t('A look-alike origin (…netlify.app.evil.com) and http://127.0.0.1 → 403',async()=>{env();
+  const a=await handler(req({origin:SITE+'.evil.com'})),b=await handler(req({origin:'http://127.0.0.1:8765'}));return a.status===403&&b.status===403||a.status+'/'+b.status});
+await t('No Origin and no Referer → 403',async()=>{env();const r=await handler(req({origin:null}));return r.status===403||r.status});
+await t('No Origin, Referer from the site → allowed',async()=>{env();replies=[OK];const r=await handler(req({origin:null,referer:SITE+'/index.html#chat'}));return r.status===200||r.status});
+await t('http://localhost:8888 (netlify dev) → allowed',async()=>{env();replies=[OK];const r=await handler(req({origin:'http://localhost:8888'}));return r.status===200||r.status});
+await t('Bad JSON, wrong content type, bad language, no records, more than 80 records, bad record id → 400',async()=>{env();
+  const rec=n=>Array.from({length:n},(_,i)=>({id:'e'+i,title:'t',text:'x'}));
+  const bad=[{body:'{bad'},{ct:'text/plain'},{body:JSON.stringify({question:'q',lang:'de',records:rec(1)})},{body:JSON.stringify({question:'q',lang:'en',records:[]})},
+    {body:JSON.stringify({question:'q',lang:'en',records:rec(81)})},{body:JSON.stringify({question:'q',lang:'en',records:[{id:'../x',title:'t',text:'x'}]})},{body:JSON.stringify({question:'  ',lang:'en',records:rec(1)})}];
+  const s=[];for(const b of bad)s.push((await handler(req(b))).status);return s.every(x=>x===400)&&!calls.length||s.join()});
+await t('80 records of 250 characters are accepted (a whole knowledge base under 32 KB)',async()=>{env();replies=[OK];
+  const r=await handler(req({body:JSON.stringify({question:'q',lang:'en',records:Array.from({length:80},(_,i)=>({id:i?'e'+i:'deans',title:'t',text:'x'.repeat(250)}))})}));return r.status===200||r.status});
+await t('Body over 32 KB → 413, Google not called',async()=>{env();replies=[OK];
+  const r=await handler(req({body:JSON.stringify({question:'q',lang:'ru',records:Array.from({length:30},(_,i)=>({id:'e'+i,title:'t',text:'я'.repeat(600)}))})}));return r.status===413&&!calls.length||r.status});
+await t('No GEMINI_API_KEY → 503, Google not called',async()=>{process.env={};replies=[OK];const r=await handler(req()),j=await r.json();return r.status===503&&j.error==='ai_unavailable'&&!calls.length||r.status});
+await t('The key goes in the x-goog-api-key header, not in the URL or the body; default model gemini-3.5-flash-lite',async()=>{env();replies=[OK];await handler(req());const c=calls[0];
+  return c.opt.headers['x-goog-api-key']==='test-key-123'&&!c.url.includes('test-key')&&!c.opt.body.includes('test-key')&&c.url==='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'||c.url});
+await t('GEMINI_MODEL is used; an unsafe model name is ignored',async()=>{env({GEMINI_MODEL:'gemini-x-test'});replies=[OK];await handler(req());const a=model(calls[0]);
+  env({GEMINI_MODEL:'bad/model?x'});calls=[];replies=[OK];await handler(req());return a==='gemini-x-test'&&model(calls[0])==='gemini-3.5-flash-lite'||a+' / '+model(calls[0])});
+await t('JSON mode and the system instruction; extra fields of the request are dropped',async()=>{env();replies=[OK];await handler(req());const b=JSON.parse(calls[0].opt.body);
+  return b.generationConfig.responseMimeType==='application/json'&&/ONLY from the knowledge base/.test(b.systemInstruction.parts[0].text)&&!calls[0].opt.body.includes('drop me')&&!calls[0].opt.body.includes('Student Name')});
+await t('A valid answer passes; a source that was not sent, an empty answer or non-JSON → unknown',async()=>{env();
+  replies=[OK];const a=await (await handler(req())).json();
+  const u=[];for(const x of [JSON.stringify({answer:'Yes',sourceIds:['deans','hacker'],unknown:false}),JSON.stringify({answer:' ',sourceIds:['deans'],unknown:false}),'not json']){replies=[gem(x)];u.push((await (await handler(req())).json()).unknown)}
+  return a.answer==='Ask the Dean.'&&a.sourceIds.join()==='deans'&&a.unknown===false&&u.every(x=>x===true)||JSON.stringify(a)+u});
+await t('F · primary 503, retry 503 → the fallback model answers (primary, primary after ~1 s, fallback)',async()=>{env({GEMINI_MODEL:'main-m',GEMINI_FALLBACK_MODEL:'spare-m'});
+  replies=[err(503),err(503),OK];const t0=performance.now(),r=await handler(req()),j=await r.json(),ms=performance.now()-t0;
+  return r.status===200&&j.answer==='Ask the Dean.'&&calls.map(model).join()==='main-m,main-m,spare-m'&&ms>=900||r.status+' '+calls.map(model)+' '+Math.round(ms)+'ms'});
+await t('F · 429 → one retry of the same model, which answers',async()=>{env({GEMINI_MODEL:'main-m',GEMINI_FALLBACK_MODEL:'spare-m'});replies=[err(429),OK];const r=await handler(req());
+  return r.status===200&&calls.map(model).join()==='main-m,main-m'||r.status+' '+calls.map(model)});
+await t('F · 404 (model not available) → the fallback model at once, no retry',async()=>{env({GEMINI_MODEL:'main-m',GEMINI_FALLBACK_MODEL:'spare-m'});replies=[err(404),OK];const r=await handler(req());
+  return r.status===200&&calls.map(model).join()==='main-m,spare-m'||r.status+' '+calls.map(model)});
+await t('F · no GEMINI_FALLBACK_MODEL: 503, retry 503 → 503 to the browser, exactly 2 calls, no old model by default',async()=>{env({GEMINI_MODEL:'main-m'});replies=[err(503),err(503),OK];const r=await handler(req()),j=await r.json();
+  return r.status===503&&j.error==='ai_unavailable'&&calls.map(model).join()==='main-m,main-m'||r.status+' '+calls.map(model)});
+await t('F · the browser gets no Google details; the log has the code and the model name, never the key',async()=>{env({GEMINI_MODEL:'main-m',GEMINI_FALLBACK_MODEL:'spare-m'});replies=[err(503),err(503),err(404)];
+  const r=await handler(req()),txt=await r.text();
+  return r.status===503&&!/details|UNAVAILABLE/.test(txt)&&logs.length===3&&logs.some(l=>/503/.test(l)&&/main-m/.test(l))&&logs.some(l=>/404/.test(l)&&/spare-m/.test(l))&&logs.every(l=>!l.includes('test-key'))||logs.join(' | ')});
+await t('F · everything stays within the 8-second budget: a hanging model is cut off and the fallback gets only the time left',async()=>{env({GEMINI_MODEL:'main-m',GEMINI_FALLBACK_MODEL:'spare-m'});replies=[hang,hang];
+  const t0=performance.now(),r=await handler(req()),ms=performance.now()-t0;return r.status===503&&ms<8000&&calls.length>=1||r.status+' '+Math.round(ms)+'ms '+calls.length});
+
+console.error=ce;
+const ok=rows.filter(r=>r.ok).length;
+out.innerHTML='<span id="sum">AI function: '+ok+' / '+rows.length+' ('+Math.round(100*ok/rows.length)+'%)</span><table><thead><tr><th>#</th><th>Check</th><th>Result</th><th>Detail</th></tr></thead><tbody>'+
+  rows.map((r,i)=>'<tr class="'+(r.ok?'':'fail')+'"><td>'+(i+1)+'</td><td>'+r.name.replace(/</g,'&lt;')+'</td><td class="'+(r.ok?'ok':'bad')+'">'+(r.ok?'✓':'✗')+'</td><td>'+r.got.replace(/</g,'&lt;')+'</td></tr>').join('')+'</tbody></table>';
+document.body.dataset.done='1';
+</script>
+</body>
+</html>
