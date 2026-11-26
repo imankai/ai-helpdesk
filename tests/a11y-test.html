@@ -30,6 +30,9 @@ const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme','hd-side'],saved={
 KEYS.forEach(k=>{saved[k]=localStorage.getItem(k)});
 const restore=()=>KEYS.forEach(k=>saved[k]==null?localStorage.removeItem(k):localStorage.setItem(k,saved[k]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* CSS transitions and animations of the frame are finished before a layout check: a headless browser with virtual time does not advance them,
+   so the sidebar (margin-left .22s) would still be measured at its start; in a normal browser this changes nothing */
+const settle=()=>{try{d.getAnimations().forEach(a=>{try{a.finish()}catch(_){}})}catch(_){}};
 const F=document.getElementById('app'),rows=[];
 let w,d;
 const add=(name,ok,detail)=>{rows.push({name,ok:ok===true,detail:ok===true?(detail||''):String(detail??ok)});document.getElementById('out').textContent='Running… '+rows.length+' checks done, last: '+name};
@@ -467,12 +470,12 @@ async function run(){
   add('Header · "HelpDesk" opens Home and "Chat" opens the chat',toHome&&!$('v-chat').hidden,'');
   /* desktop: the toggle hides and shows the sidebar, remembered */
   const mainW=()=>d.querySelector('main').getBoundingClientRect().width;
-  const wOpen=mainW();$('menu-btn').click();await sleep(400);
+  const wOpen=mainW();$('menu-btn').click();await sleep(400);settle();
   add('Desktop · ☰ hides the sidebar completely: content takes the full width, aria-expanded="false", remembered',d.body.classList.contains('side-off')&&!vis($('side'))&&Math.abs(mainW()-d.documentElement.clientWidth)<2&&mainW()>wOpen&&$('menu-btn').getAttribute('aria-expanded')==='false'&&localStorage.getItem('hd-side')==='0',mainW()+' / '+wOpen);
   add('Desktop · items of the hidden sidebar cannot be reached with Tab',w.getComputedStyle($('nav-home')).visibility==='hidden','');
   await load();await sleep(300);
   add('Desktop · after a reload the sidebar stays hidden',d.body.classList.contains('side-off')&&$('menu-btn').getAttribute('aria-expanded')==='false','');
-  $('menu-btn').click();await sleep(400);
+  $('menu-btn').click();await sleep(400);settle();
   add('Desktop · ☰ shows the sidebar again',!d.body.classList.contains('side-off')&&vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='true'&&localStorage.getItem('hd-side')==='1','');
   add('Sidebar · the slide respects prefers-reduced-motion (the style sheet turns transitions off)',[...d.styleSheets].some(s=>{try{return[...s.cssRules].some(r=>r.media&&/prefers-reduced-motion/.test(r.media.mediaText)&&/transition:\s*none/.test(r.cssText))}catch(_){return false}}),'');
   /* language menu */
@@ -546,7 +549,7 @@ async function run(){
   add('Phone · the sidebar is hidden by default, the toggle says aria-expanded="false"; language and theme are not in the header',!vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='false'&&!vis($('lang-btn'))&&!vis(d.querySelector('.tools .theme-btn')),'');
   const over=d.documentElement.scrollWidth-d.documentElement.clientWidth;
   add('Phone · the header fits in one row without sideways scrolling',over<=1&&d.querySelector('.bar').getBoundingClientRect().height===64&&$('user-btn').getBoundingClientRect().right<=390,'overflow '+over);
-  $('menu-btn').click();await sleep(700);
+  $('menu-btn').click();await sleep(700);settle();
   const sb=$('side').getBoundingClientRect(),inPanel=!!(d.activeElement&&d.activeElement.closest('#side'));
   add('Phone · ☰ slides the sidebar over the page with a dimmed background; focus moves into the panel',vis($('side'))&&vis($('side-scrim'))&&Math.abs(sb.left)<1&&w.getComputedStyle($('side')).position==='absolute'&&inPanel,
     'side '+vis($('side'))+' scrim '+vis($('side-scrim'))+' left '+sb.left+' pos '+w.getComputedStyle($('side')).position+' focus '+(d.activeElement&&d.activeElement.id));
