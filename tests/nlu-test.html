@@ -938,7 +938,8 @@ const QA=[
    for(const [q,L] of [['where is 104?','en'],['room 104','en'],['104 где','ru'],['аудитория 104','ru'],['104 қайда','kk'],['104 бөлме қайда','kk']]){const a=run(q);
      if(a.r.k!=='campus'||a.r.c.k!=='bare'||lastO.acts.map(x=>x[0]).join()!==want.join()||!has(a.said,want.join(' · '))||!has(a.said,trL('cm.which',L,{r:104,b:''}).split(':')[0].split('104')[0].trim()))return q+' → '+label(a.r)+' '+a.said}
    said=[];lastO.acts[1][1]();return want.join()==='D104,E104,F104,G104'&&lastO.title==='E104'||lastO.title}),
- check('Rooms · a number of one building only ("where is 110" → I110) still asks, with that one button',()=>{const a=run('where is 110');return lastO.acts.map(x=>x[0]).join()==='I110'||a.said}),
+ check('Rooms · a number of one building only ("where is 110" → I110): its card at once with "Room I110 (building I)" (EN / RU / KK)',()=>{
+   for(const [q,w] of [['where is 110','Room I110 (building I).'],['110 где','Аудитория I110 (корпус I).'],['110 қайда','I110 бөлмесі (I корпусы).']]){const a=run(q);if(lastO.title!=='I110'||!has(a.said,w))return q+' → '+a.said}return true}),
  check('Rooms · no such number (233 in EN / RU / KK): "no room 233, floor 2 has 201–…, write it with the letter, e.g. F205"; 999: floors 1–3 only; never sent to the AI',()=>{
    const f2=[...CAMPUS.values()].filter(r=>r.b&&r.f===2&&/^[A-I]\d{3}$/.test(r.id)).map(r=>roomNum(r.id)),rng=Math.min(...f2)+'–'+Math.max(...f2);
    const R=[['where is 233?','There is no room 233. Floor 2 has rooms '+rng+'. Write the number with the building letter, for example F205.'],
@@ -949,7 +950,30 @@ const QA=[
    for(const [q,t] of [['Where is F305?','F305'],['G205 қайда','G205'],['где I110','I110'],['Where is H01?','H01']]){run(q);if(lastO.title!==t)return q+' → '+lastO.title}
    for(const q of ['где D1','Where is A2?']){const a=run(q);if(a.r.c.k!=='rooms'||!/^[AD][12] /.test(lastO.title||''))return q+' → '+lastO.title}
    for(const q of ['where is L-204','where is INF451','где оплатить 450 000','где пара в 14:00'])if(campusIntent(q)&&campusIntent(q).k==='bare')return q+' → bare';
-   return true})
+   return true}),
+ /* "whom do I contact" questions: contacts and steps, not the data */
+ check('Whom to contact · grades (RU / EN / KK): teacher first (directory button), advisor Ayaulym, Dean\'s Office H205, ticket; not-posted courses named; no grades table',()=>{
+   const R=[['Кому написать, если преподаватель не ставит оценку?','ru','INF451 и MAT301 ещё идут — оценки появятся после финального экзамена.'],
+     ['Who do I contact if my grade is missing?','en','INF451 and MAT301: the course is still running — grades appear after the final exam.'],
+     ['Бағам қойылмаған, кімге жазу керек?','kk','INF451 және MAT301: курс әлі жүріп жатыр']];
+   for(const [q,L,pend] of R){const a=run(q,'24010302'),acts=lastO.acts.map(x=>x[0]);
+     if(a.r.i!=='whogr'||!has(a.said,trL('wt.gr1',L))||!has(a.said,'Ayaulym')||!has(a.said,'H205')||!has(a.said,pend)||/GPA/.test(a.said)||
+       acts.join()!==[trL('wt.tc',L),trL('wt.advb',L,{a:'Ayaulym'}),T[L].mkT].join())return q+' → '+label(a.r)+' '+a.said+' | '+acts}
+   return true}),
+ check('Whom to contact · grades with a course ("…не ставит оценку по INF451"): the teachers of INF451 with e-mail and office from the directory',()=>{
+   const a=run('Кому написать, если преподаватель не ставит оценку по INF451?','24010302'),tl=teachersOf('INF451');
+   return a.r.i==='whogr'&&tl.length>0&&tl.every(e=>has(a.said,kbData(e).x.mail)&&has(a.said,kbData(e).x.room))&&lastO.acts[0][0]===trL('cm.map','ru')||a.said}),
+ check('Whom to contact · attendance (RU / EN / KK): teacher, advisor, Dean\'s Office, ticket; no attendance table',()=>{
+   for(const [q,L] of [['Кому написать, если неправильно отметили пропуск?','ru'],['Who should I write to if my absence was marked wrong?','en'],['Сабаққа қатыспады деп қате белгіленді, кімге хабарласамын?','kk']]){
+     const a=run(q,'24010301'),acts=lastO.acts.map(x=>x[0]);
+     if(a.r.i!=='whoatt'||!has(a.said,trL('wt.att1',L))||!has(a.said,'Ayaulym')||!has(a.said,'H205')||has(a.said,trL('att.title',L))||!acts.includes(T[L].mkT))return q+' → '+label(a.r)+' '+a.said}
+   return true}),
+ check('Whom to contact · dormitory, payment and schedule give the office and the steps (G206, F205, D205); a missed exam keeps its own answer',()=>{
+   const R=[['Куда обратиться, если в общаге сломался кран?','whohs','G206'],['К кому обратиться по оплате?','whopay','F205'],['Who do I contact if my schedule is wrong?','whosch','D205'],['Кому написать, если пропустил экзамен?','examre','H205']];
+   for(const [q,i,w] of R){const a=run(q,'24010301');if(a.r.i!==i||!has(a.said,w))return q+' → '+label(a.r)+' '+a.said}return true}),
+ check('Whom to contact · "Покажи мои оценки", "what is my GPA", "менің бағаларым" still show the grades table; "мои пропуски" the attendance table; "Who to contact?" the office list',()=>{
+   for(const q of ['Покажи мои оценки','what is my GPA','менің бағаларым']){const a=run(q,'24010302');if(a.r.i!=='grades'||!/GPA 3\.67/.test(a.said))return q+' → '+a.said}
+   return run('мои пропуски','24010302').r.i==='attend'&&label(run('Who to contact?').r)==='offices'||'attend/offices'})
 ];
 window.clock=()=>new Date();
 function table(rows){return '<table><thead><tr><th>#</th><th>Question</th><th>Expected</th><th>Bot routed to</th><th>Bot answered</th><th>Result</th></tr></thead><tbody>'+

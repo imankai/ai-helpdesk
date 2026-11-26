@@ -661,6 +661,9 @@ function route(t){
   const rb=rbRoute(t,nluAnalyze(t));if(rb)return{k:'h',i:rb};
   /* "delete my data", "удали мою историю" (US28): the My data page, also when the words of the history topic are in the question */
   {const q0=nluAnalyze(t),md=q0.tags.get('mydata')||0;if(md&&md>=Math.max(0,...[...q0.tags].filter(([k])=>k!=='mydata').map(([,w])=>w)))return{k:'h',i:'mydata'}}
+  /* "кому написать, если преподаватель не ставит оценку" (nlu.js): whom to contact and the steps, not the grades table; the same for attendance,
+     the dormitory, payment and the schedule. Taking an exam later has its own answer */
+  {const q0=nluAnalyze(t);if(nluWhoTo(t)&&!q0.tags.has('examre')){const g=WHO_TOPICS.find(([tg])=>tg.some(k=>q0.tags.has(k)));if(g)return{k:'h',i:g[1]}}}
   /* "Where can I find Clean Code?" is a catalog question, not "the library is not on the map" */
   /* a dormitory problem ("кран сломался в комнате 214") is a housing request, not a campus room; "where is the dormitory" stays a campus question */
   const c=campusIntent(t),q=nluAnalyze(t),dormQ=q.tags.has('housing')&&!WHERE.test(t);
@@ -694,6 +697,19 @@ function route(t){
   /* medium confidence: offer the closest questions */
   if(best&&best.s>=NLU_MED)return{k:'dym',list:rank.filter(x=>x.s>=NLU_MED*.8).slice(0,3).map(x=>x.e)};
   return{k:'fb'}}
+/* "whom do I contact" topics (nlu.js nluWhoTo): the first topic of the question that has data of its own */
+const WHO_TOPICS=[[['grades'],'whogr'],[['attend'],'whoatt'],[['housing','hstatus'],'whohs'],[['pay','scholarship','grant','paym'],'whopay'],[['sched','exams'],'whosch']];
+/* a list joined the way each language does it: "INF451 and MAT301", "INF451 и MAT301", "INF451 және MAT301" */
+const andList=(a,L)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+({en:' and ',kk:' және ',ru:' и '}[L])+a[a.length-1];
+/* grades or attendance: 1) the teacher of the course (contact from the faculty directory if the course is named, else a button),
+   2) the advisor, 3) the Dean's Office for a dispute, then a ticket; grades also say which courses have no grade yet */
+function whoSteps(L,k){const code=courseCode(curQ),tl=code?teachersOf(code):[],de=OFFICE_INFO.deans,stu=U.role==='student';
+  const tline=tl.map(e=>{const d=kbData(e);return d.q[L][0]+' — '+d.x.mail+', '+d.x.room}).join('; ');
+  const pend=stu&&k==='gr'&&U.acad?U.acad.courses.filter(x=>!x.g&&x.term==='f26').map(x=>x.c):[];
+  bot({title:trL('wt.'+k+'.t',L),ol:[tl.length?trL('wt.'+k+'1t',L,{c:code,t:tline}):trL('wt.'+k+'1',L),trL('wt.adv',L,{a:stu&&U.advisor||trL('wt.youradv',L)}),
+      trL('wt.'+k+'3',L,{r:de.room,m:de.mail})],after:pend.length?trL('wt.pend',L,{l:andList(pend,L)}):'',src:trL('t.src',L)+' · '+de.name,
+    acts:(tl.length?[[trL('cm.map',L),()=>openMap(kbData(tl[0]).x.room)]]:[[trL('wt.tc',L),()=>{curQ='';H.teacher(L)}]])
+      .concat(stu?[[trL('wt.advb',L,{a:U.advisor}),()=>{curQ='';H.adv(L)}]]:[]).concat([[T[L].mkT,()=>startTicket(L)]]),fb:true},L)}
 const forEntry=e=>e.intent&&PERSONAL.includes(e.intent)&&U.role==='student'?{k:'h',i:e.intent}:{k:'kb',e};
 function answer(t){
   const L=detect(t); lastLang=L; curQ=t;
@@ -947,6 +963,19 @@ const H={
    acts:[[trL('ax.large',L),()=>setA11y('large')],[trL('ax.contrast',L),()=>setA11y('contrast')]]},L),
  sched:L=>schedAnswer(L),
  exams:L=>examAnswer(L),
+ /* "whom do I contact" about a problem (nlu.js nluWhoTo): steps with contacts from the directories, then a ticket. General, also for visitors;
+    a student also gets the own advisor and the courses whose grades are not posted yet */
+ whogr:L=>whoSteps(L,'gr'),
+ whoatt:L=>whoSteps(L,'att'),
+ whohs:L=>{const of=OFFICE_INFO.housing;
+   bot({title:trL('wt.hs.t',L),ol:[trL('wt.hs1',L),trL('wt.hs2',L,{r:of.room}),trL('wt.hs3',L)],after:officeRows(of,L).concat(officeState(of,L).text).join(' · '),src:of.name,
+     acts:[[trL('h.new',L),()=>U.role==='student'?newHousing(L):guestOnly(L)],[trL('cm.map',L),()=>openMap(of.room)]],fb:true},L)},
+ whopay:L=>{const of=OFFICE_INFO.finance;
+   bot({title:trL('wt.pay.t',L),ol:[trL('wt.pay1',L),trL('wt.pay2',L,{r:of.room}),trL('wt.pay3',L)],after:officeRows(of,L).concat(officeState(of,L).text).join(' · '),src:of.name,
+     acts:(U.role==='student'?[[trL('wt.bal',L),()=>H.bill(L)]]:[]).concat([[T[L].mkT,()=>startTicket(L,'Finance')],[trL('cm.map',L),()=>openMap(of.room)]]),fb:true},L)},
+ whosch:L=>{const of=OFFICE_INFO.registrar;
+   bot({title:trL('wt.sch.t',L),ol:[trL('wt.sch1',L),trL('wt.sch2',L,{r:of.room}),trL('wt.sch3',L,{a:U.advisor||trL('wt.youradv',L)})],after:officeRows(of,L).concat(officeState(of,L).text).join(' · '),src:of.name,
+     acts:[[trL('wt.tc',L),()=>{curQ='';H.teacher(L)}],[T[L].mkT,()=>startTicket(L,'Registrar')],[trL('cm.map',L),()=>openMap(of.room)]],fb:true},L)},
  /* taking an exam later or retaking it: the rules (a valid reason with a document), the Dean's Office decides, the Registrar publishes the date.
     Fictional demo rules; no deadlines or fees are given */
  examre:L=>{const d=OFFICE_INFO.deans,r=OFFICE_INFO.registrar;
@@ -969,6 +998,7 @@ const H={
    /* a number without the building letter: ask which building, with buttons only for rooms of the map ("D104 · E104 · F104 · G104");
       a number that no building has: the numbers of that floor, or that there are floors 1–3 only */
    if(c.k==='bare'){const n=c.n,ids=CAMPUS_BLDS.map(b=>b+n).filter(id=>CAMPUS.has(id));   /* buildings come from the map only */
+     if(ids.length===1)return roomCard(ids[0],L,trL('cm.only',L,{r:ids[0],b:CAMPUS.get(ids[0]).b}));   /* one building only: its card at once */
      if(ids.length)return bot({text:trL('cm.which',L,{r:n,b:ids.join(' · ')}),src,acts:ids.map(id=>[id,()=>roomCard(id,L)])},L);
      if(n.length!==3)return bot({text:trL('cm.nf',L,{r:n}),src,fb:true},L);
      const f=+n[0],nums=[...CAMPUS.values()].filter(r=>r.b&&r.f===f&&/^[A-I]\d{3}$/.test(r.id)).map(r=>roomNum(r.id));
@@ -1162,7 +1192,7 @@ const roomOppHint=(r,L)=>r.f?trL('cm.hint.opp',L,{id:r.id,b:r.b,f:r.f}):trL('cm.
 /* a service or separate building: description and Show on map */
 function placeCard(id,L){if(id==='security')return H.lfinfo(L);   /* the Lost & Found desk: place, hours and email */
   bot({title:trL('sv.'+id,L),text:placeDesc(id,L),src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
-function roomCard(id,L){const r=CAMPUS.get(id),rows=[];
+function roomCard(id,L,note){const r=CAMPUS.get(id),rows=[];
   if(r.b)rows.push(trL('cm.building',L)+': '+r.b);
   if(r.f)rows.push(trL('cm.floor',L)+': '+r.f);
   rows.push(trL('cm.type',L)+': '+trL('cm.t.'+r.t,L)+(r.barrel?' ('+trL('cm.t.barrel',L)+')':''));
@@ -1170,7 +1200,7 @@ function roomCard(id,L){const r=CAMPUS.get(id),rows=[];
   if(r.opp)rows.push(trL('cm.opp',L,{b:r.b}));
   if(r.b&&NEAR[r.b])rows.push(trL('cm.near',L,{l:nearText(r.b,L)}));
   const hint=r.barrel?brHint(r,L):r.opp?roomOppHint(r,L):r.f?trL('cm.hint.floor',L,{b:r.b,f:r.f,r:floorSummary(r.b,r.f,L)}):trL('cm.hint.nofloor',L,{id,b:r.b});
-  bot({title:r.barrel?id+' — '+brFloor(r,L):id,list:rows,after:hint,src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
+  bot({title:r.barrel?id+' — '+brFloor(r,L):id,text:note||'',list:rows,after:hint,src:trL('cm.src',L),acts:[[trL('cm.map',L),()=>openMap(id)]],fb:true},L)}
 let presetOffice=null;
 /* personal features: a visitor is asked to sign in; staff in Test assistant are told it needs a student account */
 const guestOnly=L=>U.role==='staff'?bot({text:trL('test.only',L)},L):bot({text:trL('g.only',L),acts:[[trL('guest.exit',L),toLogin]]},L);

@@ -58,7 +58,7 @@ const TOPICS={
  attend:{intent:'attend',syn:['missed','missed classes','how many classes','=miss','absen','attendance','skipped','skip class','absence limit',
    'propusk','propuski','poseshaemost','bosattym','sabak bosattym',
    'пропуск','пропуст','посещаемост','прогул','пропущенные занятия','лимит пропусков','не был на паре',
-   'сабақ босат','босат','сабақ қалдыр','сабаққа қатысу','=қатысу','келмеген сабақ','босатқан сабақ']},
+   'сабақ босат','босат','сабақ қалдыр','сабаққа қатысу','=қатысу','келмеген сабақ','босатқан сабақ','қатыспады','қатыспадым','сабаққа қатыспады','келмеді деп']},
  /* US6: how to pay (general, also for visitors); stronger than the single word "pay" */
  paym:{intent:'paym',syn:['how can i pay','how to pay','how do i pay','payment methods','payment options','ways to pay','pay by card','pay online','bank transfer',
    'kak oplatit','sposoby oplaty',
@@ -271,3 +271,12 @@ function kbRank(q,entries){
     const b=best.get(e);if(!b||s>b.s)best.set(e,{e,s,v})});
   return[...best.values()].filter(x=>x.s>0).sort((a,b)=>b.s-a.s)}
 const NLU_HIGH=.6,NLU_MED=.35;
+
+/* ---------- "whom do I contact" questions ----------
+   "Кому написать, если преподаватель не ставит оценку?" asks whom to contact about a problem, not to see the grades. A who / where-to word
+   (кому, куда, к кому, who, whom, where do I go, кімге, қайда) together with a problem ("не ставит", "ошибка", "missing", "wrong", "қойылмаған")
+   or a contact verb ("написать", "обратиться", "contact", "хабарласу", "жүгіну") wins over the topic keyword; app.js answers with contacts and steps */
+const WHO_Q=/(^|[^\p{L}])(кому|куда|к кому|у кого|who|whom|кімге|кімнен|қайда|қай жерге)([^\p{L}]|$)|where (do|should|can) i (go|write|turn|complain|ask)/iu;
+const WHO_PROB=/не стави|не выстав|не постав|не отмети|отметили|не засчита|ошиб|неправильн|неверн|не согла|оспор|missing|wrong|incorrect|mistake|error|disagree|not (posted|given|showing|shown|correct)|hasn'?t|didn'?t|isn'?t|қойылмаған|қоймады|қойылмады|қате|келіспей|дұрыс емес|белгіленбе/i;
+const WHO_ASK=/написать|обратиться|обращаться|пожаловаться|жаловаться|contact|write to|complain|turn to|жазу|жазамын|хабарлас|жүгін|шағымдан/i;
+const nluWhoTo=t=>WHO_Q.test(t)&&(WHO_PROB.test(t)||WHO_ASK.test(t));
