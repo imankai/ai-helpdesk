@@ -20,7 +20,7 @@
 </head>
 <body>
 <h1>Question understanding tests</h1>
-<p>Runs the real chat engine (i18n.js, nlu.js, app.js) on fixed questions, signed in as demo student 24010302 unless the row names another account or “visitor”. Nothing is saved to the demo data.</p>
+<p>Runs the real chat engine (i18n.js, nlu.js, app.js, ai.js) on fixed questions, signed in as demo student 24010302 unless the row names another account or “visitor”. Nothing is saved to the demo data.</p>
 <div id="out">Running…</div>
 <div id="log"></div><input id="q">
 
@@ -34,7 +34,10 @@ onerror=(m,s,l)=>{document.getElementById('out').textContent='Error: '+m+' ('+(s
 <script src="../i18n.js"></script>
 <script src="../nlu.js"></script>
 <script src="../app.js"></script>
+<script src="../ai.js"></script>
 <script>
+/* the AI section at the end runs with a mocked fetch; the other tests check the engine alone, with AI mode off */
+const aiOnReal=aiOn;window.aiOn=()=>false;
 /* question, expected topic, optional "visitor".
    Topics: an entry or handler as the bot routes it (pay and grant entries answer with the personal billing card → bill) */
 const CASES=[
@@ -850,7 +853,8 @@ const QA=[
  check('US7 S1 the advisor has an open slot on Thursday at 2 PM → "book it" → booked, on the advisor\'s calendar, with a confirmation',()=>{at(2026,11,25,12);const n0=st.appts.length;
    const a=run('Book a meeting with my advisor on Thursday at 2 PM','24010303').said,ts=new Date(2026,10,26,14,0).getTime(),ap=st.appts.find(x=>x.who==='24010303');
    return st.appts.length===n0+1&&ap.at===ts&&ap.with==='Ayaulym'&&!advFree('Ayaulym',ts)&&!advOpen('Ayaulym').includes(ts)&&has(a,'Booked: Thu, 26.11, 14:00 with Ayaulym')||a}),
- check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);const dana=st.appts.find(x=>x.who==='24010305'),off=run('Book an advisor meeting','24010302').said,acts=lastO.acts.map(x=>x[0]);
+ /* the demo appointments are dated from the real day; they are dated again from the test clock, so the check also passes on a Thursday */
+ check('US7 a slot taken by another student is not offered and, when asked for, gets "already taken" and the next open slot',()=>{at(2026,11,25,12);st.appts=st.appts.filter(x=>!x.seed).concat(seedAppts());const dana=st.appts.find(x=>x.who==='24010305'),off=run('Book an advisor meeting','24010302').said,acts=lastO.acts.map(x=>x[0]);
    const a=run('book my advisor on '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(dana.at).getDay()]+' at 10:30','24010302').said;
    return dana.with==='Ayaulym'&&!acts.includes(fmt(dana.at,'en'))&&!acts.includes(fmt(new Date(2026,10,26,14,0),'en'))&&(advSlots().includes(dana.at)?has(a,'is already taken by another student')&&has(a,'The next open slot'):true)||off+' || '+a}),
  check('US7 S2 two students choose the same advisor slot at nearly the same time: the second gets "no longer available" and the next open slot',()=>{at(2026,11,25,12);
@@ -916,6 +920,84 @@ document.getElementById('out').innerHTML=
   '<h2>Language of the question</h2>'+table(langres)+
   '<h2>QA scenarios from docs/SPRINTS.md</h2>'+table(QA);
 function rrex(a){return a.filter(x=>x.ok).length+' / '+a.length+' ('+pct(a)+'%)'}
+</script>
+<script>
+/* ---------- AI mode (Gemini): the hybrid scheme with a mocked fetch, no real server and no real key ---------- */
+(async()=>{
+const AIT=[],savedAi=localStorage.getItem('hd-ai'),realFetch=window.fetch;
+window.aiOn=aiOnReal;window.aiServed=()=>true;localStorage.removeItem('hd-ai');
+let calls=[];
+const reply=(status,obj)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+/* every call is recorded with its body and whether the polite "typing…" indicator was shown while waiting */
+const mock=fn=>{calls=[];window.fetch=async(url,opt)=>{const c={url,opt,body:JSON.parse(opt.body),raw:opt.body};calls.push(c);
+  await pause(80);const ty=document.querySelector('#log .ai-wait[role="status"][aria-live="polite"]');c.wait=!!ty&&!!ty.querySelector('.tl').textContent;
+  return fn(url,opt)}};
+async function ask(q,who){aiLast=null;const {r}=run(q,who),used=!!aiLast;if(aiLast)await aiLast;return{r,used,said:said.join(' | '),o:lastO}}
+async function acheck(name,fn){let got;try{got=await fn()}catch(e){got='ERROR '+e.message}AIT.push({q:name,exp:'true',got:String(got===true||got),said:'',ok:got===true})}
+const aiN=r=>(st.events||[]).filter(e=>e.k==='ai'&&e.r===r).length;
+const FB_EN=fill(T.en.fb,{c:SSC}),UNK='Can I study abroad for a semester?',UNK_KK='Шетелге бір семестрге оқуға бара аламын ба?';
+const titleOf=(id,L)=>kbData(st.kb.find(e=>e.id===id)).q[L][0];
+const NF_EN="I didn't find this in the knowledge base.";
+
+await acheck('AI 1 · questions nlu.js is sure about ("когда эдд дроп", "забыл пароль от портала", "Where is room F305?") never call /api/ask',async()=>{
+  mock(()=>reply(200,{answer:'x',sourceIds:['adddrop'],unknown:false}));
+  for(const q of ['когда эдд дроп','забыл пароль от портала','Where is room F305?']){const a=await ask(q);if(a.used||calls.length||a.o.ai)return q+' → AI called'}return true});
+await acheck('AI 2 · an unknown question → one POST /api/ask; the answer has the AI badge, “Source · …” from sourceIds and Helpful / Not helpful; “typing…” is shown politely while waiting',async()=>{
+  mock(()=>reply(200,{answer:'Exchange semesters are arranged through the Dean\'s Office.',sourceIds:['grant'],unknown:false}));
+  const n0=aiN('answer'),a=await ask(UNK),c=calls[0],h=bubbleHtml(a.o,'en');
+  return a.r.k==='fb'&&a.used&&calls.length===1&&c.url==='/api/ask'&&c.opt.method==='POST'&&/json/.test(c.opt.headers['Content-Type'])&&c.wait&&
+    a.o.ai===true&&a.o.fb===true&&a.o.text==='Exchange semesters are arranged through the Dean\'s Office.'&&a.o.src.includes(titleOf('grant','en'))&&
+    /class="aib"/.test(h)&&/data-l="Source"/.test(h)&&aiN('answer')===n0+1&&!document.querySelector('#log .ai-wait')||JSON.stringify({k:a.r.k,url:c&&c.url,h,ev:aiN('answer')-n0,left:!!document.querySelector('#log .ai-wait'),role:U.role})});
+await acheck('AI 2b · a reply citing an entry that was not sent, or an empty answer, or no sources, counts as unknown',async()=>{
+  for(const r of [{answer:'Yes.',sourceIds:['grant','made-up'],unknown:false},{answer:'Yes.',sourceIds:['made-up'],unknown:false},{answer:'  ',sourceIds:['grant'],unknown:false},{answer:'Yes.',sourceIds:[],unknown:false}]){
+    mock(()=>reply(200,r));const a=await ask(UNK);if(a.o.ai||!a.said.includes(NF_EN))return JSON.stringify(r)+' → '+a.said}return true});
+await acheck('AI 3 · unknown → “I didn\'t find this in the knowledge base” with Create a ticket and Talk to staff',async()=>{
+  mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));const n0=aiN('unknown'),a=await ask(UNK),acts=a.o.acts.map(x=>x[0]);
+  return a.said.includes(NF_EN)&&acts.join()===[T.en.mkT,T.en.talk].join()&&!a.o.ai&&a.o.fb&&aiN('unknown')===n0+1||a.said+' | '+acts});
+await acheck('AI 4 · 503, 404 (no functions), 501 (python -m http.server), a network error and a timeout → the usual answer with a ticket, no AI badge',async()=>{
+  const n0=aiN('fallback'),out=[];
+  for(const [name,fn] of [['503',()=>reply(503,{error:'ai_unavailable'})],['404',()=>new Response('Not found',{status:404})],['501',()=>new Response('',{status:501})],
+    ['network',()=>Promise.reject(new TypeError('Failed to fetch'))],
+    ['timeout',(u,o)=>new Promise((_,rej)=>{if(o.signal.aborted)rej(new DOMException('Aborted','AbortError'));o.signal.addEventListener('abort',()=>rej(new DOMException('Aborted','AbortError')))})]]){
+    const t0=AI_TIMEOUT;if(name==='timeout')AI_TIMEOUT=150;mock(fn);const a=await ask(UNK);AI_TIMEOUT=t0;
+    if(!(calls.length===1&&a.said.includes(FB_EN)&&a.o.acts.map(x=>x[0]).includes(T.en.mkT)&&!a.o.ai))out.push(name+': '+a.said)}
+  return !out.length&&aiN('fallback')===n0+5&&AI_TIMEOUT===8000||out.join(' || ')+' | timeout='+AI_TIMEOUT});
+await acheck('AI 4b · opened as a file (file://): no request at all, the usual answer',async()=>{
+  window.aiServed=()=>false;mock(()=>reply(200,{answer:'x',sourceIds:['grant'],unknown:false}));const a=await ask(UNK);window.aiServed=()=>true;
+  return !calls.length&&!a.used&&a.said.includes(FB_EN)||a.said});
+await acheck('AI 5 · personal questions ("какой у меня баланс", "менің бағаларым", "what is my GPA") are answered from the site\'s data and never reach the AI',async()=>{
+  mock(()=>reply(200,{answer:'x',sourceIds:['grant'],unknown:false}));
+  for(const q of ['какой у меня баланс','менің бағаларым','what is my GPA']){const a=await ask(q,'24010301');if(a.used||calls.length||a.r.k==='fb')return q+' → '+a.r.k+(calls.length?' (sent to AI)':'')}
+  return aiPlan('покажи мой баланс пожалуйста','ru')===null&&aiPlan('менің бағаларым қандай','kk')===null||'aiPlan let a personal question through'});
+await acheck('AI 6 · the request has only question, lang and 1–5 entries (id, title, text, source): no name, ID, history; own name / ID / e-mail in the question are removed; question cut to 500',async()=>{
+  const A=ACCOUNTS['24010302'];mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));
+  await ask('какой у меня баланс');await ask('когда эдд дроп');
+  await ask('I am '+A.name+', ID '+A.login+', mail me at '+A.login+'@university.demo. '+UNK);const b=calls[0].body,raw=calls[0].raw;
+  await ask(UNK+' '+'x'.repeat(800));const b2=calls[calls.length-1].body;
+  const keysOk=Object.keys(b).sort().join()==='lang,question,records'&&b.records.every(r=>Object.keys(r).sort().join()==='id,source,text,title');
+  return keysOk&&b.records.length>=1&&b.records.length<=5&&!raw.includes(A.name)&&!raw.includes(A.login)&&!raw.includes('баланс')&&!raw.includes('эдд дроп')&&
+    !/450 000|10229/.test(raw)&&b.question.includes('study abroad')&&b2.question.length===500||JSON.stringify({keysOk,n:b.records.length,name:raw.includes(A.name),login:raw.includes(A.login),bal:raw.includes('баланс'),edd:raw.includes('эдд дроп'),num:/450 000|10229/.test(raw),len:b2.question.length})});
+await acheck('AI 7 · AI mode off (staff switch, saved in this browser) → /api/ask is not called; the default is on',async()=>{
+  localStorage.removeItem('hd-ai');const def=aiOn();aiSet(false);mock(()=>reply(200,{answer:'x',sourceIds:['grant'],unknown:false}));
+  const a=await ask(UNK),off=localStorage.getItem('hd-ai')==='0'&&!aiOn();aiSet(true);
+  return def&&off&&!calls.length&&!a.used&&a.said.includes(FB_EN)&&aiOn()||a.said});
+await acheck('AI 8 · a Kazakh question is sent with lang "kk"; the Kazakh answer and the Kazakh source are shown; unknown is in Kazakh too',async()=>{
+  const ans='Шетелде оқу мәселесі бойынша Деканатқа хабарласыңыз.';
+  mock(()=>reply(200,{answer:ans,sourceIds:[calls[0].body.records[0].id],unknown:false}));const a=await ask(UNK_KK),b=calls[0].body,h=bubbleHtml(a.o,'kk');
+  mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));const u=await ask(UNK_KK);
+  return b.lang==='kk'&&a.o.ai&&a.o.text===ans&&a.o.src.includes(b.records[0].title)&&b.records[0].title===titleOf(b.records[0].id,'kk')&&/data-l="Дереккөз"/.test(h)&&
+    u.said.includes('Мен мұны білім базасынан таппадым.')&&u.o.acts.map(x=>x[0]).join()===[T.kk.mkT,T.kk.talk].join()||a.said+' || '+u.said});
+await acheck('AI 9 · Analytics counts AI answers, unknown and fallbacks; every new text exists in EN, KK and RU',async()=>{
+  const keys=['ai.badge','ai.unknown','i.ai','an.ai.title','an.ai.sw','an.ai.hint','an.ai.ans','an.ai.ans.s','an.ai.unk','an.ai.unk.s','an.ai.fb','an.ai.fb.s','ab.ai.t','ab.ai'];
+  const miss=keys.filter(k=>!(D[k]&&D[k].length===3&&D[k].every(x=>x&&x.trim())));
+  return !miss.length&&aiN('answer')>=1&&aiN('unknown')>=1&&aiN('fallback')>=5||'missing: '+miss.join()});
+
+window.fetch=realFetch;window.aiOn=()=>false;savedAi==null?localStorage.removeItem('hd-ai'):localStorage.setItem('hd-ai',savedAi);
+document.getElementById('sum').textContent+=' · AI mode (mocked): '+rrex(AIT);
+document.getElementById('out').insertAdjacentHTML('beforeend','<h2>AI mode (Gemini): hybrid answers with a mocked /api/ask</h2>'+table(AIT));
+document.body.dataset.aiDone='1';
+})();
 </script>
 </body>
 </html>

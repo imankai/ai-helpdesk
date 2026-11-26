@@ -832,3 +832,9 @@ html.a11y-contrast .mdpol,html.a11y-contrast .mddel{border:1px solid var(--ink)}
 /* ---------- US7: advisor calendar ---------- */
 #ac tr.taken td{background:var(--surface2)}
 #ac td small{color:var(--muted)}
+
+/* ---------- AI mode (Gemini): badge on AI answers, staff switch in Analytics ---------- */
+.aib{display:inline-block;vertical-align:1px;margin-right:6px;font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1;padding:3px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.aisw{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
+.aisw .mi{border:1px solid var(--line);font-weight:600;padding:8px 12px}
+.aisw .hint{margin:0;flex:1 1 260px}

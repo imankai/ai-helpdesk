@@ -20,3 +20,8 @@ Desktop.ini
 
 # Logs
 *.log
+
+# Local secrets and Netlify CLI
+.env
+.env.*
+.netlify/

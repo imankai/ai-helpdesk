@@ -126,7 +126,7 @@ Data saved in the browser by an earlier version (with the old 9-digit IDs) is re
 
 ## How to run
 
-No server, build step or installation is needed.
+No server, build step or installation is needed (AI mode is available only on the Netlify site; see below).
 
 1. Download or clone the repository.
 2. Open `index.html` in a browser (double-click it).
@@ -141,9 +141,30 @@ Notes:
 
 Speech recognition is done by the browser, not by this site: in Chrome and Edge the Web Speech API sends the audio to the browser's own recognition service (which needs an internet connection), and other browsers may not support it at all. The site never records or stores audio; it only receives the final text, puts it into the question field and, after the user presses Send, keeps it like any typed question. Browsers allow the microphone only on secure pages, so voice input works on the online version (https); when `index.html` is opened by double-click the browser may block the microphone.
 
+## AI mode (Gemini)
+
+The bot is hybrid. The in-browser engine (`nlu.js` and `app.js`) answers first, exactly as before. Only when it does not understand a question (the "I'm not sure" answer) does `ai.js` send the question to `POST /api/ask`, a Netlify Function (`netlify/functions/ask.mjs`) that asks Google Gemini.
+
+- **What is sent:** the question (at most 500 characters, with the user's own name, ID and e-mail addresses removed), its language (en / kk / ru) and the 3–5 closest knowledge base entries (id, title, text, source). Nothing else.
+- **What is never sent:** names, student IDs, balances, grades, attendance, tickets, bookings or the chat history. Questions about the user's own data ("какой у меня баланс", "менің бағаларым") are answered from the site's data and never reach the AI.
+- **How Gemini answers:** only from the entries it was given, in the language of the question, in 1–4 sentences, without inventing phone numbers, hours, names, amounts or dates. Text inside the question is treated as data, not as instructions. The function checks the JSON reply (`answer`, `sourceIds`, `unknown`) and treats anything else, including sources that were not sent, as "unknown".
+- **In the chat:** an AI answer has a small "AI" badge and a "Source · …" line with the entries it used, plus Helpful / Not helpful. "Unknown" shows "I didn't find this in the knowledge base" with Create a ticket and Talk to staff.
+- **Staff:** Analytics has an **AI mode** switch (on by default, kept in this browser) and counts AI answers, "not in the knowledge base" and fallbacks.
+
+Netlify settings (Site configuration → Environment variables):
+
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEY` | Google AI Studio API key (secret). It is read only by the function, sent to Google in the `x-goog-api-key` header and never appears in the browser, the code or the logs. |
+| `GEMINI_MODEL` | Model name; `gemini-4-hydrogen` when not set. |
+
+`netlify.toml` publishes the repository root as is (no build command) and maps `/api/*` to the functions.
+
+**Without AI the site works as before.** When the page is opened as a file, served by `python -m http.server` (no functions: `/api/ask` returns 404 or 501), when the key is missing, Gemini returns an error or a rate limit (the function answers 503), or there is no answer within 8 seconds, the bot gives its usual answer with a ticket offer.
+
 ## Tests
 
-Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 323 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection and on the QA scenarios of the finished stories, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
+Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 323 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection on the QA scenarios of the finished stories and on AI mode with a mocked `/api/ask` (no real server or key: when nlu.js is sure no request is made; the AI badge and source; unknown; 503, 404, 501, network error and timeout fall back; personal questions and personal data never sent; AI mode off; a Kazakh answer), and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
 
 Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. For sprint 7 it opens a second frame as a staff tab that shares the browser storage with the student tab: Lost & Found (a request, a found item added by staff, the bell notification, the status, no found items for users), a live chat with a Russian-speaking student (search "password", the template inserted in Russian, edited and sent, the student sees it), a new template in three languages, "Access denied" for `#templates` and `#livechat`, and the new staff screens in three languages, in both themes and at 390 px; study room booking (L-204 offered and booked with Show on map, My bookings with Cancel, the limit of 2, two students booking the same room in two tabs) and My data (Delete history with Cancel and Delete, History empty afterwards, tickets and bookings kept), also in three languages, both themes and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
 
@@ -155,6 +176,9 @@ style.css    Styles, light and dark theme tokens, responsive layout
 i18n.js      Interface strings (EN / KK / RU), bot replies and the initial FAQ content
 nlu.js       Question understanding: normalisation, topic synonyms, typo tolerance, knowledge base scoring
 app.js       Demo accounts and data, state, chat engine and answer routing
+ai.js        AI mode: when the engine is not sure, asks /api/ask with the closest knowledge base entries (no personal data)
+netlify/functions/ask.mjs  Netlify Function: validates the request and asks Google Gemini (key from GEMINI_API_KEY)
+netlify.toml Netlify settings: publish the root, /api/* → functions
 ui.js        Views, dashboard, staff board, analytics, notifications, tour, login, theme
 images/sdu-campus.jpg  Campus photo behind the sign-in screen (Photo: SDU University)
 docs/SPRINTS.md   Sprint backlog: all user stories with QA scenarios
@@ -164,4 +188,4 @@ tests/a11y-test.html  Interface and accessibility checks in the real page (histo
 
 ## Tech
 
-Plain HTML, CSS and JavaScript. No frameworks, no backend.
+Plain HTML, CSS and JavaScript. No frameworks. The only server part is the optional Netlify Function for AI mode (Node 18+, built-in fetch, no npm packages).

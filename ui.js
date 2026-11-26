@@ -385,6 +385,10 @@ function renderAnalytics(){
       kpi(tr('an.rating'),rated.length?avg+' ★':'—',rated.length?tr('an.rating.s',{n:rated.length}):tr('an.nodata'))+
       kpi(tr('an.helpful'),up+dn?Math.round(100*up/(up+dn))+'%':'—',up+dn?tr('an.helpful.s',{u:up,n:up+dn}):tr('an.nodata'))+
       kpi(tr('an.overdue'),over,tr('an.overdue.now'),over?'alert':'ok')+'</div>'+
+    /* AI mode (ai.js): the switch and how often the AI answered, found nothing or was unavailable */
+    '<section class="blk" id="an-ai"><h3 class="sect">'+tr('an.ai.title')+'</h3>'+
+      '<div class="aisw"><p class="hint">'+tr('an.ai.hint')+'</p><button type="button" class="mi axm" id="ai-sw" aria-pressed="'+aiOn()+'"><span>'+tr('an.ai.sw')+'</span><span class="tgl" aria-hidden="true"></span></button></div>'+
+      '<div class="stats">'+[['answer','an.ai.ans'],['unknown','an.ai.unk'],['fallback','an.ai.fb']].map(([r,k])=>kpi(tr(k),ev.filter(e=>e.k==='ai'&&e.r===r).length,tr(k+'.s'))).join('')+'</div></section>'+
     '<section class="blk"><h3 class="sect">'+tr('an.top')+'</h3>'+(top.length?bars(top.map(([i,n])=>[qLabel(i),n]),'o'):none)+'</section>'+
     '<section class="blk"><h3 class="sect">'+tr('an.un.title')+'</h3><p class="hint">'+tr('an.un.hint')+'</p>'+(anItems.length?anItems.map((x,i)=>
       '<div class="unq"><div><b>'+esc(x.t)+'</b><span class="chips">'+(x.un?'<span class="chip warn">'+tr('an.un.un',{n:x.un})+'</span>':'')+(x.nh?'<span class="chip">'+tr('an.un.nh',{n:x.nh})+'</span>':'')+'<small>'+dt(x.at)+'</small></span></div>'+
@@ -398,6 +402,7 @@ function renderAnalytics(){
       (t.rating.comment?'<p>'+esc(t.rating.comment)+'</p>':'')+'</div>').join(''):none)+'</section>';
 }
 $('an').onclick=e=>{const p=e.target.closest('[data-per]');if(p){anPer=p.dataset.per;return renderAnalytics()}
+  const sw=e.target.closest('#ai-sw');if(sw){aiSet(!aiOn());sw.setAttribute('aria-pressed',String(aiOn()));return}
   const c=e.target.closest('[data-newq]');if(c){const t=anItems[+c.dataset.newq].t;show('kb');kbOpen(null,t)}};
 
 /* ---------- staff: knowledge base (US16) ---------- */
@@ -934,6 +939,7 @@ const owner=s=>s.o?avatar(s.o)+' '+esc(s.o):'';
 
 function overview(){
   return '<p class="lead">'+tr('ab.lead')+'</p><p>'+tr('ab.p2')+'</p>'+
+    '<h3>'+tr('ab.ai.t')+'</h3><p>'+tr('ab.ai')+'</p>'+
     '<h3>'+tr('ab.team')+'</h3><div class="tw"><table><tbody>'+TEAM.map(([id,r])=>{const a=ACCOUNTS[id];
       return '<tr><td>'+avatar(a.name)+' <b>'+esc(a.name)+'</b></td><td>'+tr(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+
     '<h3>'+tr('ab.stories')+'</h3><div class="tw"><table><thead><tr><th>ID</th><th>'+tr('th.story')+'</th><th>'+tr('th.sprint')+'</th><th>'+tr('th.owner')+'</th><th>'+tr('th.pts')+'</th><th>'+tr('th.status')+'</th></tr></thead><tbody>'+

@@ -108,6 +108,8 @@ const convsOf=(uid,s0)=>{const s=s0||st;return((s.convs=s.convs||{})[uid]=s.conv
 function rowText(h){const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('.av').forEach(x=>x.remove());return d.textContent.replace(/\s+/g,' ').trim()}
 /* the bubble of a bot message; botNow and the demo conversations use the same markup */
 function bubbleHtml(o,L){let h='';
+  /* AI mode (ai.js): a small "AI" badge on answers written by Gemini from the knowledge base */
+  if(o.ai)h+='<span class="aib" title="'+esc(trL('ai.badge',L))+'"><span aria-hidden="true">AI</span><span class="sr-only">'+esc(trL('ai.badge',L))+'</span></span>';
   if(o.title)h+='<b class="t">'+esc(o.title)+'</b>';
   if(o.text)h+=esc(o.text);
   if(o.html)h+=o.html;
@@ -707,6 +709,8 @@ function respond(r,L,t){
   if(r.k==='guest'){logQ(r.i);return guestOnly(L)}
   if(r.k==='dym'){logQ('dym');
     return bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}
+  /* not understood: AI mode (ai.js) may answer from the closest knowledge base entries; otherwise, or on any error, the usual reply */
+  if(typeof aiAnswer==='function'&&aiAnswer(t,L))return;
   logQ('fb',t);H.fb(L)}
 /* intents that use a student's own data; a visitor is asked to sign in instead */
 /* US5: one course by its code: prerequisites, holds and seats; the office that clears a hold */

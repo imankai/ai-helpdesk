@@ -1126,7 +1126,22 @@ const D={
  'md.delno':["Cancel","Болдырмау","Отмена"],
  'md.deleted':["Deleted: {n} conversations and {r} answer ratings. Tickets, requests and bookings are kept.","Жойылды: {n} сөйлесу және {r} жауап бағасы. Өтінімдер мен брондар сақталды.","Удалено: разговоров — {n}, оценок ответов — {r}. Заявки и брони сохранены."],
  'md.nothing':["You have no saved conversations.","Сақталған сөйлесулеріңіз жоқ.","Сохранённых разговоров нет."],
- 'i.mydata':["My data and privacy","Менің деректерім және құпиялылық","Мои данные и приватность"]
+ 'i.mydata':["My data and privacy","Менің деректерім және құпиялылық","Мои данные и приватность"],
+ /* AI mode (Gemini, ai.js) */
+ 'ai.badge':["Answer written by AI from the knowledge base","Жауапты ЖИ білім базасы бойынша жазды","Ответ составлен ИИ по базе знаний"],
+ 'ai.unknown':["I didn't find this in the knowledge base.","Мен мұны білім базасынан таппадым.","Я не нашёл это в базе знаний."],
+ 'i.ai':["Answered by AI","ЖИ жауап берді","Ответил ИИ"],
+ 'an.ai.title':["AI mode (Gemini)","ЖИ режимі (Gemini)","Режим ИИ (Gemini)"],
+ 'an.ai.sw':["AI mode","ЖИ режимі","Режим ИИ"],
+ 'an.ai.hint':["When the bot is not sure, it asks Gemini with the closest knowledge base entries only. Personal data is never sent. The setting is kept in this browser.","Бот сенімді болмаса, Gemini-ден тек ең жақын білім базасы жазбаларымен сұрайды. Жеке деректер жіберілмейді. Баптау осы браузерде сақталады.","Если бот не уверен, он спрашивает Gemini, передавая только ближайшие записи базы знаний. Личные данные не отправляются. Настройка хранится в этом браузере."],
+ 'an.ai.ans':["AI answers","ЖИ жауаптары","Ответы ИИ"],
+ 'an.ai.ans.s':["from the knowledge base, with a source","білім базасынан, дереккөзімен","по базе знаний, с источником"],
+ 'an.ai.unk':["Not in the knowledge base","Білім базасында жоқ","Нет в базе знаний"],
+ 'an.ai.unk.s':["AI found no answer: ticket offered","ЖИ жауап таппады: өтінім ұсынылды","ИИ не нашёл ответ: предложен тикет"],
+ 'an.ai.fb':["Fallback without AI","ЖИ-сіз жауап","Ответ без ИИ"],
+ 'an.ai.fb.s':["error, timeout or no server","қате, күту уақыты бітті немесе сервер жоқ","ошибка, таймаут или нет сервера"],
+ 'ab.ai.t':["AI answers (Gemini)","ЖИ жауаптары (Gemini)","Ответы ИИ (Gemini)"],
+ 'ab.ai':["When the bot does not understand a question, the online site can ask Google Gemini through a Netlify Function. Gemini sees only the question and 3–5 closest knowledge base entries, never names, IDs, balances, grades, tickets or chat history, and must answer only from those entries. Such answers are marked “AI” and show their source. Without the server (opened as a file or on a local server) the bot answers as before.","Бот сұрақты түсінбесе, онлайн-сайт Netlify Function арқылы Google Gemini-ден сұрай алады. Gemini тек сұрақты және ең жақын 3–5 білім базасы жазбасын көреді — аты-жөн, ID, қалдық, баға, өтінім мен чат тарихы ешқашан жіберілмейді — және тек сол жазбалар бойынша жауап беруі тиіс. Мұндай жауаптар «AI» белгісімен және дереккөзімен көрсетіледі. Серверсіз (файл ретінде немесе жергілікті серверде) бот бұрынғыдай жауап береді.","Если бот не понял вопрос, онлайн-сайт может спросить Google Gemini через Netlify Function. Gemini видит только вопрос и 3–5 ближайших записей базы знаний — никогда имя, ID, баланс, оценки, заявки или историю чата — и обязан отвечать только по этим записям. Такие ответы помечены «AI» и показывают источник. Без сервера (открыт как файл или на локальном сервере) бот отвечает как раньше."]
 };
 let ui='en';
 try{const s=localStorage.getItem('hd-ui');if(LANGS.includes(s))ui=s}catch(e){}
