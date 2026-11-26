@@ -693,8 +693,13 @@ function route(t){
 const forEntry=e=>e.intent&&PERSONAL.includes(e.intent)&&U.role==='student'?{k:'h',i:e.intent}:{k:'kb',e};
 function answer(t){
   const L=detect(t); lastLang=L; curQ=t;
-  if(mode==='desc'){pendingDesc=t;mode=null;return later(()=>askOffice(L))}
-  if(mode==='hdesc'){mode=null;return later(()=>housingCard({desc:t,type:hType(t)||'other'},L))}
+  /* a ticket description leaves the step only for a clear new question; not in the IT self-help ticket, whose description repeats the IT problem */
+  if(mode==='desc'){const nq=!presetSteps&&stepNew(t,false,true,r=>r.k==='h'&&['ticket','human'].includes(r.i));mode=null;
+    if(nq){presetOffice=null;const ep=chatEpoch;return later(()=>{if(ep===chatEpoch)respond(nq,L,t)})}
+    pendingDesc=t;return later(()=>askOffice(L))}
+  if(mode==='hdesc'){const nq=stepNew(t,false,true,r=>(r.k==='h'&&['housing','hstatus','ticket'].includes(r.i))||(r.k==='kb'&&r.e.id==='housing'));mode=null;
+    if(nq){const ep=chatEpoch;return later(()=>{if(ep===chatEpoch)respond(nq,L,t)})}
+    return later(()=>housingCard({desc:t,type:hType(t)||'other'},L))}
   if(mode&&mode.startsWith('lf:'))return later(()=>lfReply(t,L));
   if(mode==='rb:when')return later(()=>rbReply(t,L));                   /* study room booking: the missing day or time */      /* Lost & Found: the missing item, place, date or email */
   if(mode==='live'&&liveSend(t,L))return;                                /* live chat: the message goes to the staff member, not to the bot */
@@ -707,11 +712,11 @@ function respond(r,L,t){
   if(r.k==='kb'){logQ(r.e.intent||'kb:'+r.e.id);return kbAnswer(r.e,L)}
   if(r.k==='h'){logQ(r.i);return U.role==='guest'&&PERSONAL.includes(r.i)?guestOnly(L):H[r.i](L)}
   if(r.k==='guest'){logQ(r.i);return guestOnly(L)}
-  if(r.k==='dym'){logQ('dym');
-    return bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}
-  /* not understood: AI mode (ai.js) may answer from the closest knowledge base entries; otherwise, or on any error, the usual reply */
-  if(typeof aiAnswer==='function'&&aiAnswer(t,L))return;
-  logQ('fb',t);H.fb(L)}
+  /* low confidence ("Did you mean…") or not understood: AI mode (ai.js) may answer from the knowledge base; without it, on an error or
+     when the AI finds nothing, the usual reply */
+  const dym=r.k==='dym',fallback=dym?()=>{logQ('dym');bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}:()=>{logQ('fb',t);H.fb(L)};
+  if(typeof aiAnswer==='function')return aiAnswer(t,L,fallback,dym?'dym':'fb');
+  fallback()}
 /* intents that use a student's own data; a visitor is asked to sign in instead */
 /* US5: one course by its code: prerequisites, holds and seats; the office that clears a hold */
 const courseDone=(A,c)=>DONE_BASE.includes(c)||A.courses.some(x=>x.c===c&&x.g&&!/^F/.test(x.g));
@@ -938,6 +943,11 @@ const H={
    acts:[[trL('ax.large',L),()=>setA11y('large')],[trL('ax.contrast',L),()=>setA11y('contrast')]]},L),
  sched:L=>schedAnswer(L),
  exams:L=>examAnswer(L),
+ /* taking an exam later or retaking it: the rules (a valid reason with a document), the Dean's Office decides, the Registrar publishes the date.
+    Fictional demo rules; no deadlines or fees are given */
+ examre:L=>{const d=OFFICE_INFO.deans,r=OFFICE_INFO.registrar;
+   bot({title:trL('xr.title',L),ol:[trL('xr.s1',L),trL('xr.s2',L,{r:d.room}),trL('xr.s3',L,{r:r.room})],after:trL('xr.after',L),src:d.name+' · '+r.name,
+     acts:[[T[L].mkT,()=>startTicket(L,'Registrar')],[trL('xr.map',L,{r:d.room}),()=>openMap(d.room)]],fb:true},L)},
  docreq:L=>drStart(L,curQ),
  docstatus:L=>drStatusAnswer(L),
  ticket:L=>startTicket(L),
@@ -1257,6 +1267,8 @@ function lfRoute(t,q){
   if(LF_STATUS.test(t)||q.tags.has('lfstatus'))return 'lfstatus';
   if(LF_FOUND.test(t))return 'found';
   if(!item&&LF_INFO.test(t))return 'lfinfo';                                  /* "where is lost and found?" */
+  /* a lost student ID card: first how to get a new one, then a Lost & Found request (a passport or another document is a request at once) */
+  if((LF_LOST.test(t)||(item&&q.tags.has('lostfound')))&&item==='idcard')return 'idcard';
   if(LF_LOST.test(t)||(item&&q.tags.has('lostfound')))return 'lost';     /* "патерял телефон": a typo of the verb, with an item */
   return LF_INFO.test(t)?'lfinfo':null}
 function lfDate(t){const d0=today0();let d=null;const m=LF_DMY.exec(t);
@@ -1306,18 +1318,29 @@ function lfNext(L){const d=lfDraft,src=trL('lf.src',L),bad=d.bad;d.bad=null;
   if(U.role==='guest'&&!d.mail){mode='lf:mail';return bot({text:trL(bad==='mail'?'lf.badMail':'lf.askMail',L),src,acts:[lfStop(L)]},L)}
   mode=null;lfCreate(L)}
 function lfSet(o,L){if(!lfDraft)return;Object.assign(lfDraft,o);lfNext(L)}
-const LF_Q=/\?$|^(where|what|how|when|who|which|can|is|are|do|does|где|как|когда|что|кто|какой|какая|можно|қайда|қалай|қашан|кім|қандай)(\s|$)/i;   /* a new question, not an answer */
 const LF_CANCEL=/^(cancel|stop|отмена|отменить|стоп|не надо|болдырмау|тоқтат)/i,MAIL_ANY=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* step-by-step scenarios (Lost & Found, study room booking, ticket and housing descriptions) wait for an answer. A message that looks like
+   a new question leaves the scenario and is answered instead: it ends with "?", starts with a question word or ends with a Kazakh
+   question particle, or nlu.js routes it confidently to another topic. "Есть ли дресс-код?" while the bot waits for a place is a question.
+   got: the message already gives the field the step asks for (then it is an answer); free: a free-text description, which leaves the
+   scenario only as a clear question with a confident answer; own(r): routes that belong to the scenario itself */
+const NEWQ=/\?\s*$|^(where|what|how|when|who|which|why|can|could|is|are|do|does|will|should|есть ли|где|как|когда|что|кто|какой|какая|какое|какие|почему|зачем|можно|сколько|нужно ли|қайда|қалай|қашан|кім|қандай|неге|қанша)(\s|$)|(^|\s)(ма|ме|ба|бе|па|пе)\s*$/i;
+function stepNew(t,got,free,own){if(got)return null;
+  const r=route(t),sure=r.k!=='fb'&&r.k!=='dym';if(own&&own(r))return null;
+  /* without a question mark or word, another topic needs a topic word of nlu.js ("забыл пароль"); a campus answer or a loose match with
+     an entry is not enough: "somewhere near the stairs" answers "where did you lose it?" */
+  const q=NEWQ.test(t.trim());return(free?q&&sure:q||(sure&&r.k!=='campus'&&nluAnalyze(t).tags.size>0))?r:null}
 /* the answer to a question of the bot: it may also bring other fields ("in the canteen yesterday") */
+const LF_OWN=r=>r.k==='h'&&['lost','found','lfstatus','lfinfo','idcard'].includes(r.i);
 function lfReply(t,L){const step=mode.slice(3),d=lfDraft;mode=null;
+  if(LF_CANCEL.test(t.trim())){lfDraft=null;lfAsk=null;return bot({text:trL('lf.cancelled',L)},L)}
+  /* another question instead of the missing field ("Есть ли дресс-код?" while the bot waits for the place): drop the draft and answer it */
+  const p=step==='mail'||step==='gmail'?null:lfParse(t);
+  const got=step==='mail'||step==='gmail'?MAIL_ANY.test(t.trim()):step==='what'?p.type:step==='place'?p.place:p.date||p.future;
+  const nq=stepNew(t,got,false,LF_OWN);if(nq){lfDraft=null;lfAsk=null;return respond(nq,L,t)}
   if(step==='gmail')return lfGuestMail(t,L);
   if(!d)return;
-  if(LF_CANCEL.test(t.trim())){lfDraft=null;return bot({text:trL('lf.cancelled',L)},L)}
   if(step==='mail'){const m=t.trim();if(MAIL_ANY.test(m))d.mail=m.toLowerCase();else d.bad='mail';return lfNext(L)}
-  const p=lfParse(t);
-  /* another question instead of the missing field ("where is the library?" while the bot waits for the date): drop the draft and answer it */
-  const got=step==='what'?p.type:step==='place'?p.place:p.date||p.future;
-  if(!got&&LF_Q.test(t.trim())){const r=route(t);if(r.k!=='fb'&&r.k!=='dym'&&!(r.k==='h'&&['lost','found','lfstatus','lfinfo'].includes(r.i))){lfDraft=null;return respond(r,L,t)}}
   if(p.type)d.type=p.type;else if(step==='what'&&!d.type)d.what=t.trim().slice(0,60);
   if(p.color&&!d.color)d.color=p.color;
   if(p.place)d.place=p.place;else if(step==='place'){d.bad='place';d.badQ=t.trim().slice(0,40)}
@@ -1345,6 +1368,10 @@ function lfGuestMail(t,L){const r=st.lf.reqs.find(x=>x.n===lfAsk&&x.uid==null);l
   bot({text:trL('lf.gbad',L,{n:'LF-'+(r?r.n:'')}),src:trL('lf.src',L)},L)}
 Object.assign(H,{
   lost:L=>lfStart(L,curQ),
+  /* lost student ID card: check Lost & Found, then a new card at Student Affairs (what to bring); fictional, no fees or deadlines */
+  idcard:L=>{const of=OFFICE_INFO.affairs,q=curQ;
+    bot({title:trL('id.title',L),ol:[trL('id.s1',L),trL('id.s2',L,{r:of.room}),trL('id.s3',L)],list:officeRows(of,L),after:officeState(of,L).text,src:of.name+' · '+trL('lf.src',L),
+      acts:[[trL('lf.report',L),()=>lfStart(L,q)],[trL('cm.map',L),()=>openMap(of.room)]],fb:true},L)},
   found:L=>{const of=OFFICE_INFO.security;bot({text:trL('lf.found',L),list:officeRows(of,L),after:trL('lf.foundDoc',L)+' '+officeState(of,L).text,src:trL('lf.src',L),
     acts:[[trL('cm.map',L),()=>openMap('security')]],fb:true},L)},
   lfinfo:L=>{const of=OFFICE_INFO.security;bot({title:trL('sv.security',L),text:trL('lf.info',L),list:officeRows(of,L),after:officeState(of,L).text,src:trL('lf.src',L),
@@ -1499,7 +1526,7 @@ function rbCancel(id){stFresh();const b=(st.rooms||[]).find(x=>x.id===id&&x.uid=
 function rbReply(t,L){mode=null;const d=rbDraft;if(!d)return;
   if(LF_CANCEL.test(t.trim())){rbDraft=null;return bot({text:trL('rb.cancelled',L)},L)}
   const p=rbParse(t);
-  if(!p.date&&p.from==null&&LF_Q.test(t.trim())){const r=route(t);if(r.k!=='fb'&&r.k!=='dym'&&!(r.k==='h'&&r.i==='book')){rbDraft=null;return respond(r,L,t)}}
+  {const nq=stepNew(t,!!(p.date||p.from!=null||p.n),false,r=>r.k==='h'&&['book','mybook'].includes(r.i));if(nq){rbDraft=null;return respond(nq,L,t)}}
   if(!p.date&&p.from==null&&!p.n)d.bad=true;
   ['date','n','room','dur'].forEach(k=>{if(p[k]!=null)d[k]=p[k]});if(p.from!=null){d.from=p.from;d.to=p.to}
   rbNext(L)}

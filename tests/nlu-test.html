@@ -315,7 +315,7 @@ const CASES=[
  ['lost my keys near the library','lost'],
  ['I left my umbrella in block F','lost'],
  ['my laptop is missing','lost'],
- ['I lost my student ID','lost'],
+ ['I lost my student ID','idcard'],
  ["I found someone's phone",'found'],
  ['I found a wallet in the canteen','found'],
  ['where is lost and found?','lfinfo'],
@@ -742,7 +742,8 @@ const QA=[
    const z=st.lf.reqs.find(x=>x.n===1001),nt=st.notes.filter(x=>x.uid==='24010304'&&x.type==='lf'&&x.n===1001);
    const outs2=[],ask=(q,w)=>{const a=run(q,w).said;outs2.push(a);return a};
    const others=[ask('show found items','24010301'),ask('покажи найденные вещи','24010303'),ask('what was found in the library?','24010302'),ask('status of LF-1001','24010301'),ask('status of LF-1001','visitor'),ask('жоғалған заттар бюросы қайда?','24010302')];
-   const own1=ask('status of my request LF-1001','24010304'),lost2=ask('I lost my student ID in the library today','24010302');
+   const own1=ask('status of my request LF-1001','24010304'),lost2=(()=>{const a=ask('I lost my student ID in the library today','24010302');if(!has(a,'Student Affairs'))return 'no Student Affairs steps: '+a;
+     said=[];lastO.acts.find(x=>x[0]===trL('lf.report','en'))[1]();const b=said.join(' | ');outs2.push(b);return a+' | '+b})();
    const all=outs2.join(' ')+' '+JSON.stringify(st.notes.map(n=>(n.type==='lf'?trL(n.doc?'n.lfdoc':'n.lf','en',{n:'LF-'+n.n}):'')));
    return i.cat==='doc'&&own.includes(z)&&nt.length===1&&nt[0].doc&&!/Aruzhan|24010377|Student ID card —|Blue umbrella|Grey hoodie|Black backpack/.test(all)&&
      has(others[3],'not among your')&&has(own1,'A matching document may have been found — come to the Security Office with your ID')&&has(lost2,'matching document may have been found')&&!has(own1,'similar item')||all.slice(0,600)}),
@@ -894,6 +895,43 @@ const QA=[
    return has(a,'DR-1002 · Transcript copy: In progress, ready on')&&has(b,'DR-1001 is not among your document requests')&&ok1&&ok2&&!setDocStatus(d.n,'ready')&&nt.length===2&&nt[1].type==='doc'&&nt[1].s==='ready'&&nt[1].uid==='24010303'&&has(c,'is ready for pickup')||[a,b,c].join(' || ')}),
  check('US12 ready date skips the weekend: from Friday 27.11 → Wednesday 02.12',()=>workDays(new Date(2026,10,27,12),3)==='2026-12-02'&&workDays(new Date(2026,10,25,12),3)==='2026-11-30'),
  check('US17 every student has different GPA and credits; INF451 not posted for all',()=>{const v=Object.values(ACAD);return new Set(v.map(a=>a.gpa)).size===v.length&&new Set(v.map(a=>a.cr)).size===v.length&&v.every(a=>a.courses.some(c=>c.c==='INF451'&&c.g===null))}),
+ /* step-by-step scenarios: a new question leaves the scenario and is answered (Lost & Found, study room booking) */
+ check('Steps · "I lost my student card" → Report a lost item → "Есть ли дресс-код?" is a new question, not a place: the draft is dropped and the question answered',()=>{at(2026,11,25,12);
+   const n0=st.lf.reqs.length;run('I lost my student card','24010302');said=[];lastO.acts.find(x=>x[0]===trL('lf.report','en'))[1]();const ok1=mode==='lf:place';
+   said=[];lfReply('Есть ли дресс-код?','ru');const a=said.join(' | ');
+   return ok1&&mode===null&&lfDraft===null&&st.lf.reqs.length===n0&&!has(a,'нет на карте')&&!has(a,'campus map')&&has(a,fill(T.ru.fb,{c:SSC}))||'mode='+mode+' '+a}),
+ check('Steps · Lost & Found: "забыл пароль" (another topic, no "?") while the bot waits for the date → the password answer; "в библиотеке" / "yesterday" are still answers',()=>{at(2026,11,25,12);
+   run('I lost my black backpack in the canteen','24010301');const ok1=mode==='lf:date';said=[];lfReply('забыл пароль','ru');const a=said.join(' | '),ok2=mode===null&&lfDraft===null&&has(a,'Student Portal');
+   run('I lost my phone','24010301');said=[];lfReply('в библиотеке','ru');const ok3=mode==='lf:date';said=[];lfReply('yesterday','en');const ok4=mode===null&&has(said.join(),'LF-');
+   return ok1&&ok2&&ok3&&ok4||[ok1,ok2,ok3,ok4,a].join(' ')}),
+ check('Steps · Lost & Found: a Kazakh question with a particle ("Емтиханды кейін тапсыруға бола ма") while waiting for the place → the exam rules',()=>{at(2026,11,25,12);
+   run('I lost my phone yesterday','24010301');said=[];lfReply('Емтиханды кейін тапсыруға бола ма','kk');const a=said.join();return mode===null&&lfDraft===null&&has(a,'H205')&&has(a,'Деканат')||a}),
+ check('Steps · study room booking: "Где библиотека?" while the bot waits for the day → the library answer; "завтра в 14:00" is still the answer',()=>{at(2026,11,25,12);
+   run('book a study room','24010302');const ok1=mode==='rb:when';said=[];rbReply('Где библиотека?','ru');const a=said.join(),ok2=mode===null&&rbDraft===null&&has(a,trL('sv.library','ru'));
+   run('book a study room','24010302');said=[];rbReply('завтра в 14:00','ru');const b=said.join(),ok3=has(b,'L-');
+   return ok1&&ok2&&ok3||[ok1,ok2,ok3,a,b].join(' ')}),
+ /* taking an exam later / retaking it (EN, RU, KK): the rules, not the schedule */
+ check('Exam later · "Can I take the exam later?", "Можно ли перенести экзамен?", "Емтиханды кейін тапсыруға бола ма?" → valid reason with a document, Dean\'s Office H205, Registrar D205, ticket; no schedule',()=>{at(2026,11,25,12);
+   const R=[['Can I take the exam later?','en',['medical certificate','Dean\'s Office, room H205','Registrar (room D205)']],['Можно ли перенести экзамен?','ru',['медицинской справкой','деканат, кабинет H205','Registrar (кабинет D205)']],
+     ['Емтиханды кейін тапсыруға бола ма?','kk',['медициналық анықтама','Деканатқа (H205 бөлме)','Registrar (D205 бөлме)']]];
+   for(const [q,L,want] of R){const a=run(q,'24010302');if(a.r.k!=='h'||a.r.i!=='examre'||detect(q)!==L)return q+' → '+label(a.r);
+     if(!want.every(w=>has(a.said,w))||has(a.said,'INF451')||has(a.said,'18.12.2026')||lastO.acts[0][0]!==T[L].mkT||!/H205/.test(lastO.acts[1][0]))return q+' → '+a.said}
+   return true}),
+ check('Exam later · retake / resit / пересдача / қайта тапсыру → the rules; "When is my exam?" / "когда экзамен по MAT301" still show the schedule',()=>{at(2026,11,25,12);
+   for(const q of ['Can I retake an exam?','I missed my exam because I was sick','Как пересдать экзамен?','пересдача','емтиханды қайта тапсыру'])if(route(q).k!=='h'||route(q).i!=='examre')return q+' → '+label(route(q));
+   const a=run('When is my exam?','24010302'),b=run('когда экзамен по MAT301','24010302');return a.r.i==='exams'&&b.r.i==='exams'&&has(b.said,'18.12.2026')||a.said+' || '+b.said}),
+ check('Exam later · visitors get the same general rules (no personal data)',()=>{const a=run('Can I retake an exam?','visitor');return a.r.i==='examre'&&has(a.said,'H205')||a.said}),
+ /* lost student ID card (EN, RU, KK): how to get a new one first, then a Lost & Found request */
+ check('Student card · EN / RU / KK: check Lost & Found, a new card at Student Affairs G205 with an identity document, no fee or deadline invented; first button: Report a lost item',()=>{at(2026,11,25,12);
+   const R=[['I lost my student card, what do I do?','en',['Security Office','Student Affairs, room G205','passport']],['Я потерял студенческий билет','ru',['службу безопасности','Student Affairs, кабинет G205','паспорт']],
+     ['Студенттік билетімді жоғалттым','kk',['күзет қызметіне','Student Affairs бөліміне (G205 бөлме)','төлқұжат']]];
+   for(const [q,L,want] of R){const a=run(q,'24010302');if(a.r.i!=='idcard'||detect(q)!==L)return q+' → '+label(a.r);
+     if(!want.every(w=>has(a.said,w))||/₸|\d+\s*(days|дней|күн)/.test(a.said)||lastO.acts[0][0]!==trL('lf.report',L))return q+' → '+a.said}
+   return true}),
+ check('Student card · "Report a lost item" creates the Lost & Found request from the question ("in the library today"); a passport or phone is a request at once',()=>{at(2026,11,25,12);
+   const n0=st.lf.reqs.length;run('I lost my student ID in the library today','24010303');said=[];lastO.acts[0][1]();const r=st.lf.reqs[st.lf.reqs.length-1];
+   const p=run('I lost my passport','24010303').r,ph=run('lost my phone in the canteen','24010303').r;
+   return st.lf.reqs.length===n0+1&&r.type==='idcard'&&r.place==='library'&&p.i==='lost'&&ph.i==='lost'||said.join()+' '+p.i+' '+ph.i})
 ];
 window.clock=()=>new Date();
 function table(rows){return '<table><thead><tr><th>#</th><th>Question</th><th>Expected</th><th>Bot routed to</th><th>Bot answered</th><th>Result</th></tr></thead><tbody>'+
@@ -933,7 +971,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const mock=fn=>{calls=[];window.fetch=async(url,opt)=>{const c={url,opt,body:JSON.parse(opt.body),raw:opt.body};calls.push(c);
   await pause(80);const ty=document.querySelector('#log .ai-wait[role="status"][aria-live="polite"]');c.wait=!!ty&&!!ty.querySelector('.tl').textContent;
   return fn(url,opt)}};
-async function ask(q,who){aiLast=null;const {r}=run(q,who),used=!!aiLast;if(aiLast)await aiLast;return{r,used,said:said.join(' | '),o:lastO}}
+async function ask(q,who){aiLast=null;const {r}=run(q,who),used=!!aiLast;if(aiLast)await aiLast;await botChain;return{r,used,said:said.join(' | '),o:lastO}}
 async function acheck(name,fn){let got;try{got=await fn()}catch(e){got='ERROR '+e.message}AIT.push({q:name,exp:'true',got:String(got===true||got),said:'',ok:got===true})}
 const aiN=r=>(st.events||[]).filter(e=>e.k==='ai'&&e.r===r).length;
 const FB_EN=fill(T.en.fb,{c:SSC}),UNK='Can I study abroad for a semester?',UNK_KK='Шетелге бір семестрге оқуға бара аламын ба?';
@@ -970,13 +1008,14 @@ await acheck('AI 5 · personal questions ("какой у меня баланс",
   mock(()=>reply(200,{answer:'x',sourceIds:['grant'],unknown:false}));
   for(const q of ['какой у меня баланс','менің бағаларым','what is my GPA']){const a=await ask(q,'24010301');if(a.used||calls.length||a.r.k==='fb')return q+' → '+a.r.k+(calls.length?' (sent to AI)':'')}
   return aiPlan('покажи мой баланс пожалуйста','ru')===null&&aiPlan('менің бағаларым қандай','kk')===null||'aiPlan let a personal question through'});
-await acheck('AI 6 · the request has only question, lang and 1–5 entries (id, title, text, source): no name, ID, history; own name / ID / e-mail in the question are removed; question cut to 500',async()=>{
+await acheck('AI 6 · the request has only question, lang and every published entry (≤80; id, title, text ≤600, source): no name, ID, history; own name / ID / e-mail in the question are removed; question cut to 500',async()=>{
   const A=ACCOUNTS['24010302'];mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));
   await ask('какой у меня баланс');await ask('когда эдд дроп');
   await ask('I am '+A.name+', ID '+A.login+', mail me at '+A.login+'@university.demo. '+UNK);const b=calls[0].body,raw=calls[0].raw;
   await ask(UNK+' '+'x'.repeat(800));const b2=calls[calls.length-1].body;
   const keysOk=Object.keys(b).sort().join()==='lang,question,records'&&b.records.every(r=>Object.keys(r).sort().join()==='id,source,text,title');
-  return keysOk&&b.records.length>=1&&b.records.length<=5&&!raw.includes(A.name)&&!raw.includes(A.login)&&!raw.includes('баланс')&&!raw.includes('эдд дроп')&&
+  const pubN=st.kb.filter(e=>e.status==='published').length;
+  return keysOk&&b.records.length===pubN&&pubN<=80&&b.records.every(r=>r.text.length<=600)&&!raw.includes(A.name)&&!raw.includes(A.login)&&!raw.includes('баланс')&&!raw.includes('эдд дроп')&&
     !/450 000|10229/.test(raw)&&b.question.includes('study abroad')&&b2.question.length===500||JSON.stringify({keysOk,n:b.records.length,name:raw.includes(A.name),login:raw.includes(A.login),bal:raw.includes('баланс'),edd:raw.includes('эдд дроп'),num:/450 000|10229/.test(raw),len:b2.question.length})});
 await acheck('AI 7 · AI mode off (staff switch, saved in this browser) → /api/ask is not called; the default is on',async()=>{
   localStorage.removeItem('hd-ai');const def=aiOn();aiSet(false);mock(()=>reply(200,{answer:'x',sourceIds:['grant'],unknown:false}));
@@ -992,6 +1031,39 @@ await acheck('AI 9 · Analytics counts AI answers, unknown and fallbacks; every 
   const keys=['ai.badge','ai.unknown','i.ai','an.ai.title','an.ai.sw','an.ai.hint','an.ai.ans','an.ai.ans.s','an.ai.unk','an.ai.unk.s','an.ai.fb','an.ai.fb.s','ab.ai.t','ab.ai'];
   const miss=keys.filter(k=>!(D[k]&&D[k].length===3&&D[k].every(x=>x&&x.trim())));
   return !miss.length&&aiN('answer')>=1&&aiN('unknown')>=1&&aiN('fallback')>=5||'missing: '+miss.join()});
+
+await acheck('Steps · ticket description: "Где библиотека?" is a new question (the library answer, no ticket); "My laptop does not connect to Wi-Fi" stays the description',async()=>{
+  U=ACCOUNTS['24010302'];mode=null;said=[];startTicket('en');const ok1=mode==='desc',n0=st.tickets.length;said=[];answer('Где библиотека?');await pause(500);const a=said.join();
+  const ok2=mode===null&&st.tickets.length===n0&&has(a,trL('sv.library','ru'));
+  startTicket('en');said=[];answer('My laptop does not connect to Wi-Fi');await pause(500);const b=said.join();
+  return ok1&&ok2&&has(b,T.en.tOff)||[ok1,ok2,a,b].join(' || ')});
+await acheck('Steps · housing request description: "когда экзамен по MAT301?" leaves it (exam schedule); "кран течёт" stays the description',async()=>{
+  U=ACCOUNTS['24010301'];mode=null;said=[];newHousing('ru');const ok1=mode==='hdesc';said=[];answer('когда экзамен по MAT301?');await pause(500);const a=said.join();
+  newHousing('ru');said=[];answer('кран течёт в комнате');await pause(500);const b=said.join();
+  return ok1&&has(a,'MAT301')&&!has(a,trL('h.confirmT','ru'))&&has(b,trL('h.confirmT','ru'))||[ok1,a,b].join(' || ')});
+await acheck('Steps · "I lost my student card" → Report → "Есть ли дресс-код?" with AI mode on: the question goes to the AI, not to the place step',async()=>{
+  mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));await ask('I lost my student card','24010302');said=[];lastO.acts.find(x=>x[0]===trL('lf.report','en'))[1]();
+  const ok1=mode==='lf:place';aiLast=null;said=[];lfReply('Есть ли дресс-код?','ru');if(aiLast)await aiLast;const a=said.join();
+  return ok1&&calls.length===1&&mode===null&&has(a,'Я не нашёл это в базе знаний.')&&!has(a,'нет на карте')||a});
+await acheck('C · low confidence ("Did you mean…") also asks the AI: the AI answer replaces the choices; on unknown or an error the choices are shown',async()=>{
+  const q='Студенттерге тегін автотұрақ бар ма?';mock(o=>reply(200,{answer:'Автотұрақ туралы ақпарат жоқ.',sourceIds:[calls[0].body.records[0].id],unknown:false}));
+  const a=await ask(q,'24010302');const ok1=a.r.k==='dym'&&calls.length===1&&a.o.ai===true;
+  mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));const b=await ask(q,'24010302');
+  mock(()=>reply(503,{error:'ai_unavailable'}));const c=await ask(q,'24010302');
+  const dymT=trL('nlu.dym','kk');return ok1&&has(b.said,dymT)&&b.o.acts.length>0&&has(c.said,dymT)&&!b.o.ai||[ok1,b.said,c.said].join(' || ')});
+await acheck('C · the AI gets every published entry (55 ≤ 80) with text ≤600, the closest first; no student\'s name, ID, balance or grades are in any entry',async()=>{
+  const p=aiPlan('Can I study abroad for a semester?','en'),pub=st.kb.filter(e=>e.status==='published');
+  const studs=Object.entries(ACCOUNTS).filter(([,a])=>a.role==='student'),txt=JSON.stringify(LANGS.map(L=>aiPlan('Can I study abroad for a semester?',L)));
+  const leak=studs.filter(([id,a])=>txt.includes(id)||new RegExp('\b'+a.name+'\b').test(txt)).map(([id])=>id);
+  return p.records.length===pub.length&&pub.length<=80&&p.records.every(r=>r.text.length<=600)&&!leak.length&&!/\b2401\d{4}\b|₸|GPA \d/.test(txt)||'records='+p.records.length+'/'+pub.length+' leak='+leak});
+await acheck('C · staff only: under an answer without AI a small line says why — "AI: not called", "AI: error 503", "AI: timeout", "AI: unknown"; students never see it',async()=>{
+  const notes=()=>[...document.querySelectorAll('#log .ainote')].map(x=>x.textContent);const out=[];document.getElementById('log').innerHTML='';
+  aiSet(false);mock(()=>reply(200,{}));await ask(UNK,'staff');await botChain;out.push(notes().pop());aiSet(true);
+  mock(()=>reply(503,{error:'ai_unavailable'}));await ask(UNK,'staff');await botChain;out.push(notes().pop());
+  const t0=AI_TIMEOUT;AI_TIMEOUT=120;mock((u,o)=>new Promise((_,rej)=>o.signal.addEventListener('abort',()=>rej(new DOMException('Aborted','AbortError')))));await ask(UNK,'staff');await botChain;AI_TIMEOUT=t0;out.push(notes().pop());
+  mock(()=>reply(200,{answer:'',sourceIds:[],unknown:true}));await ask(UNK,'staff');await botChain;out.push(notes().pop());
+  const n=notes().length;mock(()=>reply(503,{error:'ai_unavailable'}));await ask(UNK,'24010302');await botChain;
+  return out.join()==='AI: not called,AI: error 503,AI: timeout,AI: unknown'&&notes().length===n||out.join()+' | student notes '+(notes().length-n)});
 
 window.fetch=realFetch;window.aiOn=()=>false;savedAi==null?localStorage.removeItem('hd-ai'):localStorage.setItem('hd-ai',savedAi);
 document.getElementById('sum').textContent+=' · AI mode (mocked): '+rrex(AIT);

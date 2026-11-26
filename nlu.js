@@ -84,6 +84,13 @@ const TOPICS={
    'менің кітаптарым','кітаптарым','кітапты қайтару','кітаптарды қайтару','кітап қайтару','қашан қайтару','алған кітаптарым']},
  lib:{intent:'lib',syn:['library','=book','=books','available','availability','borrow','=author','=authors','textbook','catalog','kitap','kniga','knigi','biblioteka',
    'библиотек','книг','учебник','=автор','=автора','каталог','доступн','в наличии','кітап','кітапхана','оқулық','авторы']},
+ /* taking an exam later, moving it or retaking it: before exams, so "can I take the exam later" gets the rules, not the schedule */
+ examre:{intent:'examre',syn:['retake','=resit','retake an exam','retake the exam','postpone exam','postpone my exam','reschedule exam','reschedule my exam','take the exam later',
+   'take an exam later','exam later','missed exam','missed my exam','miss the exam','make up exam','makeup exam','move my exam','move the exam',
+   '=peresdacha','=peresdat','keiin tapsyru','kaita tapsyru',
+   '=пересдать','=пересдача','=пересдачу','=пересдачи','=досдать','=досдачу','перенести экзамен','перенос экзамена','сдать экзамен позже','сдать позже','экзамен позже','пропустил экзамен','пропустила экзамен',
+   'емтиханды кейін тапсыру','кейін тапсыру','кейінірек тапсыру','қайта тапсыру','емтиханды қайта тапсыру','емтиханды ауыстыру','емтиханды кейінге қалдыру','кейінге қалдыру',
+   'емтиханнан қалдым','емтиханға келмедім']},
  /* US9 exams: before the schedule, so "exam schedule" is about exams */
  exams:{intent:'exams',syn:['=exam','=exams','final exam','my exams','exam schedule','exam date','when is my exam','midterm','=finals',
    'ekzamen','emtihan',
