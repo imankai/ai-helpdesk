@@ -1,4 +1,4 @@
-# AI University Help Desk
+# AI University Help Desk | Chat
 
 A prototype chat assistant for university students. It answers common questions, uses each student's own (fictional) data, creates help tickets and hands the conversation over to staff.
 
